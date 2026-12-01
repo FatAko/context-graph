@@ -26,8 +26,9 @@ from .constants import ACTIVITIES, ACTIVITY_GENERAL
 from .text import norm
 
 QUESTION_WEIGHT = 0.3
-#: Writing tests is writing code: its rules apply too, a little less urgently.
-IMPLIED = {"test": {"code": 0.5}}
+#: What an activity brings along, a little less urgently: writing tests is writing code,
+#: and code has to obey the architecture rules that were filed under design.
+IMPLIED = {"test": {"code": 0.5}, "code": {"design": 0.7}}
 #: A second activity counts only if it has at least this share of the leading one's hits.
 _MIN_SHARE = 0.34
 _VERB_BONUS = 3

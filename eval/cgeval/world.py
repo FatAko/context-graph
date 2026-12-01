@@ -40,6 +40,8 @@ N_IMPLICIT = 16
 N_QUESTIONS = 60
 N_WORK_ORDERS = 30
 RULE_KINDS = ("rule", "preference")
+#: A command matters during the activity it serves, not during "operations" in general.
+VIEW_ACTIVITY = {("Command", "Build"): "code", ("Command", "Test"): "test", ("Command", "Deploy"): "operations"}
 
 
 def slug(text: str) -> str:
@@ -298,7 +300,7 @@ class _Builder:
             aspect=label,
             value=value,
             kind=spec.kind,
-            activity=spec.activity,
+            activity=VIEW_ACTIVITY.get((catalog_name, view), spec.activity),
             cardinality=spec.cardinality,
             state=spec.state,
             target=target,

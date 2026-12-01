@@ -289,6 +289,12 @@ def test_search_text_drops_very_common_terms(world, monkeypatch):
     assert len(world.search_text("service")) == 5  # alone, a common term is still searched
 
 
+def test_search_text_survives_a_pasted_wall_of_text(world):
+    wanted = say(world, "backend", "Note", "x", "The zebra crossing needs repainting.")
+    wall = "zebra " + " ".join(f"word{i}" for i in range(5000))
+    assert [h.id for h in world.search_text(wall)] == [wanted.id]
+
+
 def test_search_vector_orders_by_similarity_and_respects_scope(world):
     a = say(world, "frontend", "Note", "a", "tabs versus spaces debate")
     b = say(world, "backend", "Note", "b", "database migration plan")

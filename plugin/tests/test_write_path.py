@@ -62,6 +62,15 @@ def test_bare_identifier_gets_its_full_name_later(graph):
     assert say(graph, "S3.2", "Indentation", "2 spaces").node.name == "S3.2 Returns portal"
 
 
+def test_the_kind_of_thing_is_not_part_of_its_name(graph, epic):
+    created = say(graph, ["S2.1A", "Portal login page story"], "Status", "open", type="story").node
+    assert (created.name, created.id) == ("Portal login page", "portal-login-page")
+    assert say(graph, "Portal login page story", "Status", "done", revision=True).node.id == "portal-login-page"
+    assert say(graph, "Portal login page", "Deadline", "2027-01-31").node.id == "portal-login-page"
+    assert say(graph, "User Story Mapping", "Status", "open", type="story").node.name == "User Story Mapping"
+    assert graph.placer.recognize("the epic") is None
+
+
 def test_statement_without_node_lands_on_the_focus(graph, epic):
     assert say(graph, None, "Indentation", "4 spaces", focus="s2-1a").node.id == "s2-1a"
     assert say(graph, None, "Indentation", "2 spaces").node.id == "northstar"  # default focus: the single top node
@@ -182,6 +191,16 @@ def test_aspect_names_are_canonicalized(graph, epic):
     statement = say(graph, "S2.1A", "status (jira)", "In Progress").statement
     assert (statement.aspect, statement.view, statement.label) == ("Status", "Jira", "Status (Jira)")
     assert statement.cardinality == "single" and not statement.free_aspect
+
+
+def test_other_view_notations_are_understood_when_aspect_and_view_are_declared(graph, epic):
+    for label in ("Status [Jira]", "Status: Jira", "status - jira", "Status/Jira", "Status {Jira}", "Status [views: Jira]"):
+        statement = say(graph, "S2.1A", label, "In Progress").statement
+        assert statement is not None and (statement.aspect, statement.view, statement.free_aspect) == ("Status", "Jira", False), label
+    # Nothing is guessed: an undeclared view in another notation stays a free aspect.
+    odd = say(graph, "S2.1A", "Status [Confluence]", "open").statement
+    assert odd.free_aspect and odd.aspect == "Status [Confluence]"
+    assert say(graph, None, "Deploy: Window", "Tuesday").statement.free_aspect
 
 
 def test_view_must_be_declared(graph, epic):

@@ -223,6 +223,18 @@ def test_prompt_is_captured_extracted_and_written(service, api, script):
     assert "Code is indented with 4 spaces." in api.prompt({"session": other.id, "text": "Implement the CSV parser."})["context"]
 
 
+def test_a_failing_read_neither_breaks_the_prompt_nor_loses_the_capture(service, api, monkeypatch):
+    bound(service)
+
+    def broken(*args, **kwargs):
+        raise RuntimeError("index on fire")
+
+    monkeypatch.setattr("contextgraph.reader.Reader.read", broken)
+    answer = api.prompt({"session": "s1", "text": "We always indent with 4 spaces."})
+    assert answer == {"context": "", "statements": 0, "milliseconds": 0.0}
+    assert service.status()["queue"] == 1 and service.last_error == "reading: RuntimeError: index on fire"
+
+
 def test_what_is_not_captured(service, api, cg_home):
     bound(service)
     for text in ("short", "/context-graph status", "   /compact now please   "):

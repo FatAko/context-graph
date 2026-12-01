@@ -92,7 +92,20 @@ class Placer:
             named = self.store.lookup([match_key(identifier)]).get(match_key(identifier))
             if named:
                 return named, True
-        return self.store.find_nodes(name=text) or self.store.find_nodes(alias=text), False
+        found = self.store.find_nodes(name=text) or self.store.find_nodes(alias=text)
+        if not found:
+            bare = self._without_type_word(text)
+            if bare != text:
+                found = self.store.find_nodes(name=bare) or self.store.find_nodes(alias=bare)
+        return found, False
+
+    def _without_type_word(self, name: str, type_id: str | None = None) -> str:
+        """"Portal login page story" is the story called "Portal login page"."""
+        words = name.split()
+        types = {type_id} if type_id else set(self.ontology.types)
+        if len(words) > 1 and words[-1].lower() in types:
+            return " ".join(words[:-1])
+        return name
 
     def recognize(
         self,
@@ -216,6 +229,8 @@ class Placer:
                 error=f"cannot create node '{name}': type '{type_id}' is scaffold-only; "
                 "nodes of this type are defined in scaffold.yaml"
             )
+        if not identifiers:
+            name = self._without_type_word(name, type_id)
         if len(name) > _MAX_NAME_CHARS:
             return Resolution(error=f"cannot create node '{name[:40]}…': a node name is a name, not a sentence")
         if named_parent is not None and self._nests_below(type_id, named_parent):

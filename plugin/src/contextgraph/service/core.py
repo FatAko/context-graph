@@ -254,16 +254,16 @@ class Service:
         if not session.bound:
             return {}
         graph = self.graph(session.graph)
-        reading = self.reader(graph).read(text, focus=session.focus, memory=session.memory)
         self.counters["prompts"] += 1
+        self.capture(session, graph, text)  # first: what was said is kept even if reading fails
+        try:
+            reading = self.reader(graph).read(text, focus=session.focus, memory=session.memory)
+            context = format_reading(graph, reading)
+        except Exception as error:
+            self._note("reading", error)
+            return {"context": "", "statements": 0, "milliseconds": 0.0}
         self.counters["statements_injected"] += len(reading.statements)
-        self.capture(session, graph, text)
-        return {
-            "context": format_reading(graph, reading),
-            "statements": len(reading.statements),
-            "milliseconds": round(reading.milliseconds, 1),
-            "conflicts_open": graph.store.counts()["conflicts_open"],
-        }
+        return {"context": context, "statements": len(reading.statements), "milliseconds": round(reading.milliseconds, 1)}
 
     def search(self, session: Session, graph: Graph, query: str, limit: int = 10) -> str:
         """Search as the read path does, without deduplication."""

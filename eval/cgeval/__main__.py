@@ -4,7 +4,8 @@
     python -m cgeval truth NAME        build the graph from structured truth (no model) and measure
     python -m cgeval pipeline NAME     build the graph through the real write path (extraction model) and measure
     python -m cgeval measure NAME      measure an existing pipeline graph again
-    python -m cgeval report            print the result tables as markdown
+    python -m cgeval benefit [SCALE] [MODEL]   agent benefit benchmark; SCALE = number of unrelated statements
+    python -m cgeval scale [AGENT] [TOTAL]     scale test: AGENT statements by parallel agents, filled up to TOTAL
 
 Run from the plugin folder: ``PYTHONPATH=../eval uv run python -m cgeval ...``.
 Model answers are cached under eval/.cache, so repeating a step costs nothing.
@@ -146,9 +147,60 @@ def command_measure(name: str) -> dict:
     return result
 
 
+def command_benefit(scale: int = 0, model: str = "claude-haiku-5-5") -> dict:
+    from . import benefit
+
+    with tempfile.TemporaryDirectory(prefix="cg-benefit-") as home:
+        bench = benefit.build(Path(home), scale, Llm())
+        try:
+            counts = bench.graph.store.counts()
+            print(f"graph: {counts['nodes']} nodes, {counts['statements_active']} active statements, {counts['conflicts_open']} open conflicts")
+            result = benefit.run(bench, model, Llm())
+            result["graph_counts"] = counts
+        finally:
+            bench.close()
+    benefit.save(result, RESULTS_DIR / f"benefit-{model}-{scale}.json")
+    print(f"\nagent {model}, {result['tasks']} tasks, {scale} unrelated statements")
+    for condition, row in result["summary"].items():
+        low, high = row["ci95"]
+        print(
+            f"  {condition:7} compliance {row['compliance']:.1%} [{low:.1%}, {high:.1%}]  "
+            f"all rules met {row['all_rules_met']:.0%}  context ~{row['context_tokens_estimate']} tokens"
+        )
+    return result
+
+
+def command_scale(agent_statements: int, total: int) -> dict:
+    from . import scale
+
+    with tempfile.TemporaryDirectory(prefix="cg-scale-") as home:
+        result = scale.run(Path(home), agent_statements=agent_statements, total=total)
+    scale.save(result, RESULTS_DIR)
+    counts = result["counts"]
+    print(
+        f"scale: {result['statements_total']} statements ({result['agent_statements_produced']} by agents in "
+        f"{result['agent_seconds']} s), {counts['nodes']} nodes"
+    )
+    print(
+        f"  read p50 {result['read_ms_p50']} ms, p95 {result['read_ms_p95']} ms, max {result['read_ms_max']} ms; "
+        f"write p50 {result['write_ms_p50']:.1f} ms, p95 {result['write_ms_p95']:.1f} ms"
+    )
+    print(
+        f"  unassigned {result['unassigned_share']:.1%} of nodes; "
+        f"{result['conflicts_per_1000_agent_statements']:.1f} conflicts per 1,000 agent statements; outcomes {result['agent_outcomes']}"
+    )
+    return result
+
+
 def main(argv: list[str]) -> int:
     if len(argv) < 1 or argv[0] in ("-h", "--help"):
         print(__doc__)
+        return 0
+    if argv[0] == "benefit":
+        command_benefit(int(argv[1]) if len(argv) > 1 else 0, argv[2] if len(argv) > 2 else "claude-haiku-5-5")
+        return 0
+    if argv[0] == "scale":
+        command_scale(int(argv[1]) if len(argv) > 1 else 3000, int(argv[2]) if len(argv) > 2 else 10500)
         return 0
     command, names = argv[0], argv[1:] or list(WORLDS)
     handlers = {"world": command_world, "truth": command_truth, "pipeline": command_pipeline, "measure": command_measure}

@@ -107,9 +107,11 @@ def _render(graph: Graph, reading: Reading, statements: int, sections: int, exce
     for scored in shown:
         statement = scored.statement
         groups.setdefault(statement.node, []).append(statement_line(statement, reading.conflicts.get(statement.id)))
-    for node_id, lines in groups.items():
+    # The most specific node first: that is the order in which rules override each other.
+    depth = {node_id: len(graph.store.ancestors(node_id)) for node_id in groups}
+    for node_id in sorted(groups, key=lambda n: -depth[n]):
         body.append(f"## {graph.path(node_id)}")
-        body += lines
+        body += groups[node_id]
     if reading.updates:
         shown_ids = {scored.statement.id for scored in shown}
         body.append("CHANGED since it was shown earlier in this session:")
@@ -117,8 +119,8 @@ def _render(graph: Graph, reading: Reading, statements: int, sections: int, exce
     if body:
         focus = f" · focus: {graph.path(reading.focus.focus)}" if reading.explicit_focus else ""
         head = (
-            f'CONTEXT GRAPH "{graph.name}"{focus}: stored rules, decisions and facts that match this prompt. '
-            "A more specific scope overrides a broader one."
+            f'CONTEXT GRAPH "{graph.name}"{focus}: what this project has on record for this prompt. '
+            "Rules and decisions are binding; a more specific scope overrides a broader one."
         )
         blocks.append(head + "\n" + "\n".join(body))
 

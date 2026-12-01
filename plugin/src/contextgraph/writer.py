@@ -49,6 +49,7 @@ _OPEN = re.compile(
     re.IGNORECASE,
 )
 _TRUE = {"true", "yes", "1", "ja", "y"}
+_OTHER_VIEW_NOTATION = re.compile(r"^(.+?)\s*(?:[\[{<]\s*(.+?)\s*[\]}>]|[:/–-]\s*(.+))$")
 
 
 class ProposalError(ValueError):
@@ -342,6 +343,15 @@ class Writer:
     def _slot(self, label: str, node_type: str, source: str) -> _Slot:
         name, view = split_view(" ".join(label.split()))
         definition = self.ontology.aspect(name)
+        if definition is None:
+            # "Naming [Functions]", "Naming: Functions", "Naming - Functions": a declared aspect
+            # with a declared view in another notation is still that aspect and view.
+            other = _OTHER_VIEW_NOTATION.match(name) if not view else None
+            known = self.ontology.aspect(other.group(1)) if other else None
+            written = (other.group(2) or other.group(3)) if other else ""
+            written = re.sub(r"^views?\s*:\s*", "", written, flags=re.IGNORECASE)
+            if known is not None and known.view(written) is not None:
+                name, view, definition = known.name, written, known
         if definition is None:
             if self.behavior.free_aspects == "reject":
                 raise _Refused(f"unknown aspect '{name}' (free_aspects: reject)")

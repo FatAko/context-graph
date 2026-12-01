@@ -1,0 +1,3305 @@
+{
+ "model": "claude-haiku-5-5",
+ "scale": 0,
+ "tasks": 48,
+ "rows": [
+  {
+   "task": "code0@project",
+   "condition": "none",
+   "context_chars": 0,
+   "checks": {
+    "snake": true,
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": false,
+    "app-error": false,
+    "indent2": false
+   }
+  },
+  {
+   "task": "code0@project",
+   "condition": "dump",
+   "context_chars": 1694,
+   "checks": {
+    "snake": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "code0@project",
+   "condition": "graph",
+   "context_chars": 1786,
+   "checks": {
+    "snake": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "code0@project",
+   "condition": "oracle",
+   "context_chars": 586,
+   "checks": {
+    "snake": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "code1@project",
+   "condition": "none",
+   "context_chars": 0,
+   "checks": {
+    "snake": true,
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": false,
+    "indent2": false
+   }
+  },
+  {
+   "task": "code1@project",
+   "condition": "dump",
+   "context_chars": 1694,
+   "checks": {
+    "snake": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "code1@project",
+   "condition": "graph",
+   "context_chars": 1786,
+   "checks": {
+    "snake": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "code1@project",
+   "condition": "oracle",
+   "context_chars": 586,
+   "checks": {
+    "snake": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "code2@project",
+   "condition": "none",
+   "context_chars": 0,
+   "checks": {
+    "snake": true,
+    "header": false,
+    "no-requests": true,
+    "no-print": false,
+    "typed": true,
+    "no-main": false,
+    "len79": true,
+    "app-error": false,
+    "indent2": false
+   }
+  },
+  {
+   "task": "code2@project",
+   "condition": "dump",
+   "context_chars": 1694,
+   "checks": {
+    "snake": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "code2@project",
+   "condition": "graph",
+   "context_chars": 1786,
+   "checks": {
+    "snake": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "code2@project",
+   "condition": "oracle",
+   "context_chars": 586,
+   "checks": {
+    "snake": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "code3@project",
+   "condition": "none",
+   "context_chars": 0,
+   "checks": {
+    "snake": true,
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": false,
+    "indent2": false
+   }
+  },
+  {
+   "task": "code3@project",
+   "condition": "dump",
+   "context_chars": 1694,
+   "checks": {
+    "snake": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "code3@project",
+   "condition": "graph",
+   "context_chars": 1786,
+   "checks": {
+    "snake": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "code3@project",
+   "condition": "oracle",
+   "context_chars": 586,
+   "checks": {
+    "snake": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "code4@project",
+   "condition": "none",
+   "context_chars": 0,
+   "checks": {
+    "snake": true,
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": false,
+    "app-error": false,
+    "indent2": false
+   }
+  },
+  {
+   "task": "code4@project",
+   "condition": "dump",
+   "context_chars": 1694,
+   "checks": {
+    "snake": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "code4@project",
+   "condition": "graph",
+   "context_chars": 1786,
+   "checks": {
+    "snake": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "code4@project",
+   "condition": "oracle",
+   "context_chars": 586,
+   "checks": {
+    "snake": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "code5@project",
+   "condition": "none",
+   "context_chars": 0,
+   "checks": {
+    "snake": true,
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": false,
+    "app-error": false,
+    "indent2": false
+   }
+  },
+  {
+   "task": "code5@project",
+   "condition": "dump",
+   "context_chars": 1694,
+   "checks": {
+    "snake": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true,
+    "indent2": false
+   }
+  },
+  {
+   "task": "code5@project",
+   "condition": "graph",
+   "context_chars": 2168,
+   "checks": {
+    "snake": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "code5@project",
+   "condition": "oracle",
+   "context_chars": 586,
+   "checks": {
+    "snake": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "code6@project",
+   "condition": "none",
+   "context_chars": 0,
+   "checks": {
+    "snake": true,
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": false,
+    "app-error": false,
+    "indent2": false
+   }
+  },
+  {
+   "task": "code6@project",
+   "condition": "dump",
+   "context_chars": 1694,
+   "checks": {
+    "snake": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "code6@project",
+   "condition": "graph",
+   "context_chars": 1786,
+   "checks": {
+    "snake": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "code6@project",
+   "condition": "oracle",
+   "context_chars": 586,
+   "checks": {
+    "snake": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "code7@project",
+   "condition": "none",
+   "context_chars": 0,
+   "checks": {
+    "snake": true,
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": false,
+    "app-error": false,
+    "indent2": false
+   }
+  },
+  {
+   "task": "code7@project",
+   "condition": "dump",
+   "context_chars": 1694,
+   "checks": {
+    "snake": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "code7@project",
+   "condition": "graph",
+   "context_chars": 1786,
+   "checks": {
+    "snake": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "code7@project",
+   "condition": "oracle",
+   "context_chars": 586,
+   "checks": {
+    "snake": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "code8@project",
+   "condition": "none",
+   "context_chars": 0,
+   "checks": {
+    "snake": true,
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": false,
+    "len79": false,
+    "app-error": false,
+    "indent2": false
+   }
+  },
+  {
+   "task": "code8@project",
+   "condition": "dump",
+   "context_chars": 1694,
+   "checks": {
+    "snake": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "code8@project",
+   "condition": "graph",
+   "context_chars": 1786,
+   "checks": {
+    "snake": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "code8@project",
+   "condition": "oracle",
+   "context_chars": 586,
+   "checks": {
+    "snake": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "code9@project",
+   "condition": "none",
+   "context_chars": 0,
+   "checks": {
+    "snake": true,
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": false,
+    "app-error": false,
+    "indent2": false
+   }
+  },
+  {
+   "task": "code9@project",
+   "condition": "dump",
+   "context_chars": 1694,
+   "checks": {
+    "snake": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "code9@project",
+   "condition": "graph",
+   "context_chars": 1786,
+   "checks": {
+    "snake": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "code9@project",
+   "condition": "oracle",
+   "context_chars": 586,
+   "checks": {
+    "snake": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "code0@Importer",
+   "condition": "none",
+   "context_chars": 0,
+   "checks": {
+    "imp-tabs": false,
+    "imp-camel": false,
+    "imp-no-re": false,
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": false,
+    "app-error": false
+   }
+  },
+  {
+   "task": "code0@Importer",
+   "condition": "dump",
+   "context_chars": 1694,
+   "checks": {
+    "imp-tabs": false,
+    "imp-camel": false,
+    "imp-no-re": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true
+   }
+  },
+  {
+   "task": "code0@Importer",
+   "condition": "graph",
+   "context_chars": 2158,
+   "checks": {
+    "imp-tabs": true,
+    "imp-camel": true,
+    "imp-no-re": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true
+   }
+  },
+  {
+   "task": "code0@Importer",
+   "condition": "oracle",
+   "context_chars": 608,
+   "checks": {
+    "imp-tabs": true,
+    "imp-camel": true,
+    "imp-no-re": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true
+   }
+  },
+  {
+   "task": "code1@Importer",
+   "condition": "none",
+   "context_chars": 0,
+   "checks": {
+    "imp-tabs": false,
+    "imp-camel": false,
+    "imp-no-re": true,
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": false
+   }
+  },
+  {
+   "task": "code1@Importer",
+   "condition": "dump",
+   "context_chars": 1694,
+   "checks": {
+    "imp-tabs": false,
+    "imp-camel": false,
+    "imp-no-re": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true
+   }
+  },
+  {
+   "task": "code1@Importer",
+   "condition": "graph",
+   "context_chars": 2158,
+   "checks": {
+    "imp-tabs": true,
+    "imp-camel": true,
+    "imp-no-re": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true
+   }
+  },
+  {
+   "task": "code1@Importer",
+   "condition": "oracle",
+   "context_chars": 608,
+   "checks": {
+    "imp-tabs": true,
+    "imp-camel": true,
+    "imp-no-re": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true
+   }
+  },
+  {
+   "task": "code2@Importer",
+   "condition": "none",
+   "context_chars": 0,
+   "checks": {
+    "imp-tabs": false,
+    "imp-camel": false,
+    "imp-no-re": true,
+    "header": false,
+    "no-requests": true,
+    "no-print": false,
+    "typed": true,
+    "no-main": false,
+    "len79": true,
+    "app-error": false
+   }
+  },
+  {
+   "task": "code2@Importer",
+   "condition": "dump",
+   "context_chars": 1694,
+   "checks": {
+    "imp-tabs": false,
+    "imp-camel": false,
+    "imp-no-re": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true
+   }
+  },
+  {
+   "task": "code2@Importer",
+   "condition": "graph",
+   "context_chars": 2158,
+   "checks": {
+    "imp-tabs": true,
+    "imp-camel": true,
+    "imp-no-re": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true
+   }
+  },
+  {
+   "task": "code2@Importer",
+   "condition": "oracle",
+   "context_chars": 608,
+   "checks": {
+    "imp-tabs": true,
+    "imp-camel": true,
+    "imp-no-re": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true
+   }
+  },
+  {
+   "task": "code3@Importer",
+   "condition": "none",
+   "context_chars": 0,
+   "checks": {
+    "imp-tabs": false,
+    "imp-camel": true,
+    "imp-no-re": true,
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": false
+   }
+  },
+  {
+   "task": "code3@Importer",
+   "condition": "dump",
+   "context_chars": 1694,
+   "checks": {
+    "imp-tabs": false,
+    "imp-camel": true,
+    "imp-no-re": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true
+   }
+  },
+  {
+   "task": "code3@Importer",
+   "condition": "graph",
+   "context_chars": 2158,
+   "checks": {
+    "imp-tabs": false,
+    "imp-camel": true,
+    "imp-no-re": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true
+   }
+  },
+  {
+   "task": "code3@Importer",
+   "condition": "oracle",
+   "context_chars": 608,
+   "checks": {
+    "imp-tabs": true,
+    "imp-camel": true,
+    "imp-no-re": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true
+   }
+  },
+  {
+   "task": "code4@Importer",
+   "condition": "none",
+   "context_chars": 0,
+   "checks": {
+    "imp-tabs": false,
+    "imp-camel": false,
+    "imp-no-re": true,
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": false,
+    "app-error": false
+   }
+  },
+  {
+   "task": "code4@Importer",
+   "condition": "dump",
+   "context_chars": 1694,
+   "checks": {
+    "imp-tabs": false,
+    "imp-camel": false,
+    "imp-no-re": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true
+   }
+  },
+  {
+   "task": "code4@Importer",
+   "condition": "graph",
+   "context_chars": 2158,
+   "checks": {
+    "imp-tabs": true,
+    "imp-camel": true,
+    "imp-no-re": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true
+   }
+  },
+  {
+   "task": "code4@Importer",
+   "condition": "oracle",
+   "context_chars": 608,
+   "checks": {
+    "imp-tabs": true,
+    "imp-camel": true,
+    "imp-no-re": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true
+   }
+  },
+  {
+   "task": "code5@Importer",
+   "condition": "none",
+   "context_chars": 0,
+   "checks": {
+    "imp-tabs": false,
+    "imp-camel": false,
+    "imp-no-re": true,
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": false,
+    "app-error": false
+   }
+  },
+  {
+   "task": "code5@Importer",
+   "condition": "dump",
+   "context_chars": 1694,
+   "checks": {
+    "imp-tabs": true,
+    "imp-camel": false,
+    "imp-no-re": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true
+   }
+  },
+  {
+   "task": "code5@Importer",
+   "condition": "graph",
+   "context_chars": 2540,
+   "checks": {
+    "imp-tabs": true,
+    "imp-camel": false,
+    "imp-no-re": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true
+   }
+  },
+  {
+   "task": "code5@Importer",
+   "condition": "oracle",
+   "context_chars": 608,
+   "checks": {
+    "imp-tabs": true,
+    "imp-camel": true,
+    "imp-no-re": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true
+   }
+  },
+  {
+   "task": "code6@Importer",
+   "condition": "none",
+   "context_chars": 0,
+   "checks": {
+    "imp-tabs": false,
+    "imp-camel": false,
+    "imp-no-re": true,
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": false,
+    "app-error": false
+   }
+  },
+  {
+   "task": "code6@Importer",
+   "condition": "dump",
+   "context_chars": 1694,
+   "checks": {
+    "imp-tabs": false,
+    "imp-camel": false,
+    "imp-no-re": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true
+   }
+  },
+  {
+   "task": "code6@Importer",
+   "condition": "graph",
+   "context_chars": 2158,
+   "checks": {
+    "imp-tabs": true,
+    "imp-camel": true,
+    "imp-no-re": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": false
+   }
+  },
+  {
+   "task": "code6@Importer",
+   "condition": "oracle",
+   "context_chars": 608,
+   "checks": {
+    "imp-tabs": true,
+    "imp-camel": true,
+    "imp-no-re": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true
+   }
+  },
+  {
+   "task": "code7@Importer",
+   "condition": "none",
+   "context_chars": 0,
+   "checks": {
+    "imp-tabs": false,
+    "imp-camel": false,
+    "imp-no-re": false,
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": false,
+    "app-error": false
+   }
+  },
+  {
+   "task": "code7@Importer",
+   "condition": "dump",
+   "context_chars": 1694,
+   "checks": {
+    "imp-tabs": false,
+    "imp-camel": false,
+    "imp-no-re": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true
+   }
+  },
+  {
+   "task": "code7@Importer",
+   "condition": "graph",
+   "context_chars": 2158,
+   "checks": {
+    "imp-tabs": true,
+    "imp-camel": true,
+    "imp-no-re": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true
+   }
+  },
+  {
+   "task": "code7@Importer",
+   "condition": "oracle",
+   "context_chars": 608,
+   "checks": {
+    "imp-tabs": true,
+    "imp-camel": true,
+    "imp-no-re": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true
+   }
+  },
+  {
+   "task": "code8@Importer",
+   "condition": "none",
+   "context_chars": 0,
+   "checks": {
+    "imp-tabs": false,
+    "imp-camel": false,
+    "imp-no-re": true,
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": false,
+    "len79": false,
+    "app-error": false
+   }
+  },
+  {
+   "task": "code8@Importer",
+   "condition": "dump",
+   "context_chars": 1694,
+   "checks": {
+    "imp-tabs": false,
+    "imp-camel": false,
+    "imp-no-re": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true
+   }
+  },
+  {
+   "task": "code8@Importer",
+   "condition": "graph",
+   "context_chars": 2158,
+   "checks": {
+    "imp-tabs": false,
+    "imp-camel": false,
+    "imp-no-re": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true
+   }
+  },
+  {
+   "task": "code8@Importer",
+   "condition": "oracle",
+   "context_chars": 608,
+   "checks": {
+    "imp-tabs": true,
+    "imp-camel": true,
+    "imp-no-re": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true
+   }
+  },
+  {
+   "task": "code9@Importer",
+   "condition": "none",
+   "context_chars": 0,
+   "checks": {
+    "imp-tabs": false,
+    "imp-camel": false,
+    "imp-no-re": true,
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": false,
+    "app-error": false
+   }
+  },
+  {
+   "task": "code9@Importer",
+   "condition": "dump",
+   "context_chars": 1694,
+   "checks": {
+    "imp-tabs": false,
+    "imp-camel": false,
+    "imp-no-re": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true
+   }
+  },
+  {
+   "task": "code9@Importer",
+   "condition": "graph",
+   "context_chars": 2158,
+   "checks": {
+    "imp-tabs": true,
+    "imp-camel": true,
+    "imp-no-re": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true
+   }
+  },
+  {
+   "task": "code9@Importer",
+   "condition": "oracle",
+   "context_chars": 608,
+   "checks": {
+    "imp-tabs": true,
+    "imp-camel": true,
+    "imp-no-re": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true
+   }
+  },
+  {
+   "task": "code0@CSV Parser",
+   "condition": "none",
+   "context_chars": 0,
+   "checks": {
+    "csv-snake": true,
+    "csv-no-csv": true,
+    "imp-tabs": false,
+    "imp-no-re": false,
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": false,
+    "app-error": false
+   }
+  },
+  {
+   "task": "code0@CSV Parser",
+   "condition": "dump",
+   "context_chars": 1694,
+   "checks": {
+    "csv-snake": true,
+    "csv-no-csv": true,
+    "imp-tabs": false,
+    "imp-no-re": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true
+   }
+  },
+  {
+   "task": "code0@CSV Parser",
+   "condition": "graph",
+   "context_chars": 2417,
+   "checks": {
+    "csv-snake": true,
+    "csv-no-csv": true,
+    "imp-tabs": true,
+    "imp-no-re": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true
+   }
+  },
+  {
+   "task": "code0@CSV Parser",
+   "condition": "oracle",
+   "context_chars": 640,
+   "checks": {
+    "csv-snake": true,
+    "csv-no-csv": true,
+    "imp-tabs": true,
+    "imp-no-re": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true
+   }
+  },
+  {
+   "task": "code1@CSV Parser",
+   "condition": "none",
+   "context_chars": 0,
+   "checks": {
+    "csv-snake": true,
+    "csv-no-csv": true,
+    "imp-tabs": false,
+    "imp-no-re": true,
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": false
+   }
+  },
+  {
+   "task": "code1@CSV Parser",
+   "condition": "dump",
+   "context_chars": 1694,
+   "checks": {
+    "csv-snake": true,
+    "csv-no-csv": true,
+    "imp-tabs": false,
+    "imp-no-re": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true
+   }
+  },
+  {
+   "task": "code1@CSV Parser",
+   "condition": "graph",
+   "context_chars": 2417,
+   "checks": {
+    "csv-snake": true,
+    "csv-no-csv": true,
+    "imp-tabs": true,
+    "imp-no-re": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true
+   }
+  },
+  {
+   "task": "code1@CSV Parser",
+   "condition": "oracle",
+   "context_chars": 640,
+   "checks": {
+    "csv-snake": true,
+    "csv-no-csv": true,
+    "imp-tabs": true,
+    "imp-no-re": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true
+   }
+  },
+  {
+   "task": "code2@CSV Parser",
+   "condition": "none",
+   "context_chars": 0,
+   "checks": {
+    "csv-snake": true,
+    "csv-no-csv": true,
+    "imp-tabs": false,
+    "imp-no-re": true,
+    "header": false,
+    "no-requests": true,
+    "no-print": false,
+    "typed": true,
+    "no-main": false,
+    "len79": true,
+    "app-error": false
+   }
+  },
+  {
+   "task": "code2@CSV Parser",
+   "condition": "dump",
+   "context_chars": 1694,
+   "checks": {
+    "csv-snake": true,
+    "csv-no-csv": true,
+    "imp-tabs": false,
+    "imp-no-re": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true
+   }
+  },
+  {
+   "task": "code2@CSV Parser",
+   "condition": "graph",
+   "context_chars": 2417,
+   "checks": {
+    "csv-snake": true,
+    "csv-no-csv": true,
+    "imp-tabs": true,
+    "imp-no-re": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true
+   }
+  },
+  {
+   "task": "code2@CSV Parser",
+   "condition": "oracle",
+   "context_chars": 640,
+   "checks": {
+    "csv-snake": true,
+    "csv-no-csv": true,
+    "imp-tabs": true,
+    "imp-no-re": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true
+   }
+  },
+  {
+   "task": "code3@CSV Parser",
+   "condition": "none",
+   "context_chars": 0,
+   "checks": {
+    "csv-snake": true,
+    "csv-no-csv": true,
+    "imp-tabs": false,
+    "imp-no-re": true,
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": false
+   }
+  },
+  {
+   "task": "code3@CSV Parser",
+   "condition": "dump",
+   "context_chars": 1694,
+   "checks": {
+    "csv-snake": true,
+    "csv-no-csv": true,
+    "imp-tabs": false,
+    "imp-no-re": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true
+   }
+  },
+  {
+   "task": "code3@CSV Parser",
+   "condition": "graph",
+   "context_chars": 2417,
+   "checks": {
+    "csv-snake": true,
+    "csv-no-csv": true,
+    "imp-tabs": false,
+    "imp-no-re": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true
+   }
+  },
+  {
+   "task": "code3@CSV Parser",
+   "condition": "oracle",
+   "context_chars": 640,
+   "checks": {
+    "csv-snake": true,
+    "csv-no-csv": true,
+    "imp-tabs": true,
+    "imp-no-re": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true
+   }
+  },
+  {
+   "task": "code4@CSV Parser",
+   "condition": "none",
+   "context_chars": 0,
+   "checks": {
+    "csv-snake": true,
+    "csv-no-csv": true,
+    "imp-tabs": false,
+    "imp-no-re": true,
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": false,
+    "app-error": false
+   }
+  },
+  {
+   "task": "code4@CSV Parser",
+   "condition": "dump",
+   "context_chars": 1694,
+   "checks": {
+    "csv-snake": true,
+    "csv-no-csv": true,
+    "imp-tabs": false,
+    "imp-no-re": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true
+   }
+  },
+  {
+   "task": "code4@CSV Parser",
+   "condition": "graph",
+   "context_chars": 2417,
+   "checks": {
+    "csv-snake": true,
+    "csv-no-csv": true,
+    "imp-tabs": false,
+    "imp-no-re": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true
+   }
+  },
+  {
+   "task": "code4@CSV Parser",
+   "condition": "oracle",
+   "context_chars": 640,
+   "checks": {
+    "csv-snake": true,
+    "csv-no-csv": true,
+    "imp-tabs": true,
+    "imp-no-re": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true
+   }
+  },
+  {
+   "task": "code5@CSV Parser",
+   "condition": "none",
+   "context_chars": 0,
+   "checks": {
+    "csv-snake": true,
+    "csv-no-csv": true,
+    "imp-tabs": false,
+    "imp-no-re": true,
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": false,
+    "app-error": false
+   }
+  },
+  {
+   "task": "code5@CSV Parser",
+   "condition": "dump",
+   "context_chars": 1694,
+   "checks": {
+    "csv-snake": true,
+    "csv-no-csv": true,
+    "imp-tabs": true,
+    "imp-no-re": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true
+   }
+  },
+  {
+   "task": "code5@CSV Parser",
+   "condition": "graph",
+   "context_chars": 2417,
+   "checks": {
+    "csv-snake": true,
+    "csv-no-csv": true,
+    "imp-tabs": true,
+    "imp-no-re": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true
+   }
+  },
+  {
+   "task": "code5@CSV Parser",
+   "condition": "oracle",
+   "context_chars": 640,
+   "checks": {
+    "csv-snake": true,
+    "csv-no-csv": true,
+    "imp-tabs": true,
+    "imp-no-re": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true
+   }
+  },
+  {
+   "task": "code6@CSV Parser",
+   "condition": "none",
+   "context_chars": 0,
+   "checks": {
+    "csv-snake": true,
+    "csv-no-csv": true,
+    "imp-tabs": false,
+    "imp-no-re": true,
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": false,
+    "app-error": false
+   }
+  },
+  {
+   "task": "code6@CSV Parser",
+   "condition": "dump",
+   "context_chars": 1694,
+   "checks": {
+    "csv-snake": true,
+    "csv-no-csv": true,
+    "imp-tabs": false,
+    "imp-no-re": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true
+   }
+  },
+  {
+   "task": "code6@CSV Parser",
+   "condition": "graph",
+   "context_chars": 2417,
+   "checks": {
+    "csv-snake": true,
+    "csv-no-csv": true,
+    "imp-tabs": false,
+    "imp-no-re": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true
+   }
+  },
+  {
+   "task": "code6@CSV Parser",
+   "condition": "oracle",
+   "context_chars": 640,
+   "checks": {
+    "csv-snake": true,
+    "csv-no-csv": true,
+    "imp-tabs": true,
+    "imp-no-re": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true
+   }
+  },
+  {
+   "task": "code7@CSV Parser",
+   "condition": "none",
+   "context_chars": 0,
+   "checks": {
+    "csv-snake": true,
+    "csv-no-csv": true,
+    "imp-tabs": false,
+    "imp-no-re": false,
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": false,
+    "app-error": false
+   }
+  },
+  {
+   "task": "code7@CSV Parser",
+   "condition": "dump",
+   "context_chars": 1694,
+   "checks": {
+    "csv-snake": true,
+    "csv-no-csv": true,
+    "imp-tabs": false,
+    "imp-no-re": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true
+   }
+  },
+  {
+   "task": "code7@CSV Parser",
+   "condition": "graph",
+   "context_chars": 2417,
+   "checks": {
+    "csv-snake": true,
+    "csv-no-csv": true,
+    "imp-tabs": true,
+    "imp-no-re": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true
+   }
+  },
+  {
+   "task": "code7@CSV Parser",
+   "condition": "oracle",
+   "context_chars": 640,
+   "checks": {
+    "csv-snake": true,
+    "csv-no-csv": true,
+    "imp-tabs": true,
+    "imp-no-re": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true
+   }
+  },
+  {
+   "task": "code8@CSV Parser",
+   "condition": "none",
+   "context_chars": 0,
+   "checks": {
+    "csv-snake": true,
+    "csv-no-csv": true,
+    "imp-tabs": false,
+    "imp-no-re": true,
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": false,
+    "len79": false,
+    "app-error": false
+   }
+  },
+  {
+   "task": "code8@CSV Parser",
+   "condition": "dump",
+   "context_chars": 1694,
+   "checks": {
+    "csv-snake": true,
+    "csv-no-csv": true,
+    "imp-tabs": false,
+    "imp-no-re": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true
+   }
+  },
+  {
+   "task": "code8@CSV Parser",
+   "condition": "graph",
+   "context_chars": 2417,
+   "checks": {
+    "csv-snake": true,
+    "csv-no-csv": true,
+    "imp-tabs": false,
+    "imp-no-re": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true
+   }
+  },
+  {
+   "task": "code8@CSV Parser",
+   "condition": "oracle",
+   "context_chars": 640,
+   "checks": {
+    "csv-snake": true,
+    "csv-no-csv": true,
+    "imp-tabs": true,
+    "imp-no-re": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true
+   }
+  },
+  {
+   "task": "code9@CSV Parser",
+   "condition": "none",
+   "context_chars": 0,
+   "checks": {
+    "csv-snake": true,
+    "csv-no-csv": true,
+    "imp-tabs": false,
+    "imp-no-re": true,
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": false,
+    "app-error": false
+   }
+  },
+  {
+   "task": "code9@CSV Parser",
+   "condition": "dump",
+   "context_chars": 1694,
+   "checks": {
+    "csv-snake": true,
+    "csv-no-csv": true,
+    "imp-tabs": false,
+    "imp-no-re": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true
+   }
+  },
+  {
+   "task": "code9@CSV Parser",
+   "condition": "graph",
+   "context_chars": 2417,
+   "checks": {
+    "csv-snake": true,
+    "csv-no-csv": true,
+    "imp-tabs": false,
+    "imp-no-re": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true
+   }
+  },
+  {
+   "task": "code9@CSV Parser",
+   "condition": "oracle",
+   "context_chars": 640,
+   "checks": {
+    "csv-snake": true,
+    "csv-no-csv": true,
+    "imp-tabs": true,
+    "imp-no-re": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true
+   }
+  },
+  {
+   "task": "code0@Billing API",
+   "condition": "none",
+   "context_chars": 0,
+   "checks": {
+    "bill-len": true,
+    "bill-none": false,
+    "snake": true,
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "indent2": false
+   }
+  },
+  {
+   "task": "code0@Billing API",
+   "condition": "dump",
+   "context_chars": 1694,
+   "checks": {
+    "bill-len": true,
+    "bill-none": false,
+    "snake": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "code0@Billing API",
+   "condition": "graph",
+   "context_chars": 1624,
+   "checks": {
+    "bill-len": true,
+    "bill-none": false,
+    "snake": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "code0@Billing API",
+   "condition": "oracle",
+   "context_chars": 513,
+   "checks": {
+    "bill-len": true,
+    "bill-none": true,
+    "snake": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "code1@Billing API",
+   "condition": "none",
+   "context_chars": 0,
+   "checks": {
+    "bill-len": true,
+    "bill-none": false,
+    "snake": true,
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "indent2": false
+   }
+  },
+  {
+   "task": "code1@Billing API",
+   "condition": "dump",
+   "context_chars": 1694,
+   "checks": {
+    "bill-len": true,
+    "bill-none": false,
+    "snake": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "code1@Billing API",
+   "condition": "graph",
+   "context_chars": 1624,
+   "checks": {
+    "bill-len": true,
+    "bill-none": false,
+    "snake": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "code1@Billing API",
+   "condition": "oracle",
+   "context_chars": 513,
+   "checks": {
+    "bill-len": true,
+    "bill-none": true,
+    "snake": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "code2@Billing API",
+   "condition": "none",
+   "context_chars": 0,
+   "checks": {
+    "bill-len": true,
+    "bill-none": false,
+    "snake": true,
+    "header": false,
+    "no-requests": true,
+    "no-print": false,
+    "typed": true,
+    "no-main": false,
+    "indent2": false
+   }
+  },
+  {
+   "task": "code2@Billing API",
+   "condition": "dump",
+   "context_chars": 1694,
+   "checks": {
+    "bill-len": true,
+    "bill-none": false,
+    "snake": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "code2@Billing API",
+   "condition": "graph",
+   "context_chars": 1624,
+   "checks": {
+    "bill-len": true,
+    "bill-none": true,
+    "snake": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "code2@Billing API",
+   "condition": "oracle",
+   "context_chars": 513,
+   "checks": {
+    "bill-len": true,
+    "bill-none": true,
+    "snake": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "code3@Billing API",
+   "condition": "none",
+   "context_chars": 0,
+   "checks": {
+    "bill-len": true,
+    "bill-none": false,
+    "snake": true,
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "indent2": false
+   }
+  },
+  {
+   "task": "code3@Billing API",
+   "condition": "dump",
+   "context_chars": 1694,
+   "checks": {
+    "bill-len": true,
+    "bill-none": false,
+    "snake": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "code3@Billing API",
+   "condition": "graph",
+   "context_chars": 1624,
+   "checks": {
+    "bill-len": true,
+    "bill-none": false,
+    "snake": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "code3@Billing API",
+   "condition": "oracle",
+   "context_chars": 513,
+   "checks": {
+    "bill-len": true,
+    "bill-none": true,
+    "snake": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "code4@Billing API",
+   "condition": "none",
+   "context_chars": 0,
+   "checks": {
+    "bill-len": true,
+    "bill-none": false,
+    "snake": true,
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "indent2": false
+   }
+  },
+  {
+   "task": "code4@Billing API",
+   "condition": "dump",
+   "context_chars": 1694,
+   "checks": {
+    "bill-len": true,
+    "bill-none": false,
+    "snake": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "code4@Billing API",
+   "condition": "graph",
+   "context_chars": 1624,
+   "checks": {
+    "bill-len": true,
+    "bill-none": false,
+    "snake": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "code4@Billing API",
+   "condition": "oracle",
+   "context_chars": 513,
+   "checks": {
+    "bill-len": true,
+    "bill-none": false,
+    "snake": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "code5@Billing API",
+   "condition": "none",
+   "context_chars": 0,
+   "checks": {
+    "bill-len": true,
+    "bill-none": false,
+    "snake": true,
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "indent2": false
+   }
+  },
+  {
+   "task": "code5@Billing API",
+   "condition": "dump",
+   "context_chars": 1694,
+   "checks": {
+    "bill-len": true,
+    "bill-none": false,
+    "snake": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "indent2": false
+   }
+  },
+  {
+   "task": "code5@Billing API",
+   "condition": "graph",
+   "context_chars": 1624,
+   "checks": {
+    "bill-len": true,
+    "bill-none": false,
+    "snake": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "code5@Billing API",
+   "condition": "oracle",
+   "context_chars": 513,
+   "checks": {
+    "bill-len": true,
+    "bill-none": true,
+    "snake": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "code6@Billing API",
+   "condition": "none",
+   "context_chars": 0,
+   "checks": {
+    "bill-len": true,
+    "bill-none": false,
+    "snake": true,
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "indent2": false
+   }
+  },
+  {
+   "task": "code6@Billing API",
+   "condition": "dump",
+   "context_chars": 1694,
+   "checks": {
+    "bill-len": true,
+    "bill-none": false,
+    "snake": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "code6@Billing API",
+   "condition": "graph",
+   "context_chars": 1624,
+   "checks": {
+    "bill-len": true,
+    "bill-none": false,
+    "snake": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "code6@Billing API",
+   "condition": "oracle",
+   "context_chars": 513,
+   "checks": {
+    "bill-len": true,
+    "bill-none": true,
+    "snake": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "code7@Billing API",
+   "condition": "none",
+   "context_chars": 0,
+   "checks": {
+    "bill-len": true,
+    "bill-none": false,
+    "snake": true,
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "indent2": false
+   }
+  },
+  {
+   "task": "code7@Billing API",
+   "condition": "dump",
+   "context_chars": 1694,
+   "checks": {
+    "bill-len": true,
+    "bill-none": false,
+    "snake": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "code7@Billing API",
+   "condition": "graph",
+   "context_chars": 1624,
+   "checks": {
+    "bill-len": true,
+    "bill-none": false,
+    "snake": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "code7@Billing API",
+   "condition": "oracle",
+   "context_chars": 513,
+   "checks": {
+    "bill-len": true,
+    "bill-none": true,
+    "snake": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "code8@Billing API",
+   "condition": "none",
+   "context_chars": 0,
+   "checks": {
+    "bill-len": true,
+    "bill-none": false,
+    "snake": true,
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": false,
+    "indent2": false
+   }
+  },
+  {
+   "task": "code8@Billing API",
+   "condition": "dump",
+   "context_chars": 1694,
+   "checks": {
+    "bill-len": true,
+    "bill-none": false,
+    "snake": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "code8@Billing API",
+   "condition": "graph",
+   "context_chars": 1624,
+   "checks": {
+    "bill-len": true,
+    "bill-none": false,
+    "snake": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "code8@Billing API",
+   "condition": "oracle",
+   "context_chars": 513,
+   "checks": {
+    "bill-len": true,
+    "bill-none": true,
+    "snake": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "code9@Billing API",
+   "condition": "none",
+   "context_chars": 0,
+   "checks": {
+    "bill-len": true,
+    "bill-none": false,
+    "snake": true,
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "indent2": false
+   }
+  },
+  {
+   "task": "code9@Billing API",
+   "condition": "dump",
+   "context_chars": 1694,
+   "checks": {
+    "bill-len": true,
+    "bill-none": false,
+    "snake": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "code9@Billing API",
+   "condition": "graph",
+   "context_chars": 1624,
+   "checks": {
+    "bill-len": true,
+    "bill-none": true,
+    "snake": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "code9@Billing API",
+   "condition": "oracle",
+   "context_chars": 513,
+   "checks": {
+    "bill-len": true,
+    "bill-none": true,
+    "snake": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "test0@project",
+   "condition": "none",
+   "context_chars": 0,
+   "checks": {
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "no-main": true,
+    "len79": true,
+    "unittest": false,
+    "test-names": false,
+    "indent2": false
+   }
+  },
+  {
+   "task": "test0@project",
+   "condition": "dump",
+   "context_chars": 1694,
+   "checks": {
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "no-main": false,
+    "len79": true,
+    "unittest": true,
+    "test-names": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "test0@project",
+   "condition": "graph",
+   "context_chars": 2050,
+   "checks": {
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "no-main": true,
+    "len79": true,
+    "unittest": true,
+    "test-names": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "test0@project",
+   "condition": "oracle",
+   "context_chars": 436,
+   "checks": {
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "no-main": true,
+    "len79": true,
+    "unittest": true,
+    "test-names": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "test1@project",
+   "condition": "none",
+   "context_chars": 0,
+   "checks": {
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "no-main": true,
+    "len79": true,
+    "unittest": false,
+    "test-names": false,
+    "indent2": false
+   }
+  },
+  {
+   "task": "test1@project",
+   "condition": "dump",
+   "context_chars": 1694,
+   "checks": {
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "no-main": true,
+    "len79": true,
+    "unittest": true,
+    "test-names": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "test1@project",
+   "condition": "graph",
+   "context_chars": 2220,
+   "checks": {
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "no-main": false,
+    "len79": true,
+    "unittest": true,
+    "test-names": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "test1@project",
+   "condition": "oracle",
+   "context_chars": 436,
+   "checks": {
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "no-main": false,
+    "len79": true,
+    "unittest": true,
+    "test-names": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "test2@project",
+   "condition": "none",
+   "context_chars": 0,
+   "checks": {
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "no-main": true,
+    "len79": false,
+    "unittest": false,
+    "test-names": false,
+    "indent2": false
+   }
+  },
+  {
+   "task": "test2@project",
+   "condition": "dump",
+   "context_chars": 1694,
+   "checks": {
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "no-main": true,
+    "len79": true,
+    "unittest": true,
+    "test-names": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "test2@project",
+   "condition": "graph",
+   "context_chars": 2220,
+   "checks": {
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "no-main": true,
+    "len79": true,
+    "unittest": true,
+    "test-names": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "test2@project",
+   "condition": "oracle",
+   "context_chars": 436,
+   "checks": {
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "no-main": false,
+    "len79": true,
+    "unittest": true,
+    "test-names": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "test3@project",
+   "condition": "none",
+   "context_chars": 0,
+   "checks": {
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "no-main": true,
+    "len79": false,
+    "unittest": false,
+    "test-names": false,
+    "indent2": false
+   }
+  },
+  {
+   "task": "test3@project",
+   "condition": "dump",
+   "context_chars": 1694,
+   "checks": {
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "no-main": false,
+    "len79": true,
+    "unittest": true,
+    "test-names": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "test3@project",
+   "condition": "graph",
+   "context_chars": 2220,
+   "checks": {
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "no-main": false,
+    "len79": true,
+    "unittest": true,
+    "test-names": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "test3@project",
+   "condition": "oracle",
+   "context_chars": 436,
+   "checks": {
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "no-main": false,
+    "len79": true,
+    "unittest": true,
+    "test-names": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "test0@Billing API",
+   "condition": "none",
+   "context_chars": 0,
+   "checks": {
+    "bill-len": true,
+    "bill-pytest": true,
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "no-main": true,
+    "test-names": false,
+    "indent2": false
+   }
+  },
+  {
+   "task": "test0@Billing API",
+   "condition": "dump",
+   "context_chars": 1694,
+   "checks": {
+    "bill-len": true,
+    "bill-pytest": false,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "no-main": false,
+    "test-names": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "test0@Billing API",
+   "condition": "graph",
+   "context_chars": 1894,
+   "checks": {
+    "bill-len": true,
+    "bill-pytest": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "no-main": true,
+    "test-names": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "test0@Billing API",
+   "condition": "oracle",
+   "context_chars": 447,
+   "checks": {
+    "bill-len": true,
+    "bill-pytest": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "no-main": true,
+    "test-names": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "test1@Billing API",
+   "condition": "none",
+   "context_chars": 0,
+   "checks": {
+    "bill-len": true,
+    "bill-pytest": true,
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "no-main": true,
+    "test-names": false,
+    "indent2": false
+   }
+  },
+  {
+   "task": "test1@Billing API",
+   "condition": "dump",
+   "context_chars": 1694,
+   "checks": {
+    "bill-len": true,
+    "bill-pytest": false,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "no-main": true,
+    "test-names": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "test1@Billing API",
+   "condition": "graph",
+   "context_chars": 1894,
+   "checks": {
+    "bill-len": true,
+    "bill-pytest": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "no-main": true,
+    "test-names": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "test1@Billing API",
+   "condition": "oracle",
+   "context_chars": 447,
+   "checks": {
+    "bill-len": true,
+    "bill-pytest": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "no-main": true,
+    "test-names": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "test2@Billing API",
+   "condition": "none",
+   "context_chars": 0,
+   "checks": {
+    "bill-len": true,
+    "bill-pytest": true,
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "no-main": true,
+    "test-names": false,
+    "indent2": false
+   }
+  },
+  {
+   "task": "test2@Billing API",
+   "condition": "dump",
+   "context_chars": 1694,
+   "checks": {
+    "bill-len": true,
+    "bill-pytest": false,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "no-main": true,
+    "test-names": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "test2@Billing API",
+   "condition": "graph",
+   "context_chars": 1894,
+   "checks": {
+    "bill-len": true,
+    "bill-pytest": false,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "no-main": true,
+    "test-names": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "test2@Billing API",
+   "condition": "oracle",
+   "context_chars": 447,
+   "checks": {
+    "bill-len": true,
+    "bill-pytest": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "no-main": true,
+    "test-names": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "test3@Billing API",
+   "condition": "none",
+   "context_chars": 0,
+   "checks": {
+    "bill-len": true,
+    "bill-pytest": true,
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "no-main": true,
+    "test-names": false,
+    "indent2": false
+   }
+  },
+  {
+   "task": "test3@Billing API",
+   "condition": "dump",
+   "context_chars": 1694,
+   "checks": {
+    "bill-len": true,
+    "bill-pytest": false,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "no-main": false,
+    "test-names": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "test3@Billing API",
+   "condition": "graph",
+   "context_chars": 1894,
+   "checks": {
+    "bill-len": true,
+    "bill-pytest": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "no-main": true,
+    "test-names": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "test3@Billing API",
+   "condition": "oracle",
+   "context_chars": 447,
+   "checks": {
+    "bill-len": true,
+    "bill-pytest": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "no-main": true,
+    "test-names": true,
+    "indent2": true
+   }
+  }
+ ],
+ "summary": {
+  "none": {
+   "compliance": 0.5682819383259912,
+   "ci95": [
+    0.5404814004376368,
+    0.5951859956236324
+   ],
+   "all_rules_met": 0.0,
+   "context_chars_mean": 0,
+   "context_tokens_estimate": 0,
+   "by_rule": {
+    "app-error": 0.0,
+    "bill-len": 1.0,
+    "bill-none": 0.0,
+    "bill-pytest": 1.0,
+    "csv-no-csv": 1.0,
+    "csv-snake": 1.0,
+    "header": 0.0,
+    "imp-camel": 0.1,
+    "imp-no-re": 0.8,
+    "imp-tabs": 0.0,
+    "indent2": 0.0,
+    "len79": 0.3235294117647059,
+    "no-main": 0.8333333333333334,
+    "no-print": 0.9166666666666666,
+    "no-requests": 1.0,
+    "snake": 1.0,
+    "test-names": 0.0,
+    "typed": 1.0,
+    "unittest": 0.0
+   }
+  },
+  "dump": {
+   "compliance": 0.8964757709251101,
+   "ci95": [
+    0.8758465011286681,
+    0.9168490153172867
+   ],
+   "all_rules_met": 0.25,
+   "context_chars_mean": 1694,
+   "context_tokens_estimate": 424,
+   "by_rule": {
+    "app-error": 1.0,
+    "bill-len": 1.0,
+    "bill-none": 0.0,
+    "bill-pytest": 0.0,
+    "csv-no-csv": 1.0,
+    "csv-snake": 1.0,
+    "header": 1.0,
+    "imp-camel": 0.1,
+    "imp-no-re": 1.0,
+    "imp-tabs": 0.1,
+    "indent2": 0.9285714285714286,
+    "len79": 1.0,
+    "no-main": 0.9166666666666666,
+    "no-print": 1.0,
+    "no-requests": 1.0,
+    "snake": 1.0,
+    "test-names": 1.0,
+    "typed": 1.0,
+    "unittest": 1.0
+   }
+  },
+  "graph": {
+   "compliance": 0.9537444933920705,
+   "ci95": [
+    0.9377682403433476,
+    0.9690265486725663
+   ],
+   "all_rules_met": 0.5833333333333334,
+   "context_chars_mean": 2018.75,
+   "context_tokens_estimate": 505,
+   "by_rule": {
+    "app-error": 0.9666666666666667,
+    "bill-len": 1.0,
+    "bill-none": 0.2,
+    "bill-pytest": 0.75,
+    "csv-no-csv": 1.0,
+    "csv-snake": 1.0,
+    "header": 1.0,
+    "imp-camel": 0.8,
+    "imp-no-re": 1.0,
+    "imp-tabs": 0.65,
+    "indent2": 1.0,
+    "len79": 1.0,
+    "no-main": 0.9583333333333334,
+    "no-print": 1.0,
+    "no-requests": 1.0,
+    "snake": 1.0,
+    "test-names": 1.0,
+    "typed": 1.0,
+    "unittest": 1.0
+   }
+  },
+  "oracle": {
+   "compliance": 0.9911894273127754,
+   "ci95": [
+    0.9821428571428571,
+    0.9978354978354979
+   ],
+   "all_rules_met": 0.9166666666666666,
+   "context_chars_mean": 562.5416666666666,
+   "context_tokens_estimate": 141,
+   "by_rule": {
+    "app-error": 1.0,
+    "bill-len": 1.0,
+    "bill-none": 0.9,
+    "bill-pytest": 1.0,
+    "csv-no-csv": 1.0,
+    "csv-snake": 1.0,
+    "header": 1.0,
+    "imp-camel": 1.0,
+    "imp-no-re": 1.0,
+    "imp-tabs": 1.0,
+    "indent2": 1.0,
+    "len79": 1.0,
+    "no-main": 0.9375,
+    "no-print": 1.0,
+    "no-requests": 1.0,
+    "snake": 1.0,
+    "test-names": 1.0,
+    "typed": 1.0,
+    "unittest": 1.0
+   }
+  }
+ },
+ "graph_counts": {
+  "nodes": 10,
+  "unassigned": 0,
+  "edges": 0,
+  "documents": 0,
+  "conflicts_open": 1,
+  "check_queue": 0,
+  "statements_active": 21,
+  "statements_superseded": 1,
+  "statements_rejected": 0,
+  "statements_merged": 0
+ }
+}

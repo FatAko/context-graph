@@ -448,7 +448,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Sentry is the tool we use to build our monthly reports."
+   "utterance": "Sentry is what we use to build our monthly reports, just so you know."
   },
   {
    "id": 1,
@@ -467,7 +467,7 @@
    "implicit": false,
    "introduce": true,
    "target": null,
-   "utterance": "We decided the Importer, one of our components, runs on PostgreSQL 16."
+   "utterance": "Wir haben beim Importer, das ist eine Komponente, PostgreSQL 16 als Datenbank festgelegt."
   },
   {
    "id": 2,
@@ -486,7 +486,7 @@
    "implicit": false,
    "introduce": true,
    "target": null,
-   "utterance": "Heads up: the Billing API component times out on files larger than 2 GB."
+   "utterance": "Heads up: the Billing API component times out on files larger than 2 GB, so watch out for that."
   },
   {
    "id": 3,
@@ -494,7 +494,7 @@
    "aspect": "Command (Test)",
    "value": "tox",
    "kind": "rule",
-   "activity": "operations",
+   "activity": "test",
    "cardinality": "single",
    "role": "base",
    "ref": null,
@@ -505,7 +505,7 @@
    "implicit": false,
    "introduce": true,
    "target": null,
-   "utterance": "Für die Report Engine (das ist eine Komponente) gilt: Tests laufen immer mit tox."
+   "utterance": "For the Report Engine component, we run tests with tox."
   },
   {
    "id": 4,
@@ -524,7 +524,7 @@
    "implicit": false,
    "introduce": true,
    "target": null,
-   "utterance": "Tobias Engel is the owner of Self-Service Billing, that initiative we started."
+   "utterance": "Self-Service Billing is an initiative, and Tobias Engel is the owner."
   },
   {
    "id": 5,
@@ -543,7 +543,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Across Lumen we always run a canary for 30 minutes before the full rollout, no exceptions."
+   "utterance": "Across Lumen Platform we always run a canary for 30 minutes before the full rollout."
   },
   {
    "id": 6,
@@ -562,7 +562,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "The Importer sends notifications to users, just so you know."
+   "utterance": "The Importer sends notifications to users."
   },
   {
    "id": 7,
@@ -600,7 +600,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Billing API functions use camelCase, that's the rule."
+   "utterance": "In the Billing API we use camelCase for function names."
   },
   {
    "id": 9,
@@ -619,7 +619,7 @@
    "implicit": false,
    "introduce": true,
    "target": null,
-   "utterance": "Jonas Keller owns the CSV Parser, which is a component of the Importer."
+   "utterance": "CSV Parser is a component of the Importer, and Jonas Keller owns it."
   },
   {
    "id": 10,
@@ -638,7 +638,7 @@
    "implicit": false,
    "introduce": true,
    "target": null,
-   "utterance": "FYI: ADR-005 API versioning, the ADR, is still open, nobody has signed off on it yet."
+   "utterance": "ADR-005 API versioning is still open, it's an ADR in our decision log and nobody has signed off on it yet."
   },
   {
    "id": 11,
@@ -657,7 +657,7 @@
    "implicit": false,
    "introduce": true,
    "target": null,
-   "utterance": "The reason behind ADR-003 Service communication (our ADR on that topic) is simple: it keeps contracts explicit."
+   "utterance": "Zu ADR-003 Service communication (ein ADR von uns): wir haben so entschieden, weil es die Verträge explizit hält."
   },
   {
    "id": 12,
@@ -676,7 +676,7 @@
    "implicit": false,
    "introduce": true,
    "target": null,
-   "utterance": "The epic E-106 Rate limiting is owned by Tobias Engel, so ping him with questions."
+   "utterance": "E-106 Rate limiting is an epic, and Tobias Engel is the owner."
   },
   {
    "id": 13,
@@ -695,7 +695,7 @@
    "implicit": false,
    "introduce": true,
    "target": null,
-   "utterance": "Bei der Scheduler-Komponente benennen wir Dateien in snake_case, bitte daran halten."
+   "utterance": "For the Scheduler component: file names are snake_case, no exceptions."
   },
   {
    "id": 14,
@@ -714,7 +714,7 @@
    "implicit": false,
    "introduce": true,
    "target": null,
-   "utterance": "Quick note: the Auth Service component renders the customer dashboard."
+   "utterance": "Quick note: the Auth Service component of our platform renders the customer dashboard."
   },
   {
    "id": 15,
@@ -752,7 +752,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Across Lumen Platform, test fixtures live in conftest.py, not scattered in the test files."
+   "utterance": "Across the Lumen Platform, test fixtures live in conftest.py, please keep them there."
   },
   {
    "id": 17,
@@ -760,7 +760,7 @@
    "aspect": "Command (Test)",
    "value": "just test",
    "kind": "rule",
-   "activity": "operations",
+   "activity": "test",
    "cardinality": "single",
    "role": "base",
    "ref": null,
@@ -771,7 +771,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Bei uns im ganzen Lumen Platform laufen die Tests mit `just test`."
+   "utterance": "On Lumen Platform we run the tests with just test."
   },
   {
    "id": 18,
@@ -790,7 +790,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Everywhere in Lumen Platform: no network access in unit tests, mock it instead."
+   "utterance": "Bei Lumen Platform gilt: keine Netzwerkzugriffe in Unit-Tests."
   },
   {
    "id": 19,
@@ -809,7 +809,7 @@
    "implicit": false,
    "introduce": true,
    "target": null,
-   "utterance": "The Web Client component is owned by Jonas Keller, in case you need a reviewer."
+   "utterance": "Jonas Keller owns the Web Client, that's the component in our frontend."
   },
   {
    "id": 20,
@@ -828,7 +828,7 @@
    "implicit": false,
    "introduce": true,
    "target": null,
-   "utterance": "FYI the Token Cache, a component of the Auth Service, reconciles payments."
+   "utterance": "FYI the Token Cache is a component of the Auth Service, and its job is to reconcile payments."
   },
   {
    "id": 21,
@@ -847,7 +847,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Der Importer muss durch pyright durchlaufen, sonst wird der Merge blockiert."
+   "utterance": "Der Importer muss pyright bestehen, sonst geht der Merge nicht durch."
   },
   {
    "id": 22,
@@ -866,7 +866,7 @@
    "implicit": true,
    "introduce": false,
    "target": null,
-   "utterance": "Deploys here go through `just ship`, nothing else."
+   "utterance": "To deploy, just run `just ship`."
   },
   {
    "id": 23,
@@ -885,7 +885,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Across Lumen Platform, handlers never access the database directly. Always go through the layer below."
+   "utterance": "Across Lumen Platform, handlers never access the database directly. They go through the service layer."
   },
   {
    "id": 24,
@@ -904,7 +904,7 @@
    "implicit": true,
    "introduce": false,
    "target": null,
-   "utterance": "We indent with 2 spaces in this one."
+   "utterance": "We indent with 2 spaces here."
   },
   {
    "id": 25,
@@ -923,7 +923,7 @@
    "implicit": true,
    "introduce": false,
    "target": null,
-   "utterance": "We work trunk-based here, with short-lived branches only."
+   "utterance": "We work trunk-based with short-lived branches in this one."
   },
   {
    "id": 26,
@@ -942,7 +942,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Token Cache is owned by Lucia Ferrand, so ping her with questions."
+   "utterance": "Lucia Ferrand is the owner of the Token Cache."
   },
   {
    "id": 27,
@@ -980,7 +980,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Billing API line length is capped at 88 characters."
+   "utterance": "Billing API: max line length is 88 characters."
   },
   {
    "id": 29,
@@ -999,7 +999,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Bei Lumen Platform ist pickle verboten, bitte überall darauf verzichten."
+   "utterance": "Across Lumen Platform, nobody uses pickle, it's off limits."
   },
   {
    "id": 30,
@@ -1018,7 +1018,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Heads up: E-106 Rate limiting is marked critical priority, so let's treat it that way in planning."
+   "utterance": "E-106 Rate limiting is marked critical priority, so let's treat it that way."
   },
   {
    "id": 31,
@@ -1037,7 +1037,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "E-105 Secrets rotation is in progress right now, we started on it last sprint."
+   "utterance": "Just a heads-up: E-105 Secrets rotation is currently in progress."
   },
   {
    "id": 32,
@@ -1056,7 +1056,7 @@
    "implicit": true,
    "introduce": false,
    "target": null,
-   "utterance": "Wir halten hier die Zeilenlänge bei maximal 88 Zeichen, bitte beim Formatieren beachten."
+   "utterance": "Wir halten hier die maximale Zeilenlänge bei 88 Zeichen."
   },
   {
    "id": 33,
@@ -1075,7 +1075,7 @@
    "implicit": false,
    "introduce": true,
    "target": "importer",
-   "utterance": "ADR-006 Feature flags is the ADR about how we handle flags, and it affects the Importer."
+   "utterance": "ADR-006 Feature flags is an ADR in our decision log, and it affects the Importer."
   },
   {
    "id": 34,
@@ -1094,7 +1094,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Lucia Ferrand is our UX designer, so ping her for anything around the screens."
+   "utterance": "Lucia Ferrand is our UX designer, so ping her for anything design related."
   },
   {
    "id": 35,
@@ -1113,7 +1113,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Dana Whitfield ist bei uns die security champion, frag sie bei Sicherheitsfragen."
+   "utterance": "Dana Whitfield ist bei uns die security champion."
   },
   {
    "id": 36,
@@ -1132,7 +1132,7 @@
    "implicit": true,
    "introduce": false,
    "target": null,
-   "utterance": "In this one, domain code must not import framework modules. Keep the layers clean please."
+   "utterance": "In this one, domain code must not import framework modules, keep the layers clean."
   },
   {
    "id": 37,
@@ -1151,7 +1151,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "ADR-006 Feature flags: we decided that feature flags live in the config service."
+   "utterance": "ADR-006 Feature flags decided that feature flags live in the config service."
   },
   {
    "id": 38,
@@ -1170,7 +1170,7 @@
    "implicit": false,
    "introduce": true,
    "target": null,
-   "utterance": "The story 'Rotate signing keys' is owned by Dana Whitfield, just so you know."
+   "utterance": "The story Rotate signing keys is owned by Dana Whitfield."
   },
   {
    "id": 39,
@@ -1189,7 +1189,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Tobias Engel owns the Scheduler component, so route questions to him."
+   "utterance": "Tobias Engel owns the Scheduler."
   },
   {
    "id": 40,
@@ -1208,7 +1208,7 @@
    "implicit": true,
    "introduce": false,
    "target": null,
-   "utterance": "Class names here use camelCase, please keep to that."
+   "utterance": "Class names here follow camelCase, just so we're all on the same page."
   },
   {
    "id": 41,
@@ -1227,7 +1227,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "ADR-005 API versioning is settled: all services communicate over gRPC."
+   "utterance": "ADR-005 API versioning says it plainly: all services communicate over gRPC."
   },
   {
    "id": 42,
@@ -1246,7 +1246,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Just so you know, the Web Client uses Grafana."
+   "utterance": "Quick note: the Web Client uses Grafana."
   },
   {
    "id": 43,
@@ -1265,7 +1265,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "The CSV Parser schedules background jobs, that's what it's for."
+   "utterance": "Der CSV Parser ist dafür da, Hintergrundjobs zu planen (schedules background jobs)."
   },
   {
    "id": 44,
@@ -1303,7 +1303,7 @@
    "implicit": false,
    "introduce": true,
    "target": null,
-   "utterance": "Invoice Renderer, a component of the Billing API, has to be formatted with ruff format."
+   "utterance": "The Invoice Renderer, a component of the Billing API, has to be formatted with ruff format, no exceptions."
   },
   {
    "id": 46,
@@ -1322,7 +1322,7 @@
    "implicit": false,
    "introduce": true,
    "target": null,
-   "utterance": "ADR-004 Event storage is an ADR we wrote, and it says batch jobs run in the scheduler only."
+   "utterance": "ADR-004 Event storage is an ADR we wrote, and it decides that batch jobs run in the scheduler only."
   },
   {
    "id": 47,
@@ -1341,7 +1341,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Bei Lumen Platform gilt: Wer den Pull Request geschrieben hat, merged ihn nie selbst."
+   "utterance": "Bei Lumen Platform gilt: Der Autor merged seinen eigenen Pull Request nie selbst."
   },
   {
    "id": 48,
@@ -1360,7 +1360,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Across the Lumen Platform, mypy has to pass, no exceptions."
+   "utterance": "Across the Lumen Platform, mypy is the linter that has to pass."
   },
   {
    "id": 49,
@@ -1379,7 +1379,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Rotate signing keys is in progress now, I started on it this morning."
+   "utterance": "The Rotate signing keys story is in progress right now."
   },
   {
    "id": 50,
@@ -1398,7 +1398,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Across Lumen Platform we write all our tests with unittest, so please don't introduce pytest-style tests."
+   "utterance": "Across Lumen Platform we write our tests with unittest, so please don't bring in anything else for that."
   },
   {
    "id": 51,
@@ -1417,7 +1417,7 @@
    "implicit": false,
    "introduce": true,
    "target": null,
-   "utterance": "Quick glossary note: Backfill is a term we use for recomputing historical data after a change."
+   "utterance": "Quick glossary note: \"Backfill\" is a term we use for recomputing historical data after a change."
   },
   {
    "id": 52,
@@ -1436,7 +1436,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Bei Lumen Platform gilt: Fehler werden immer als Exceptions geworfen, die von AppError abgeleitet sind."
+   "utterance": "Bei Lumen Platform werfen wir Fehler immer als Exceptions, die von AppError abgeleitet sind."
   },
   {
    "id": 53,
@@ -1455,7 +1455,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Reminder for everyone on Lumen Platform: jQuery is off limits, don't pull it in anywhere."
+   "utterance": "Reminder for everyone: jQuery is not allowed anywhere in Lumen Platform."
   },
   {
    "id": 54,
@@ -1474,7 +1474,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Report Engine runs on Python 3.13, just so you know."
+   "utterance": "The Report Engine component runs on Python 3.13."
   },
   {
    "id": 55,
@@ -1493,7 +1493,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "The Billing API component is on Python 3.12 for now."
+   "utterance": "Billing API is on Python 3.12 for now, just so you know."
   },
   {
    "id": 56,
@@ -1501,7 +1501,7 @@
    "aspect": "Command (Test)",
    "value": "make test",
    "kind": "rule",
-   "activity": "operations",
+   "activity": "test",
    "cardinality": "single",
    "role": "base",
    "ref": null,
@@ -1512,7 +1512,7 @@
    "implicit": true,
    "introduce": false,
    "target": null,
-   "utterance": "To run the tests, just use make test."
+   "utterance": "To run the tests here, just use make test."
   },
   {
    "id": 57,
@@ -1531,7 +1531,7 @@
    "implicit": false,
    "introduce": false,
    "target": "report-engine",
-   "utterance": "Billing API depends on Report Engine, so keep that in mind when sequencing the work."
+   "utterance": "Billing API depends on Report Engine, so keep that in mind when planning the release."
   },
   {
    "id": 58,
@@ -1550,7 +1550,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Die Story \"Rotate signing keys\" hat nur niedrige Priorität, das kann warten."
+   "utterance": "Die Story \"Rotate signing keys\" hat nur niedrige Priorität, die kann warten."
   },
   {
    "id": 59,
@@ -1588,7 +1588,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Quick note: the Auth Service runs on Go 1.23."
+   "utterance": "FYI the Auth Service runs on Go 1.23."
   },
   {
    "id": 61,
@@ -1607,7 +1607,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Das Scheduler-Modul läuft auf Python 3.12, nur damit ihr's wisst."
+   "utterance": "Scheduler is on Python 3.12, just so you know."
   },
   {
    "id": 62,
@@ -1645,7 +1645,7 @@
    "implicit": false,
    "introduce": true,
    "target": null,
-   "utterance": "Platform Hardening, the initiative we ran for the infrastructure work, is done now."
+   "utterance": "Platform Hardening, that's the initiative about security work, is marked done in the Plan view."
   },
   {
    "id": 64,
@@ -1664,7 +1664,7 @@
    "implicit": false,
    "introduce": true,
    "target": null,
-   "utterance": "Just so we're all on the same page: a Tenant is one customer organisation with its own data and users."
+   "utterance": "Quick definition: a Tenant (the term we use in our data model) is one customer organisation with its own data and users."
   },
   {
    "id": 65,
@@ -1683,7 +1683,7 @@
    "implicit": false,
    "introduce": true,
    "target": null,
-   "utterance": "FYI, SLA is the term for service level agreement, meaning the availability we promise to customers."
+   "utterance": "Für das Glossar: SLA ist ein Begriff bei uns und heißt service level agreement, also die Verfügbarkeit, die wir Kunden versprechen."
   },
   {
    "id": 66,
@@ -1702,7 +1702,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "For the Auth Service I'd rather we use pydantic as the library for that."
+   "utterance": "For the Auth Service I'd go with pydantic as the library for validation."
   },
   {
    "id": 67,
@@ -1721,7 +1721,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Auth Service is written in TypeScript, by the way."
+   "utterance": "The Auth Service is written in TypeScript."
   },
   {
    "id": 68,
@@ -1740,7 +1740,7 @@
    "implicit": true,
    "introduce": false,
    "target": null,
-   "utterance": "Releases happen only on Tuesdays here, so plan your merges accordingly."
+   "utterance": "Releases happen only on Tuesdays, so don't plan a deploy for any other day."
   },
   {
    "id": 69,
@@ -1759,7 +1759,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Billing API is the component that serves the public API."
+   "utterance": "Billing API serves the public API."
   },
   {
    "id": 70,
@@ -1778,7 +1778,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "We decided on SQLite as the database for the Auth Service, so keep that in mind for the schema work."
+   "utterance": "Heads up: the Auth Service runs on SQLite, that's the database we decided on."
   },
   {
    "id": 71,
@@ -1797,7 +1797,7 @@
    "implicit": false,
    "introduce": false,
    "target": "billing-api",
-   "utterance": "ADR-004 Event storage affects the Billing API, just so everyone knows who needs to review it."
+   "utterance": "ADR-004 Event storage affects the Billing API, so keep that in mind when reviewing it."
   },
   {
    "id": 72,
@@ -1816,7 +1816,7 @@
    "implicit": true,
    "introduce": false,
    "target": null,
-   "utterance": "Zum Deployen einfach `make deploy` ausführen, das ist hier der Standardweg."
+   "utterance": "Zum Deployen reicht hier einfach `make deploy`."
   },
   {
    "id": 73,
@@ -1835,7 +1835,7 @@
    "implicit": false,
    "introduce": false,
    "target": "importer",
-   "utterance": "Heads up: the Web Client depends on the Importer, so it can't be finished before that."
+   "utterance": "The Web Client depends on the Importer, so it can't be finished before that."
   },
   {
    "id": 74,
@@ -1854,7 +1854,7 @@
    "implicit": true,
    "introduce": false,
    "target": null,
-   "utterance": "Bei Tests gilt: one behaviour per test, bitte nicht mehrere Dinge in einen Test packen."
+   "utterance": "In this one we write tests with one behaviour per test, please stick to that."
   },
   {
    "id": 75,
@@ -1873,7 +1873,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Priya Raman owns the Importer, so ping her if anything breaks there."
+   "utterance": "Priya Raman is the owner of the Importer component."
   },
   {
    "id": 76,
@@ -1892,7 +1892,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "In the Scheduler we name classes in camelCase, that's the rule."
+   "utterance": "Im Scheduler benennen wir Klassen in camelCase."
   },
   {
    "id": 77,
@@ -1911,7 +1911,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Rule across Lumen Platform: all outbound calls go through the gateway layer, no exceptions."
+   "utterance": "Across Lumen Platform, all outbound calls go through the gateway layer, no exceptions."
   },
   {
    "id": 78,
@@ -1930,7 +1930,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Kafka is the tool we use to reconcile payments, in case anyone was wondering."
+   "utterance": "Kafka is the tool we use to reconcile payments."
   },
   {
    "id": 79,
@@ -1949,7 +1949,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "The Token Cache uses Grafana, so the dashboards for it live there."
+   "utterance": "The Token Cache uses Grafana, just fyi."
   },
   {
    "id": 80,
@@ -1968,7 +1968,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "The Invoice Renderer component validates incoming messages, just so we're all on the same page."
+   "utterance": "Quick note: the Invoice Renderer component validates incoming messages."
   },
   {
    "id": 81,
@@ -1987,7 +1987,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Across Lumen we name functions in snake_case, no exceptions."
+   "utterance": "Bei uns in der ganzen Lumen Platform gilt: Funktionsnamen schreiben wir in snake_case, überall."
   },
   {
    "id": 82,
@@ -2006,7 +2006,7 @@
    "implicit": false,
    "introduce": true,
    "target": null,
-   "utterance": "Quick glossary entry: an idempotency key is a client-supplied id that makes a request safe to repeat. It's a term we use in the API docs."
+   "utterance": "Just so we're aligned, an idempotency key is a client-supplied id that makes a request safe to repeat."
   },
   {
    "id": 83,
@@ -2044,7 +2044,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Zu ADR-006 Feature flags: der Grund für die Entscheidung war, dass es den Betrieb an einem Ort bündelt."
+   "utterance": "The reason behind ADR-006 Feature flags is that it keeps operations in one place."
   },
   {
    "id": 85,
@@ -2063,7 +2063,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "For the whole Lumen Platform I'd rather we use attrs as our library for data classes."
+   "utterance": "Across Lumen we prefer attrs as the library for this, so please use it by default."
   },
   {
    "id": 86,
@@ -2082,7 +2082,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "The Auth Service uses Redis."
+   "utterance": "Auth Service uses Redis, in case you wonder where the sessions or cache stuff lives."
   },
   {
    "id": 87,
@@ -2101,7 +2101,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Invoice Renderer uses Grafana, fyi."
+   "utterance": "The Invoice Renderer component uses Grafana."
   },
   {
    "id": 88,
@@ -2120,7 +2120,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Redis, the tool, validates incoming messages. That's what it's for."
+   "utterance": "Redis, the tool, validates incoming messages, that's what it's for."
   },
   {
    "id": 89,
@@ -2158,7 +2158,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "For the Billing API, reviews happen within one working day, so please don't let PRs sit around longer than that."
+   "utterance": "For the Billing API, reviews have to happen within one working day, so please don't let PRs sit around."
   },
   {
    "id": 91,
@@ -2177,7 +2177,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Across Lumen Platform we keep lines to a max of 80 characters."
+   "utterance": "Wir halten uns across Lumen Platform an eine maximale Zeilenlänge von 80 Zeichen."
   },
   {
    "id": 92,
@@ -2196,7 +2196,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Report Engine is owned by Lucia Ferrand, so ping her with any questions about it."
+   "utterance": "Report Engine is owned by Lucia Ferrand, so ping her for anything there."
   },
   {
    "id": 93,
@@ -2234,7 +2234,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Bei uns im Lumen Platform heißen Klassen durchgehend PascalCase."
+   "utterance": "Across Lumen Platform we use PascalCase for class names."
   },
   {
    "id": 95,
@@ -2253,7 +2253,7 @@
    "implicit": false,
    "introduce": true,
    "target": null,
-   "utterance": "Just a heads-up: the story \"Limit per API key\" is still planned on the board, nobody has started it."
+   "utterance": "Quick note: the story \"Limit per API key\" is currently planned on the board."
   },
   {
    "id": 96,
@@ -2272,7 +2272,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Dana Whitfield is the owner of the Auth Service component."
+   "utterance": "Dana Whitfield is the owner of the Auth Service."
   },
   {
    "id": 97,
@@ -2329,7 +2329,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "In the Lumen Platform we need two approvals before merge, no exceptions."
+   "utterance": "On Lumen Platform we need two approvals before merge, no exceptions."
   },
   {
    "id": 100,
@@ -2348,7 +2348,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Grafana is what we use to build the monthly reports, in case anyone wonders why it's running."
+   "utterance": "We use Grafana to build our monthly reports."
   },
   {
    "id": 101,
@@ -2367,7 +2367,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Across Lumen we deploy with ./deploy.sh, so please don't suggest any other deploy script."
+   "utterance": "Across Lumen Platform we deploy with ./deploy.sh, no matter the service."
   },
   {
    "id": 102,
@@ -2386,7 +2386,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "For JSON in Lumen Platform we prefer orjson over the stdlib json module."
+   "utterance": "Für das ganze Lumen Platform gilt: bei JSON nehmen wir bevorzugt orjson."
   },
   {
    "id": 103,
@@ -2405,7 +2405,7 @@
    "implicit": false,
    "introduce": true,
    "target": null,
-   "utterance": "Quick glossary note: \"Dunning\" is a term we use for the process of reminding customers of unpaid invoices."
+   "utterance": "Quick glossary entry: \"Dunning\" is a term in our billing vocabulary and means the process of reminding customers of unpaid invoices."
   },
   {
    "id": 104,
@@ -2424,7 +2424,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "The story \"Limit per API key\" is critical, so let's pull it to the top of the sprint."
+   "utterance": "The story \"Limit per API key\" is critical, so let's get it done first."
   },
   {
    "id": 105,
@@ -2443,7 +2443,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Everywhere in Lumen we're running Python 3.13, so you can use the newer syntax."
+   "utterance": "Lumen Platform runs on Python 3.13 everywhere."
   },
   {
    "id": 106,
@@ -2462,7 +2462,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Bei Lumen loggen wir überall mit loguru, und zwar mit einem Sink pro Service."
+   "utterance": "In all of Lumen Platform we log with loguru, one sink per service."
   },
   {
    "id": 107,
@@ -2500,7 +2500,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Der Auth Service schreibt seine Tests mit pytest, bitte keine unittest-Klassen."
+   "utterance": "Der Auth Service schreibt seine Tests mit pytest, bitte nichts anderes verwenden."
   },
   {
    "id": 109,
@@ -2538,7 +2538,7 @@
    "implicit": false,
    "introduce": true,
    "target": null,
-   "utterance": "E-102 Partner portal, an epic under the Self-Service Billing initiative, is medium priority."
+   "utterance": "E-102 Partner portal is an epic under the Self-Service Billing initiative, and its priority is medium."
   },
   {
    "id": 111,
@@ -2557,7 +2557,7 @@
    "implicit": true,
    "introduce": false,
    "target": null,
-   "utterance": "Bei uns gilt: keine zirkulären Imports zwischen Packages."
+   "utterance": "Rule for us here: no circular imports between packages, please keep it that way."
   },
   {
    "id": 112,
@@ -2576,7 +2576,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Self-Service Billing is still open, just so everyone's on the same page."
+   "utterance": "Self-Service Billing ist laut Plan aktuell noch open."
   },
   {
    "id": 113,
@@ -2595,7 +2595,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "We decided to go with SQLite as the database for the Report Engine."
+   "utterance": "We decided the Report Engine will use SQLite as its database."
   },
   {
    "id": 114,
@@ -2614,7 +2614,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "The Web Client runs on Python 3.13."
+   "utterance": "Web Client runs on Python 3.13."
   },
   {
    "id": 115,
@@ -2633,7 +2633,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Tobias Engel is the owner of the Platform Hardening initiative."
+   "utterance": "Platform Hardening gehört Tobias Engel, er ist dort der Owner."
   },
   {
    "id": 116,
@@ -2671,7 +2671,7 @@
    "implicit": false,
    "introduce": true,
    "target": null,
-   "utterance": "Heads up: E-103 Usage metering, the epic in the Platform Hardening initiative, is blocked right now."
+   "utterance": "E-103 Usage metering, an epic in the Platform Hardening initiative, is currently blocked."
   },
   {
    "id": 118,
@@ -2690,7 +2690,7 @@
    "implicit": false,
    "introduce": true,
    "target": null,
-   "utterance": "The Portal login page story, part of epic E-103 Usage metering, is blocked on the board."
+   "utterance": "Heads up: the Portal login page story, part of epic E-103 Usage metering, is blocked on the board."
   },
   {
    "id": 119,
@@ -2709,7 +2709,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Function names in the Scheduler use camelCase."
+   "utterance": "In the Scheduler we name functions in camelCase."
   },
   {
    "id": 120,
@@ -2728,7 +2728,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "FYI the Scheduler component uses Grafana for its dashboards and monitoring."
+   "utterance": "Just a heads up, the Scheduler uses Grafana for its dashboards and monitoring."
   },
   {
    "id": 121,
@@ -2747,7 +2747,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Heads up: the Scheduler times out on files larger than 2 GB, so keep that in mind."
+   "utterance": "Watch out with the Scheduler: it times out on files larger than 2 GB, so keep that in mind."
   },
   {
    "id": 122,
@@ -2785,7 +2785,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Das Web Client ist in Go geschrieben, nur zur Info."
+   "utterance": "Der Web Client ist in Go geschrieben, nur damit das klar ist."
   },
   {
    "id": 124,
@@ -2804,7 +2804,7 @@
    "implicit": false,
    "introduce": true,
    "target": null,
-   "utterance": "The story Tax line items, part of epic E-102 Partner portal, is blocked at the moment."
+   "utterance": "The story Tax line items in epic E-102 Partner portal is blocked at the moment."
   },
   {
    "id": 125,
@@ -2823,7 +2823,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "To deploy the Report Engine you just run make deploy, that's our standard way."
+   "utterance": "To deploy the Report Engine, just run make deploy."
   },
   {
    "id": 126,
@@ -2842,7 +2842,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Across Lumen we use flake8 as the linter, and it has to pass before anything merges."
+   "utterance": "Across Lumen we run flake8 as the linter, and it has to pass before anything gets merged."
   },
   {
    "id": 127,
@@ -2861,7 +2861,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Der Scheduler ist in TypeScript geschrieben."
+   "utterance": "Scheduler is written in TypeScript, fyi."
   },
   {
    "id": 128,
@@ -2880,7 +2880,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Reminder: epic E-105 Secrets rotation has to be done by 2027-04-30."
+   "utterance": "E-105 Secrets rotation has to be finished by 2027-04-30."
   },
   {
    "id": 129,
@@ -2899,7 +2899,7 @@
    "implicit": true,
    "introduce": false,
    "target": null,
-   "utterance": "We format everything with black here, so run it before you commit."
+   "utterance": "Bei uns wird hier alles mit black formatiert, bitte immer black benutzen."
   },
   {
    "id": 130,
@@ -2918,7 +2918,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "In the Web Client, every test name has to start with test_should, no exceptions."
+   "utterance": "In the Web Client, every test name has to start with test_should, please keep that in mind."
   },
   {
    "id": 131,
@@ -2937,7 +2937,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Quick note: the Web Client component is what builds our monthly reports."
+   "utterance": "Just so you know, the Web Client is the component that builds monthly reports."
   },
   {
    "id": 132,
@@ -2956,7 +2956,7 @@
    "implicit": false,
    "introduce": false,
    "target": "scheduler",
-   "utterance": "ADR-003 Service communication affects the Scheduler, just so you know."
+   "utterance": "ADR-003 Service communication affects the Scheduler."
   },
   {
    "id": 133,
@@ -2975,7 +2975,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Marek Nowak is our data engineer, ping him for pipeline stuff."
+   "utterance": "Marek Nowak ist bei uns der Data Engineer."
   },
   {
    "id": 134,
@@ -2994,7 +2994,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Bei uns gilt im ganzen Lumen Platform: Branches heißen feature/<ticket> und zweigen von main ab."
+   "utterance": "Across Lumen Platform we use feature/<ticket> branches off main, no exceptions."
   },
   {
    "id": 135,
@@ -3013,7 +3013,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Across Lumen Platform we write commit messages in Conventional Commits format."
+   "utterance": "Commit messages across the Lumen Platform follow Conventional Commits."
   },
   {
    "id": 136,
@@ -3032,7 +3032,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "The Report Engine indexes documents for search, that's its whole job."
+   "utterance": "Report Engine indexes documents for search, that's its whole job."
   },
   {
    "id": 137,
@@ -3051,7 +3051,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "CSV Parser uses Sentry for error tracking."
+   "utterance": "The CSV Parser uses Sentry for error tracking."
   },
   {
    "id": 138,
@@ -3070,7 +3070,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Report Engine also uses Sentry."
+   "utterance": "Report Engine uses Sentry too."
   },
   {
    "id": 139,
@@ -3089,7 +3089,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Everywhere in Lumen Platform we indent with 4 spaces."
+   "utterance": "Wir rücken im ganzen Lumen Platform Projekt mit 4 Leerzeichen ein."
   },
   {
    "id": 140,
@@ -3108,7 +3108,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "E-103 Usage metering is owned by Lucia Ferrand."
+   "utterance": "Quick note: Lucia Ferrand is the owner of the E-103 Usage metering epic."
   },
   {
    "id": 141,
@@ -3127,7 +3127,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "We decided the Scheduler component will use SQLite as its database."
+   "utterance": "Für den Scheduler haben wir uns auf SQLite als Datenbank entschieden."
   },
   {
    "id": 142,
@@ -3146,7 +3146,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Quick note: the Billing API component uses Redis."
+   "utterance": "FYI the Billing API component uses Redis."
   },
   {
    "id": 143,
@@ -3165,7 +3165,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Lucia Ferrand is the owner of the Billing API component."
+   "utterance": "Lucia Ferrand is the owner of the Billing API, so ping her with any questions."
   },
   {
    "id": 144,
@@ -3184,7 +3184,7 @@
    "implicit": true,
    "introduce": false,
    "target": null,
-   "utterance": "Wir nehmen hier am liebsten polars als Library."
+   "utterance": "I'd rather we go with polars as the library here."
   },
   {
    "id": 145,
@@ -3203,7 +3203,7 @@
    "implicit": false,
    "introduce": false,
    "target": "web-client",
-   "utterance": "Heads up, the Auth Service component depends on the Web Client."
+   "utterance": "Heads up: the Auth Service component depends on the Web Client."
   },
   {
    "id": 146,
@@ -3222,7 +3222,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Watch out, the Report Engine leaks file handles under load."
+   "utterance": "Watch out, the Report Engine component leaks file handles under load."
   },
   {
    "id": 147,
@@ -3241,7 +3241,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "The Importer component has a known issue: it returns stale data for up to a minute."
+   "utterance": "Der Importer hat ein bekanntes Problem: er liefert bis zu einer Minute lang veraltete Daten zurück."
   },
   {
    "id": 148,
@@ -3260,7 +3260,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "We decided on SQLite for the Billing API's database, keeps things simple."
+   "utterance": "We decided the Billing API will use SQLite as its database."
   },
   {
    "id": 149,
@@ -3279,7 +3279,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Jonas Keller owns E-102 Partner portal."
+   "utterance": "Jonas Keller owns the E-102 Partner portal epic."
   },
   {
    "id": 150,
@@ -3298,7 +3298,7 @@
    "implicit": true,
    "introduce": false,
    "target": null,
-   "utterance": "For HTTP calls we prefer httpx, so use that here rather than requests or anything else."
+   "utterance": "For HTTP calls we prefer httpx, so please use that here."
   },
   {
    "id": 151,
@@ -3317,7 +3317,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "E-102 Partner portal has to be finished by 2027-02-28, that's the deadline."
+   "utterance": "Heads-up: the deadline for E-102 Partner portal is 2027-02-28."
   },
   {
    "id": 152,
@@ -3336,7 +3336,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Gute Nachrichten: E-102 Partner portal ist jetzt done."
+   "utterance": "On the plan, E-102 Partner portal is marked as done."
   },
   {
    "id": 153,
@@ -3355,7 +3355,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "ADR-004 Event storage is done, so we can treat that decision as settled."
+   "utterance": "ADR-004 Event storage is done, status-wise."
   },
   {
    "id": 154,
@@ -3374,7 +3374,7 @@
    "implicit": false,
    "introduce": false,
    "target": "web-client",
-   "utterance": "The Importer depends on the Web Client, so keep that in mind when changing things."
+   "utterance": "Der Importer hängt vom Web Client ab, der muss also zuerst laufen."
   },
   {
    "id": 155,
@@ -3393,7 +3393,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Der Importer läuft auf Node 22, nur zur Info."
+   "utterance": "Importer runs on Node 22, just so you know."
   },
   {
    "id": 156,
@@ -3412,7 +3412,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Web Client logging rule: use the standard logging module, and INFO is the default level."
+   "utterance": "Logging rule for Web Client: use the standard logging module, with INFO as the default level."
   },
   {
    "id": 157,
@@ -3431,7 +3431,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Scheduler issues and validates access tokens, that's basically its whole job."
+   "utterance": "The Scheduler issues and validates access tokens, that's its whole job."
   },
   {
    "id": 158,
@@ -3450,7 +3450,7 @@
    "implicit": false,
    "introduce": true,
    "target": null,
-   "utterance": "Partner Onboarding, the initiative we ran for the partner side of things, is done now."
+   "utterance": "Partner Onboarding, an initiative, is done now."
   },
   {
    "id": 159,
@@ -3469,7 +3469,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Deadline for E-103 Usage metering is 2027-04-30, so plan around that."
+   "utterance": "E-103 Usage metering needs to be finished by 2027-04-30."
   },
   {
    "id": 160,
@@ -3488,7 +3488,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "ADR-005 on API versioning was decided that way so clients can migrate at their own pace."
+   "utterance": "ADR-005 on API versioning came down to this: clients can migrate at their own pace."
   },
   {
    "id": 161,
@@ -3507,7 +3507,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Just a heads-up: the Billing API component is written in Python."
+   "utterance": "Das Billing API ist komplett in Python geschrieben, falls du das für den Setup brauchst."
   },
   {
    "id": 162,
@@ -3526,7 +3526,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Im Web Client benennen wir Klassen in camelCase, bitte daran halten."
+   "utterance": "In the Web Client we use camelCase for class names."
   },
   {
    "id": 163,
@@ -3545,7 +3545,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Across Lumen Platform we name files in kebab-case, everywhere, no exceptions."
+   "utterance": "Across Lumen we name all files in kebab-case, no exceptions."
   },
   {
    "id": 164,
@@ -3564,7 +3564,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Tobias Engel is our product owner, so run scope questions by him."
+   "utterance": "Just so you know, Tobias Engel is our product owner."
   },
   {
    "id": 165,
@@ -3583,7 +3583,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Für das ganze Lumen Platform gilt: jeder Release braucht einen Changelog-Eintrag."
+   "utterance": "Reminder for everyone: every release across Lumen Platform needs a changelog entry before it goes out."
   },
   {
    "id": 166,
@@ -3602,7 +3602,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "In the Importer component we don't catch errors ourselves, just let exceptions propagate to the framework handler."
+   "utterance": "For the Importer, don't catch errors locally, just let exceptions propagate to the framework handler."
   },
   {
    "id": 167,
@@ -3621,7 +3621,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Priya Raman owns the Invoice Renderer component, so ping her about any changes there."
+   "utterance": "Priya Raman owns the Invoice Renderer, so ping her with any questions about it."
   },
   {
    "id": 168,
@@ -3640,7 +3640,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Auth Service logs should be structured JSON logs via structlog, no plain text lines."
+   "utterance": "Auth Service logs go out as structured JSON logs via structlog, please keep it that way."
   },
   {
    "id": 169,
@@ -3659,7 +3659,7 @@
    "implicit": true,
    "introduce": false,
    "target": null,
-   "utterance": "We work trunk-based here with short-lived branches, so keep branches small and merge quickly."
+   "utterance": "We work trunk-based here with short-lived branches, so keep your branches small and merge quickly."
   },
   {
    "id": 170,
@@ -3667,7 +3667,7 @@
    "aspect": "Command (Build)",
    "value": "make build",
    "kind": "rule",
-   "activity": "operations",
+   "activity": "code",
    "cardinality": "single",
    "role": "base",
    "ref": null,
@@ -3678,7 +3678,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Across Lumen we build everything with `make build`, no exceptions."
+   "utterance": "Across Lumen we build everything with `make build`, so please use that whenever you need to build."
   },
   {
    "id": 171,
@@ -3697,7 +3697,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Lucia Ferrand is the owner of the Partner Onboarding initiative."
+   "utterance": "Partner Onboarding is owned by Lucia Ferrand, just so you know who to ping."
   },
   {
    "id": 172,
@@ -3716,7 +3716,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Für die Token Cache Komponente läuft das Deployment über ./deploy.sh."
+   "utterance": "Deploying the Token Cache works with `./deploy.sh`, nothing fancier needed."
   },
   {
    "id": 173,
@@ -3754,7 +3754,7 @@
    "implicit": false,
    "introduce": true,
    "target": null,
-   "utterance": "Heads up: the Upload progress bar story, part of epic E-102 Partner portal, is owned by Marek Nowak."
+   "utterance": "Der Story \"Upload progress bar\" im Epic E-102 Partner portal gehört Marek Nowak."
   },
   {
    "id": 175,
@@ -3773,7 +3773,7 @@
    "implicit": false,
    "introduce": true,
    "target": null,
-   "utterance": "E-104 Invoice export is an epic under the Partner Onboarding initiative, and Tobias Engel is the owner."
+   "utterance": "E-104 Invoice export, the epic under the Partner Onboarding initiative, is owned by Tobias Engel."
   },
   {
    "id": 176,
@@ -3792,7 +3792,7 @@
    "implicit": false,
    "introduce": true,
    "target": null,
-   "utterance": "E-101 Bulk upload, an epic in the Partner Onboarding initiative, has to be done by 2027-02-28."
+   "utterance": "Heads up: the epic E-101 Bulk upload in the Partner Onboarding initiative has to be done by 2027-02-28."
   },
   {
    "id": 177,
@@ -3811,7 +3811,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "The Upload progress bar story is in progress right now."
+   "utterance": "Upload progress bar is in progress right now."
   },
   {
    "id": 178,
@@ -3830,7 +3830,7 @@
    "implicit": false,
    "introduce": true,
    "target": null,
-   "utterance": "Die Metering backfill job Story im Epic E-104 Invoice export gehört Marek Nowak."
+   "utterance": "Marek Nowak has the Metering backfill job, that's a story under epic E-104 Invoice export."
   },
   {
    "id": 179,
@@ -3849,7 +3849,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Marek Nowak is responsible for the Portal login page story."
+   "utterance": "Portal login page is Marek Nowak's story."
   },
   {
    "id": 180,
@@ -3868,7 +3868,7 @@
    "implicit": false,
    "introduce": false,
    "target": "e-101",
-   "utterance": "E-103 Usage metering depends on E-101, so we can't finish it before that one lands."
+   "utterance": "E-103 Usage metering needs E-101 to be done first, so it depends on E-101."
   },
   {
    "id": 181,
@@ -3887,7 +3887,7 @@
    "implicit": false,
    "introduce": true,
    "target": null,
-   "utterance": "Just so you know, Jonas Keller owns the Invoice PDF layout story in the E-101 Bulk upload epic."
+   "utterance": "Jonas Keller owns the Invoice PDF layout story, that's the one under the epic E-101 Bulk upload."
   },
   {
    "id": 182,
@@ -3925,7 +3925,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "The Metering backfill job story is high priority, we should pick it up soon."
+   "utterance": "The Metering backfill job story is high priority, we shouldn't let it slip."
   },
   {
    "id": 184,
@@ -3944,7 +3944,7 @@
    "implicit": false,
    "introduce": false,
    "target": "e-103",
-   "utterance": "E-104 Invoice export needs E-103 first, it depends on it."
+   "utterance": "E-104 Invoice export depends on E-103, so it can't finish before that one."
   },
   {
    "id": 185,
@@ -3963,7 +3963,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "E-101 Bulk upload is still just planned, nobody has started on it yet."
+   "utterance": "E-101 Bulk upload is still just planned, nobody has started on it."
   },
   {
    "id": 186,
@@ -3982,7 +3982,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Status update: E-104 Invoice export is open."
+   "utterance": "E-104 Invoice export is currently open."
   },
   {
    "id": 187,
@@ -4001,7 +4001,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Die Metering backfill job Story steht im Plan auf planned."
+   "utterance": "On the plan, the Metering backfill job story shows as planned."
   },
   {
    "id": 188,
@@ -4020,7 +4020,7 @@
    "implicit": false,
    "introduce": true,
    "target": null,
-   "utterance": "The Column mapping dialog story, part of the E-101 Bulk upload epic, is currently blocked."
+   "utterance": "Die Story Column mapping dialog aus dem Epic E-101 Bulk upload ist aktuell blockiert."
   },
   {
    "id": 189,
@@ -4058,7 +4058,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Quick update: the Metering backfill job is no longer high priority, we're downgrading it to medium."
+   "utterance": "The Metering backfill job is no longer high priority, we're downgrading it to medium instead."
   },
   {
    "id": 191,
@@ -4077,7 +4077,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "From now on across Lumen Platform we work trunk-based with short-lived branches, instead of feature/<ticket> branches off main."
+   "utterance": "Heads up: across Lumen Platform we're switching to trunk-based development with short-lived branches, instead of feature/<ticket> branches off main."
   },
   {
    "id": 192,
@@ -4096,7 +4096,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "The reasoning behind ADR-006 Feature flags was basically that it keeps operations in one place."
+   "utterance": "The reason we went with ADR-006 Feature flags was simple: it keeps operations in one place."
   },
   {
    "id": 193,
@@ -4115,7 +4115,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Ab jetzt deployen wir bei Lumen Platform überall mit make deploy statt mit ./deploy.sh."
+   "utterance": "Von jetzt an deployen wir im Lumen Platform mit make deploy statt mit ./deploy.sh."
   },
   {
    "id": 194,
@@ -4134,7 +4134,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Heads up: the Importer can hand back stale data for up to a minute."
+   "utterance": "Fair warning, the Importer component can return stale data for up to a minute."
   },
   {
    "id": 195,
@@ -4172,7 +4172,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Lucia Ferrand is the person responsible for the epic E-103 Usage metering."
+   "utterance": "Lucia Ferrand is the one responsible for the epic E-103 Usage metering."
   },
   {
    "id": 197,
@@ -4191,7 +4191,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Für die Report Engine nehmen wir am liebsten polars."
+   "utterance": "For the Report Engine we prefer polars as the library."
   },
   {
    "id": 198,
@@ -4210,7 +4210,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "In case anyone wonders, dunning is the process of reminding customers of unpaid invoices."
+   "utterance": "Dunning bedeutet bei uns den Prozess, Kunden an unbezahlte Rechnungen zu erinnern."
   },
   {
    "id": 199,
@@ -4248,7 +4248,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Just a heads-up: the Column mapping dialog story is still blocked, nothing has changed there."
+   "utterance": "The Column mapping dialog story is still blocked, nothing has changed there."
   },
   {
    "id": 201,
@@ -4275,7 +4275,7 @@
    "aspect": "Command (Build)",
    "value": "just build",
    "kind": "rule",
-   "activity": "operations",
+   "activity": "code",
    "cardinality": "single",
    "role": "contradict",
    "ref": 170,
@@ -4286,7 +4286,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Across Lumen we build everything with `just build`, so please use that."
+   "utterance": "Across Lumen Platform we build with just build, so please use that everywhere."
   },
   {
    "id": 203,
@@ -4305,7 +4305,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Wie gesagt, Tobias Engel ist weiterhin der Owner von E-106 Rate limiting."
+   "utterance": "Just to confirm, Tobias Engel is the owner of the E-106 Rate limiting epic."
   },
   {
    "id": 204,
@@ -4324,7 +4324,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "E-101 Bulk upload is now owned by Lucia Ferrand instead of Marek Nowak."
+   "utterance": "From now on Lucia Ferrand owns the E-101 Bulk upload epic instead of Marek Nowak."
   },
   {
    "id": 205,
@@ -4343,7 +4343,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "The Invoice Renderer component serves the public API."
+   "utterance": "Der Invoice Renderer ist die Komponente, die die öffentliche API bedient."
   },
   {
    "id": 206,
@@ -4370,7 +4370,7 @@
    "aspect": "Command (Test)",
    "value": "tox",
    "kind": "rule",
-   "activity": "operations",
+   "activity": "test",
    "cardinality": "single",
    "role": "supersede",
    "ref": 56,
@@ -4381,7 +4381,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "For the Importer component we're switching to `tox` for tests, instead of `make test`."
+   "utterance": "We're switching the Importer's test command to tox instead of make test."
   },
   {
    "id": 208,
@@ -4419,7 +4419,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Portal login page story: from now on Tobias Engel is the owner, no longer Marek Nowak."
+   "utterance": "Portal login page story is now owned by Tobias Engel, no longer Marek Nowak."
   },
   {
    "id": 210,
@@ -4438,7 +4438,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Just a reminder, Grafana is what we use to build the monthly reports."
+   "utterance": "Just a reminder: Grafana is what we use to build the monthly reports."
   },
   {
    "id": 211,
@@ -4457,7 +4457,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Token Cache reconciles payments, in case anyone's wondering what it does."
+   "utterance": "Token Cache is the component that reconciles payments, in case anyone wonders."
   },
   {
    "id": 212,
@@ -4476,7 +4476,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Ab sofort benennen wir Funktionen in der Scheduler-Komponente in PascalCase statt camelCase."
+   "utterance": "Ab sofort schreiben wir die Funktionen im Scheduler in PascalCase statt camelCase."
   },
   {
    "id": 213,
@@ -4495,7 +4495,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "The Upload progress bar story is Marek Nowak's, he's the one responsible for it."
+   "utterance": "The Upload progress bar story is owned by Marek Nowak."
   },
   {
    "id": 214,
@@ -4514,7 +4514,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "The Importer component runs on Go 1.23."
+   "utterance": "Importer runs on Go 1.23."
   },
   {
    "id": 215,
@@ -4533,7 +4533,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Jonas Keller is the owner of the E-102 Partner portal epic."
+   "utterance": "Jonas Keller is the owner of epic E-102 Partner portal."
   },
   {
    "id": 216,
@@ -4571,7 +4571,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "We're switching the Importer to feature/<ticket> branches off main instead of trunk-based with short-lived branches."
+   "utterance": "We're switching the Importer to feature/<ticket> branches off main, instead of trunk-based with short-lived branches."
   },
   {
    "id": 218,
@@ -4590,7 +4590,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Ab jetzt gilt bei uns im ganzen Lumen Platform Projekt eine maximale Zeilenlänge von 120 statt 80 Zeichen."
+   "utterance": "From now on the max line length across Lumen Platform is 120, no longer 80."
   },
   {
    "id": 219,
@@ -4609,7 +4609,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Billing API validates incoming messages, that's its job."
+   "utterance": "Die Billing API ist dafür da, eingehende Nachrichten zu validieren."
   },
   {
    "id": 220,
@@ -4628,7 +4628,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Heads up: the Invoice Renderer component now uses black as its code formatter, instead of ruff format. Please stop using ruff there."
+   "utterance": "From now on the Invoice Renderer has to be formatted with black, we're dropping ruff format for it."
   },
   {
    "id": 221,
@@ -4647,7 +4647,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Tobias Engel is our product owner, just so we're all on the same page."
+   "utterance": "Just so it's clear: Tobias Engel is our product owner."
   },
   {
    "id": 222,
@@ -4666,7 +4666,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Wir haben E-104 Invoice export gerade begonnen, der Epic ist jetzt in progress statt open."
+   "utterance": "E-104 Invoice export is now in progress, no longer just open."
   },
   {
    "id": 223,
@@ -4685,7 +4685,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "The Web Client component is what schedules our background jobs."
+   "utterance": "Der Web Client plant Hintergrund-Jobs ein, das ist sein Zweck."
   },
   {
    "id": 224,
@@ -4704,7 +4704,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "From now on the deadline for epic E-105 Secrets rotation is 2027-01-15, no longer 2027-04-30."
+   "utterance": "Heads up, the deadline for epic E-105 Secrets rotation is now 2027-01-15 instead of 2027-04-30."
   },
   {
    "id": 225,
@@ -4723,7 +4723,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Btw the Token Cache component uses Grafana for its monitoring."
+   "utterance": "The Token Cache component uses Grafana."
   },
   {
    "id": 226,
@@ -4742,7 +4742,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "In the Report Engine component, file names are kebab-case."
+   "utterance": "Files in the Report Engine are named in kebab-case."
   },
   {
    "id": 227,
@@ -4761,7 +4761,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Auth Service relies on Redis, in case you need to know what it runs on."
+   "utterance": "Auth Service relies on Redis, in case you need to know."
   },
   {
    "id": 228,
@@ -4780,7 +4780,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "To deploy the Billing API component, just run ./deploy.sh."
+   "utterance": "To deploy the Billing API component you run ./deploy.sh."
   },
   {
    "id": 229,
@@ -4799,7 +4799,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Beim Web Client wechseln wir ab sofort auf structured JSON logs via structlog, statt dem standard logging module mit INFO als Default."
+   "utterance": "Ab sofort loggt der Web Client strukturierte JSON-Logs über structlog statt des Standard-logging-Moduls mit INFO als Default."
   },
   {
    "id": 230,
@@ -4818,7 +4818,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Heads up: Partner Onboarding is now owned by Dana Whitfield instead of Lucia Ferrand."
+   "utterance": "Heads up: Partner Onboarding is now owned by Dana Whitfield instead of Lucia Ferrand, so send questions her way from now on."
   },
   {
    "id": 231,
@@ -4837,7 +4837,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Web Client runs on Go 1.23."
+   "utterance": "Das Web Client läuft bei uns auf Go 1.23."
   },
   {
    "id": 232,
@@ -4856,7 +4856,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Report Engine hat das Problem, dass es unter Last File Handles leakt."
+   "utterance": "Just a reminder that the Report Engine leaks file handles under load, so keep an eye on that."
   },
   {
    "id": 233,
@@ -4875,7 +4875,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Invoice Renderer nutzt Grafana, just so you know."
+   "utterance": "Der Invoice Renderer nutzt Grafana, nur damit es nochmal gesagt ist."
   },
   {
    "id": 234,
@@ -4894,7 +4894,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Platform Hardening is no longer done, we're putting it back to planned."
+   "utterance": "We're moving Platform Hardening back to planned on the plan, it's no longer marked as done."
   },
   {
    "id": 235,
@@ -4913,7 +4913,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "E-105 Secrets rotation is still in progress, we're working on it right now."
+   "utterance": "E-105 Secrets rotation is currently in progress."
   },
   {
    "id": 236,
@@ -4932,7 +4932,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Ab sofort benennen wir die Dateien im CSV Parser in kebab-case statt komplett klein ohne Trennzeichen."
+   "utterance": "From now on, files in CSV Parser use kebab-case instead of lowercase without separators."
   },
   {
    "id": 237,
@@ -4951,7 +4951,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "E-103 Usage metering is stuck, it's blocked at the moment."
+   "utterance": "FYI, E-103 Usage metering is blocked at the moment."
   },
   {
    "id": 238,
@@ -4970,7 +4970,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Quick reminder: SLA means service level agreement, i.e. the availability we promise to our customers."
+   "utterance": "Just so we're aligned: SLA stands for service level agreement, i.e. the availability we promise to customers."
   },
   {
    "id": 239,
@@ -4997,7 +4997,7 @@
    "aspect": "Command (Test)",
    "value": "just test",
    "kind": "rule",
-   "activity": "operations",
+   "activity": "test",
    "cardinality": "single",
    "role": "contradict",
    "ref": 3,
@@ -5008,7 +5008,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "For the Report Engine, tests get run with `just test`."
+   "utterance": "For the Report Engine component, tests get run with `just test`."
   },
   {
    "id": 241,
@@ -5027,7 +5027,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "ADR-005 API versioning affects the Report Engine, just so it's noted."
+   "utterance": "ADR-005 API versioning affects the Report Engine, just so it's on record."
   },
   {
    "id": 242,
@@ -5046,7 +5046,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Ab jetzt gehört der Invoice Renderer Tobias Engel, nicht mehr Priya Raman."
+   "utterance": "Ab sofort ist Tobias Engel der Owner vom Invoice Renderer, nicht mehr Priya Raman."
   },
   {
    "id": 243,
@@ -5103,7 +5103,7 @@
    "implicit": false,
    "introduce": false,
    "target": null,
-   "utterance": "Der Auth Service stellt Access Tokens aus und validiert sie."
+   "utterance": "Der Auth Service stellt Zugriffstokens aus und validiert sie."
   }
  ],
  "questions": [
@@ -5419,14 +5419,7 @@
      5
     ],
     [
-     17
-    ],
-    [
      165
-    ],
-    [
-     170,
-     202
     ],
     [
      193
@@ -5492,6 +5485,10 @@
      139
     ],
     [
+     170,
+     202
+    ],
+    [
      218
     ]
    ],
@@ -5504,17 +5501,10 @@
    "with_focus": true,
    "expected": [
     [
-     207
-    ],
-    [
      5
     ],
     [
      165
-    ],
-    [
-     170,
-     202
     ],
     [
      193
@@ -5550,17 +5540,10 @@
    "with_focus": true,
    "expected": [
     [
-     207
-    ],
-    [
      5
     ],
     [
      165
-    ],
-    [
-     170,
-     202
     ],
     [
      193
@@ -5626,6 +5609,10 @@
      139
     ],
     [
+     170,
+     202
+    ],
+    [
      218
     ]
    ],
@@ -5639,6 +5626,9 @@
    "expected": [
     [
      16
+    ],
+    [
+     17
     ],
     [
      18
@@ -5731,6 +5721,10 @@
      163
     ],
     [
+     170,
+     202
+    ],
+    [
      218
     ]
    ],
@@ -5793,6 +5787,10 @@
     ],
     [
      163
+    ],
+    [
+     170,
+     202
     ]
    ],
    "text": "Add validation to the Invoice Renderer that rejects incoming messages with missing required fields and returns a descriptive error for each problem."
@@ -5803,6 +5801,10 @@
    "activity": "test",
    "with_focus": true,
    "expected": [
+    [
+     3,
+     240
+    ],
     [
      16
     ],
@@ -5825,14 +5827,7 @@
      5
     ],
     [
-     17
-    ],
-    [
      165
-    ],
-    [
-     170,
-     202
     ],
     [
      193
@@ -5857,14 +5852,7 @@
      5
     ],
     [
-     17
-    ],
-    [
      165
-    ],
-    [
-     170,
-     202
     ]
    ],
    "text": "Roll out the latest release to production so the public API is updated and available to all consumers."
@@ -5877,6 +5865,9 @@
    "expected": [
     [
      16
+    ],
+    [
+     17
     ],
     [
      18
@@ -5898,6 +5889,9 @@
     ],
     [
      16
+    ],
+    [
+     17
     ],
     [
      18
@@ -5966,6 +5960,10 @@
     ],
     [
      139
+    ],
+    [
+     170,
+     202
     ]
    ],
    "text": "Extend the Report Engine so that search indexing supports incremental updates when documents change, instead of reindexing everything."
@@ -6072,6 +6070,10 @@
     ],
     [
      163
+    ],
+    [
+     170,
+     202
     ]
    ],
    "text": "Fix a bug in the public API where list endpoints return inconsistent results when paginating through large result sets."
@@ -6088,6 +6090,9 @@
     ],
     [
      16
+    ],
+    [
+     17
     ],
     [
      18
@@ -6153,6 +6158,10 @@
      163
     ],
     [
+     170,
+     202
+    ],
+    [
      218
     ]
    ],
@@ -6166,6 +6175,9 @@
    "expected": [
     [
      74
+    ],
+    [
+     207
     ],
     [
      16
@@ -6235,6 +6247,10 @@
      163
     ],
     [
+     170,
+     202
+    ],
+    [
      218
     ]
    ],
@@ -6248,6 +6264,9 @@
    "expected": [
     [
      74
+    ],
+    [
+     207
     ],
     [
      16
@@ -6273,6 +6292,9 @@
     ],
     [
      16
+    ],
+    [
+     17
     ],
     [
      18
@@ -6308,10 +6330,6 @@
    "with_focus": true,
    "expected": [
     [
-     3,
-     240
-    ],
-    [
      125
     ],
     [
@@ -6319,10 +6337,6 @@
     ],
     [
      165
-    ],
-    [
-     170,
-     202
     ]
    ],
    "text": "Deploy the search document indexing service to production and confirm that indexing runs correctly afterward."
@@ -6340,14 +6354,7 @@
      5
     ],
     [
-     17
-    ],
-    [
      165
-    ],
-    [
-     170,
-     202
     ]
    ],
    "text": "Deploy the Auth Service to production and make sure the customer dashboard rendering works after the rollout."
@@ -6424,6 +6431,10 @@
     ],
     [
      139
+    ],
+    [
+     170,
+     202
     ],
     [
      218

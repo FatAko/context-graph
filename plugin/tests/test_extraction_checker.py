@@ -8,7 +8,15 @@ import pytest
 
 from contextgraph.checker import Checker
 from contextgraph.config.settings import GlobalConfig
-from contextgraph.extraction import Context, extract, known_nodes, parse_answer, system_prompt, user_prompt
+from contextgraph.extraction import (
+    Context,
+    consolidate,
+    extract,
+    known_nodes,
+    parse_answer,
+    system_prompt,
+    user_prompt,
+)
 from contextgraph.focus import focus_scope
 from contextgraph.llm import route
 from contextgraph.model import Document, Node
@@ -110,7 +118,7 @@ def test_system_prompt_carries_types_aspects_and_guide(world):
     assert "    Not when: Tickets with a ticket number but no plan ID are stories." in prompt
     assert '    Example: "We\'re starting the epic order import (S2.1A)."' in prompt
     assert "- project:" not in prompt and "- area:" not in prompt  # scaffold-only types cannot be created
-    assert "- Status [views: Jira, Plan] - single, status; for initiative, epic, story: Lifecycle state." in prompt
+    assert '- Status (views: Jira, Plan; written like "Status (Jira)") - single, status; for initiative, epic, story: Lifecycle state.' in prompt
     assert "- Owner - single, -> node (person): Responsible person." in prompt
     assert "- Budget" not in prompt
     assert "Never emit statements for these aspects, humans maintain them: Budget." in prompt
@@ -151,6 +159,36 @@ def test_parse_answer_drops_unusable_items():
     assert len(parse_answer({"aspect": "A", "value": "v"}).proposals) == 1
     assert parse_answer("oops").dropped == ["expected a list, got str"]
     assert parse_answer([]).proposals == []
+
+
+def test_one_utterance_sets_one_value_per_single_slot(world):
+    def proposal(aspect, value, text, node=("S2.1A",), **more):
+        return Proposal(aspect=aspect, value=value, text=text, node=node, **more)
+
+    split = [
+        proposal("Indentation", "4 spaces", "Indent with 4 spaces."),
+        proposal("indentation", "no tabs", "Tabs are not allowed.", revision=True),
+        proposal("Indentation", "4 spaces", "Indent with four spaces."),
+        proposal("Forbidden Library", "lodash", "No lodash."),
+        proposal("Forbidden Library", "moment", "No moment."),
+        proposal("Indentation", "2 spaces", "Elsewhere two spaces.", node=("S2.2",)),
+        proposal("Owner", "Anna", "Anna owns it."),
+        proposal("Owner", "Ben", "Ben owns it."),
+        proposal("Cache Layer", "Redis", "Redis."),
+        proposal("Cache Layer", "Memcached", "Memcached."),
+    ]
+    merged = consolidate(split, world.ontology)
+    assert [(p.node, p.aspect, p.value) for p in merged] == [
+        (("S2.1A",), "Indentation", "4 spaces; no tabs"),
+        (("S2.1A",), "Forbidden Library", "lodash"),
+        (("S2.1A",), "Forbidden Library", "moment"),
+        (("S2.2",), "Indentation", "2 spaces"),
+        (("S2.1A",), "Owner", "Anna"),  # references are left alone: the slot check deals with them
+        (("S2.1A",), "Owner", "Ben"),
+        (("S2.1A",), "Cache Layer", "Redis"),  # unknown aspects count as multi-valued
+        (("S2.1A",), "Cache Layer", "Memcached"),
+    ]
+    assert merged[0].text == "Indent with 4 spaces. Tabs are not allowed." and merged[0].revision
 
 
 def test_extract_and_write_end_to_end(world, tmp_path):

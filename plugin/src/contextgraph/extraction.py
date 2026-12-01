@@ -9,16 +9,17 @@ path decides.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from .config import Ontology
+from .config.ontology import split_view
 from .constants import ACTIVITIES, CAPTURE_MAX_CHARS, KINDS
 from .focus import FocusScope
 from .graph import Graph
 from .llm import Llm, Route
 from .model import Node
 from .recognition import Recognizer
-from .text import shorten
+from .text import norm, shorten
 from .writer import Proposal, ProposalError
 
 MAX_KNOWN_NODES = 40
@@ -43,8 +44,9 @@ statement or exactly one. When in doubt, extract nothing.
 
 Each statement is a JSON object with these fields:
 - "node": what the statement is about. If it is one of the KNOWN NODES, use its id verbatim. Otherwise give the name
-  of the thing; if it has an identifier, put the identifier first ("S2.1A Order import"). If the utterance says where
-  a new thing belongs, give a path from coarse to fine (["I2", "S2.1A Order import"]).
+  of the thing; if it has an identifier, put the identifier first ("S2.1A Order import"). The kind of thing is not
+  part of its name: "the Checkout epic" is called "Checkout". If the utterance says where a new thing belongs, give a
+  path from coarse to fine (["I2", "S2.1A Order import"]).
   Use "" if the utterance names nothing: "here", "this one", "in this component" or a bare "we" all mean the
   CURRENT FOCUS, and "" is how you say that. Never substitute a broader node (such as the whole project) for a
   thing that was not named. Use "global" only if the utterance explicitly says it applies everywhere.
@@ -55,8 +57,9 @@ Each statement is a JSON object with these fields:
   that view ("on the board", "in Jira") - otherwise use the plain name. Invent a new, short aspect name only if
   truly none of the ASPECTS fits.
 - "value": the value, short and canonical ("4 spaces", "PostgreSQL 16", "Anna Schmidt", "done"). For aspects marked
-  "-> node", put the exact name or id of the other node. Several values of one aspect are separate statements.
-  If CURRENT VALUES shows the same value in another spelling, reuse that spelling.
+  "-> node", put the exact name or id of the other node. Several values of a multi-valued aspect are separate
+  statements; a single-valued aspect gets exactly one statement per node - keep a rule and its details together
+  instead of splitting them. If CURRENT VALUES shows the same value in another spelling, reuse that spelling.
 - "kind": {kinds}.
 - "modality": {modalities}. A proposal is NEVER a decision.
 - "activity": when the statement matters, one of:
@@ -112,7 +115,9 @@ def _aspects(ontology: Ontology) -> str:
     for aspect in ontology.aspects.values():
         if aspect.protected:
             continue
-        name = aspect.name + (f" [views: {', '.join(aspect.views)}]" if aspect.views else "")
+        name = aspect.name
+        if aspect.views:
+            name += f" (views: {', '.join(aspect.views)}; written like \"{aspect.name} ({aspect.views[0]})\")"
         value = f"-> node ({', '.join(aspect.target)})" if aspect.value_type == "reference" else aspect.value_type
         scope = f"; for {', '.join(aspect.applies_to)}" if aspect.applies_to else ""
         lines.append(f"- {name} - {aspect.cardinality}, {value}{scope}: {aspect.description}")
@@ -175,7 +180,7 @@ def user_prompt(graph: Graph, text: str, context: Context) -> str:
     values = _current_values(graph, nodes, context)
     if values:
         lines.append("")
-        lines.append("CURRENT VALUES (node id · aspect: value)")
+        lines.append("CURRENT VALUES (node id · aspect: value) - for spelling only; never copy a view from here")
         lines += values
     lines.append("")
     lines.append(f"UTTERANCE (by {context.author or 'user'}):")
@@ -210,7 +215,42 @@ def extract(graph: Graph, text: str, context: Context, llm: Llm, route: Route) -
         model=route.extract_model,
         environment=route.environment,
     )
-    return parse_answer(answer)
+    extraction = parse_answer(answer)
+    extraction.proposals = consolidate(extraction.proposals, graph.ontology)
+    return extraction
+
+
+def consolidate(proposals: list[Proposal], ontology: Ontology) -> list[Proposal]:
+    """One utterance sets one value per node and single-valued aspect.
+
+    A model sometimes splits one rule into two statements on the same slot ("raise
+    AppError" and "define AppError in the file"). Written separately they would
+    contradict each other; they are one statement and are joined into one.
+    """
+    position: dict[tuple, int] = {}
+    values: dict[tuple, set[str]] = {}
+    result: list[Proposal] = []
+    for proposal in proposals:
+        name, view = split_view(proposal.aspect)
+        definition = ontology.aspect(name)
+        if definition is None or definition.cardinality != "single" or definition.value_type == "reference":
+            result.append(proposal)
+            continue
+        key = (tuple(norm(part) for part in proposal.node), norm(name), norm(view), proposal.modality)
+        if key not in position:
+            position[key] = len(result)
+            values[key] = {norm(proposal.value)}
+            result.append(proposal)
+        elif norm(proposal.value) not in values[key]:
+            values[key].add(norm(proposal.value))
+            first = result[position[key]]
+            result[position[key]] = replace(
+                first,
+                value=f"{first.value}; {proposal.value}",
+                text=f"{first.text.rstrip()} {proposal.text.strip()}",
+                revision=first.revision or proposal.revision,
+            )
+    return result
 
 
 def parse_answer(answer: object) -> Extraction:

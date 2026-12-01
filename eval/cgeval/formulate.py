@@ -41,6 +41,7 @@ Rules
     "change"    the value given as "previous" no longer holds. Use explicit change wording
                 ("from now on", "we're switching to", "no longer", "instead of").
     "conflict"  state the value plainly as a fact, WITHOUT any change wording and without mentioning another value.
+- If a fact has "must_say", the message has to say that explicitly.
 - Write about one message in five in German, the others in English. Vary length (8 to 30 words) and tone.
 
 Respond ONLY with a JSON list of strings: one message per fact, in the same order."""
@@ -102,6 +103,9 @@ def statement_records(world: World) -> list[dict]:
             "place": place,
             "mode": {"base": "state", "duplicate": "repeat", "supersede": "change", "contradict": "conflict"}[statement.role],
         }
+        if statement.aspect.startswith("Status ("):
+            view = statement.aspect.split("(")[1].rstrip(")")
+            record["must_say"] = f"that this is the status in the '{view}' view (e.g. 'on the {view.lower()}', 'in the {view.lower()}')"
         if node.role == ROOT:
             record["thing"] = f"{node.name} (the whole {node.type}; 'we', 'everywhere', 'across {theme.project_aliases[0]}')"
         if place == "introduce" and node.parent and world.nodes[node.parent].role != ROOT:

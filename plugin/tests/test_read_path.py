@@ -354,7 +354,8 @@ def test_context_block_layout(world):
     today = time.strftime("%Y-%m-%d")
     assert format_reading(world, reading) == (
         'CONTEXT GRAPH "northstar" · focus: Northstar Platform › Initiatives › I2 Logistics › S2.1A Order import: '
-        "stored rules, decisions and facts that match this prompt. A more specific scope overrides a broader one.\n"
+        "what this project has on record for this prompt. Rules and decisions are binding; "
+        "a more specific scope overrides a broader one.\n"
         "## Northstar Platform › Initiatives › I2 Logistics › S2.1A Order import\n"
         f"- [rule · Indentation] Indent code with 4 spaces in the order import. (#{world.ids['indent4']} · fatih · {today})\n"
         "## Northstar Platform\n"
@@ -362,6 +363,17 @@ def test_context_block_layout(world):
         "## Global\n"
         f"- [rule · Answer Language] Always answer in German. (#{world.ids['german']} · fatih · {today})"
     )
+
+
+def test_groups_are_ordered_from_specific_to_broad(world):
+    # The project rule matches the wording best, the epic's rule is the more specific one.
+    text = format_reading(world, read(world, "Never use lodash, and implement the parser.", focus="s2-1a", limit=3))
+    groups = [line for line in text.splitlines() if line.startswith("## ")]
+    assert groups == [
+        "## Northstar Platform › Initiatives › I2 Logistics › S2.1A Order import",
+        "## Northstar Platform",
+        "## Global",
+    ]
 
 
 def test_markers_for_modality_and_source(world):
@@ -410,11 +422,11 @@ def test_evidence_scale():
 def test_activity_estimation():
     estimate = ActivityEstimator().estimate
     code = estimate("Implement the retry logic for the importer.")
-    assert code.work_order and not code.question and code.weights == {"code": 1.0}
+    assert code.work_order and not code.question and code.weights == {"code": 1.0, "design": 0.7}
     assert code.weight("code") == 1.0 and code.weight("general") == 0.5 and code.weight("test") == 0.0
     # An instruction that names no activity is work on code.
-    assert estimate("Add support for refresh tokens so clients can renew access.").weights == {"code": 1.0}
-    assert estimate("Please make the dashboard load faster.").weights == {"code": 1.0}
+    assert estimate("Add support for refresh tokens so clients can renew access.").strongest == "code"
+    assert estimate("Please make the dashboard load faster.").strongest == "code"
     # The verb decides; nouns of other activities do not dilute it.
     deploy = estimate("Deploy the Billing API to production and check that the public endpoints are reachable.")
     assert deploy.work_order and deploy.weights == {"operations": 1.0}
@@ -422,7 +434,7 @@ def test_activity_estimation():
     assert commit.weights == {"versioning": 1.0}
     # Tests are code too.
     tests = estimate("Bitte schreibe Tests für den Parser.")
-    assert tests.work_order and tests.weights == {"test": 1.0, "code": 0.5}
+    assert tests.work_order and tests.weights == {"test": 1.0, "code": 0.5}  # implied once, not transitively
     # Questions keep their activity, with little weight; small talk has none.
     question = estimate("Who is the owner of the importer?")
     assert question.question and not question.work_order and question.weights == {"organization": 0.3}

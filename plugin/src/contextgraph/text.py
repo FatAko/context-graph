@@ -186,15 +186,21 @@ _QUERY_SPLIT = re.compile(r"[\s,;:!?()\[\]{}\"'`<>|=*]+")
 _COMPOUND = re.compile(r"[-_./]")
 
 
+#: A pasted log or diff must not turn into a query with thousands of terms.
+MAX_QUERY_TERMS = 48
+
+
 def fts_terms(text: str, extra: Iterable[str] = ()) -> list[str]:
     """Search terms of a prompt in FTS5 form.
 
     Compound identifiers (``E-4711``, ``max_retry``, ``S2.1A``) become quoted
     phrases so their parts must be adjacent; every content word is added on its
-    own. Terms are deduplicated in order.
+    own. Terms are deduplicated in order; only the first ``MAX_QUERY_TERMS`` count.
     """
     out: dict[str, None] = {}
     for raw in _QUERY_SPLIT.split(text or ""):
+        if len(out) >= MAX_QUERY_TERMS:
+            break
         word = raw.strip(".-_/")
         if not word:
             continue

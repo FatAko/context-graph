@@ -33,6 +33,8 @@ ROUTING_VARIABLES = (
 )
 VERTEX_REGION_PREFIX = "VERTEX_REGION_"
 
+#: The service log is rotated once at start when it has grown beyond this.
+MAX_LOG_BYTES = 5 * 1024 * 1024
 _UV_FALLBACKS = ("~/.local/bin/uv", "/opt/homebrew/bin/uv", "/usr/local/bin/uv", "~/.cargo/bin/uv")
 
 
@@ -117,7 +119,13 @@ def service_environment():
 def start_service():
     """Start the service detached from this process. Returns at once."""
     paths.run_dir().mkdir(parents=True, exist_ok=True)
-    with open(str(paths.log_file()), "ab") as log:
+    log_file = paths.log_file()
+    try:
+        if log_file.stat().st_size > MAX_LOG_BYTES:
+            log_file.replace(log_file.with_suffix(".log.1"))
+    except OSError:
+        pass
+    with open(str(log_file), "ab") as log:
         subprocess.Popen(
             service_command(),
             stdin=subprocess.DEVNULL,
