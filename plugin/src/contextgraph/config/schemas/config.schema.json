@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:contextgraph:v1:config",
+  "title": "ContextGraph global configuration (~/.contextgraph/config.yaml)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version"],
+  "properties": {
+    "version": { "const": 1 },
+    "provider": { "enum": ["auto", "subscription", "vertex"] },
+    "vertex": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "project": { "type": "string", "minLength": 1 },
+        "region": { "type": "string", "minLength": 1 }
+      }
+    },
+    "models": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "subscription": { "$ref": "#/$defs/modelPair" },
+        "vertex": { "$ref": "#/$defs/modelPair" }
+      }
+    },
+    "defaults": { "$ref": "#/$defs/behavior" }
+  },
+  "$defs": {
+    "modelId": {
+      "type": "string",
+      "minLength": 1,
+      "not": { "enum": ["haiku", "sonnet", "opus", "fable", "mythos", "default", "best", "opusplan"] }
+    },
+    "modelPair": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "extract": { "$ref": "#/$defs/modelId" },
+        "check": { "$ref": "#/$defs/modelId" }
+      }
+    },
+    "behavior": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "capture": { "type": "boolean" },
+        "free_aspects": { "enum": ["allow_marked", "reject"] },
+        "focus_mode": { "enum": ["soft", "hard"] },
+        "injection": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "max_statements": { "type": "integer", "minimum": 1, "maximum": 50 },
+            "min_relevance": { "type": "number", "minimum": 0, "maximum": 1 }
+          }
+        }
+      }
+    }
+  }
+}

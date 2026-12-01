@@ -1,0 +1,9 @@
+# settings.yaml - behaviour of this graph. Values here override ~/.contextgraph/config.yaml.
+version: 1
+provider: auto                   # auto | subscription | vertex
+capture: true                    # true | false - extract durable statements from prompts
+free_aspects: allow_marked       # allow_marked | reject
+focus_mode: soft                 # soft | hard
+injection:
+  max_statements: 10
+  min_relevance: 0.35

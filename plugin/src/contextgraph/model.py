@@ -1,0 +1,177 @@
+"""Domain objects. The store hands these out and takes them in, never rows or SQL."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field, replace
+
+from .constants import (
+    DEFAULT_KIND,
+    DEFAULT_MODALITY,
+    SOURCE_EXTRACTION,
+    SOURCE_HUMAN,
+    STATUS_ACTIVE,
+)
+
+
+@dataclass(frozen=True, slots=True)
+class Node:
+    """A thing statements are about. ``id`` is the stable key, ``name`` may change."""
+
+    id: str
+    name: str
+    type: str
+    parent: str | None
+    aliases: tuple[str, ...] = ()
+    description: str = ""
+    scaffold: bool = False
+    unassigned: bool = False
+    created_at: float = 0.0
+
+    def with_changes(self, **changes) -> Node:
+        return replace(self, **changes)
+
+
+def aspect_label(aspect: str, view: str = "") -> str:
+    """``Status`` + ``Jira`` -> ``Status (Jira)``."""
+    return f"{aspect} ({view})" if view else aspect
+
+
+@dataclass(frozen=True, slots=True)
+class StatementDraft:
+    """A statement as it enters the store. Everything is already validated."""
+
+    node: str
+    aspect: str
+    value: str
+    text: str
+    view: str = ""
+    kind: str = DEFAULT_KIND
+    modality: str = DEFAULT_MODALITY
+    activity: str = "general"
+    polarity: str = "+"
+    revision: bool = False
+    cardinality: str = "multi"
+    value_key: str = ""
+    free_aspect: bool = False
+    source: str = SOURCE_EXTRACTION
+    author: str = ""
+    session: str = ""
+    document: str = ""
+    created_at: float | None = None
+    status: str = STATUS_ACTIVE
+    replaced_by: int | None = None
+
+    @property
+    def label(self) -> str:
+        return aspect_label(self.aspect, self.view)
+
+
+@dataclass(frozen=True, slots=True)
+class Statement:
+    """A stored statement. Only ``status`` and ``replaced_by`` ever change."""
+
+    id: int
+    node: str
+    aspect: str
+    view: str
+    value: str
+    value_key: str
+    text: str
+    kind: str
+    modality: str
+    activity: str
+    polarity: str
+    revision: bool
+    cardinality: str
+    free_aspect: bool
+    status: str
+    replaced_by: int | None
+    source: str
+    author: str
+    session: str
+    document: str
+    created_at: float
+
+    @property
+    def label(self) -> str:
+        return aspect_label(self.aspect, self.view)
+
+    @property
+    def active(self) -> bool:
+        return self.status == STATUS_ACTIVE
+
+    @property
+    def human(self) -> bool:
+        return self.source == SOURCE_HUMAN
+
+
+@dataclass(frozen=True, slots=True)
+class Edge:
+    """A typed link between two nodes. It exists because of exactly one statement."""
+
+    source: str
+    type: str
+    target: str
+    statement: int
+    id: int = 0
+    active: bool = True
+
+
+@dataclass(frozen=True, slots=True)
+class Section:
+    """One retrievable piece of a document."""
+
+    id: int
+    document: str
+    index: int
+    heading: str
+    text: str
+    title: str = ""
+    node: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class Document:
+    key: str
+    title: str
+    text: str
+    node: str | None = None
+    version: int = 1
+    digest: str = ""
+    author: str = ""
+    created_at: float = 0.0
+    updated_at: float = 0.0
+
+
+@dataclass(frozen=True, slots=True)
+class Conflict:
+    id: int
+    kind: str
+    statements: tuple[int, ...]
+    status: str = "open"
+    note: str = ""
+    winner: int | None = None
+    created_at: float = 0.0
+    resolved_at: float | None = None
+
+    @property
+    def open(self) -> bool:
+        return self.status == "open"
+
+
+@dataclass(frozen=True, slots=True)
+class Hit:
+    """A search result: which item, and how well it matched (higher is better)."""
+
+    id: int
+    score: float
+
+
+@dataclass(frozen=True, slots=True)
+class Neighborhood:
+    """The surroundings of a node as far as depth and fan-out limits allow."""
+
+    start: str
+    nodes: tuple[tuple[Node, int], ...]  # (node, hop distance), stable order
+    edges: tuple[Edge, ...]
+    truncated: dict[str, int] = field(default_factory=dict)

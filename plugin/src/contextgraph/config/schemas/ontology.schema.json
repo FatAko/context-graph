@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:contextgraph:v1:ontology",
+  "title": "ContextGraph ontology: node types, aspects, edges and lifecycle synonyms (ontology.yaml)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "types"],
+  "properties": {
+    "version": { "const": 1 },
+    "types": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": { "pattern": "^[a-z][a-z0-9_]*$" },
+      "additionalProperties": { "$ref": "#/$defs/type" }
+    },
+    "aspects": {
+      "type": "object",
+      "propertyNames": { "pattern": "^[^()\\s][^()]*$" },
+      "additionalProperties": { "$ref": "#/$defs/aspect" }
+    },
+    "edges": {
+      "type": "object",
+      "propertyNames": { "pattern": "^[A-Z][A-Z0-9_]*$" },
+      "additionalProperties": { "$ref": "#/$defs/edge" }
+    },
+    "lifecycle": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "new": { "$ref": "#/$defs/words" },
+        "planned": { "$ref": "#/$defs/words" },
+        "open": { "$ref": "#/$defs/words" },
+        "in_progress": { "$ref": "#/$defs/words" },
+        "blocked": { "$ref": "#/$defs/words" },
+        "done": { "$ref": "#/$defs/words" },
+        "rejected": { "$ref": "#/$defs/words" }
+      }
+    }
+  },
+  "$defs": {
+    "words": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+    "typeIds": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+    "type": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["description"],
+      "properties": {
+        "description": { "type": "string", "minLength": 1 },
+        "scaffold_only": { "type": "boolean" },
+        "anchor": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+        "parents": { "$ref": "#/$defs/typeIds" },
+        "id_pattern": { "type": "string", "minLength": 1 },
+        "use_when": { "type": "string" },
+        "not_when": { "type": "string" },
+        "examples": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "glossary": { "type": "boolean" }
+      }
+    },
+    "aspect": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["description", "cardinality"],
+      "properties": {
+        "description": { "type": "string", "minLength": 1 },
+        "cardinality": { "enum": ["single", "multi"] },
+        "value_type": { "enum": ["text", "number", "date", "status", "reference"] },
+        "views": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1, "pattern": "^[^()]+$" } },
+        "applies_to": { "$ref": "#/$defs/typeIds" },
+        "edge": { "type": "string", "minLength": 1 },
+        "target": { "$ref": "#/$defs/typeIds" },
+        "protected": { "type": "boolean" }
+      }
+    },
+    "edge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["description", "reverse"],
+      "properties": {
+        "description": { "type": "string", "minLength": 1 },
+        "reverse": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

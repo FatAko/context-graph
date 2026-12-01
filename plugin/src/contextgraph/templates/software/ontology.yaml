@@ -1,0 +1,267 @@
+# ontology.yaml - which node types, aspects and edges exist in this graph.
+# The prose fields are read by the extraction model: they decide where statements land.
+version: 1
+
+types:
+  project:
+    description: The project as a whole.
+    scaffold_only: true
+  area:
+    description: Organizing node of the scaffold.
+    scaffold_only: true
+  component:
+    description: Part of the system with its own code - module, service, package, app or layer.
+    use_when: It has its own directory, package or deployable, or the team refers to it by name.
+    not_when: Third-party libraries and services are tools. Planned work is a feature or task.
+    anchor: [components]
+    parents: [component, area]
+    examples:
+      - "In the importer we always validate input with pydantic."
+      - "The frontend talks to the API only through the generated client."
+  feature:
+    description: A capability that is being built or changed.
+    not_when: Something that is broken is a bug. A small chore is a task.
+    anchor: [work]
+    examples:
+      - "The CSV export feature is blocked until the schema is final."
+  bug:
+    description: A defect with observed and expected behaviour.
+    anchor: [work]
+    examples:
+      - "The login timeout bug is fixed."
+  task:
+    description: A small, concrete piece of work.
+    anchor: [work]
+  adr:
+    description: Architecture decision record - a binding decision with its rationale.
+    not_when: Undecided ideas are proposals on the affected node, not ADRs.
+    anchor: [decisions]
+    id_pattern: "ADR-\\d{1,4}"
+    examples:
+      - "ADR-12 says that all services communicate over gRPC."
+  person:
+    description: A human working on the project.
+    anchor: [team]
+    examples:
+      - "Dana owns the billing service."
+  tool:
+    description: External library, framework, service or tool.
+    not_when: Our own code is a component.
+    anchor: [tools]
+  term:
+    description: Domain term or abbreviation with a meaning.
+    anchor: [glossary]
+    glossary: true
+    examples:
+      - "SKU means stock keeping unit, the id of a sellable article."
+
+aspects:
+  # --- how code is written -------------------------------------------------
+  Language:
+    description: Programming language used.
+    cardinality: multi
+    applies_to: [project, component]
+  Runtime:
+    description: Runtime or language version, e.g. Python 3.13 or Node 22.
+    cardinality: single
+    applies_to: [project, component]
+  Indentation:
+    description: Indentation style and width.
+    cardinality: single
+    applies_to: [project, component]
+  Naming:
+    description: Naming convention; the view says for what.
+    cardinality: single
+    views: [Variables, Functions, Classes, Constants, Files, Tests, Branches, Database]
+    applies_to: [project, component]
+  Formatter:
+    description: Code formatter and its settings.
+    cardinality: single
+    applies_to: [project, component]
+  Linter:
+    description: Linter or static checker that must pass.
+    cardinality: multi
+    applies_to: [project, component]
+  Line Length:
+    description: Maximum line length.
+    cardinality: single
+    value_type: number
+    applies_to: [project, component]
+  Typing:
+    description: Policy for type annotations and type checking.
+    cardinality: single
+    applies_to: [project, component]
+  Error Handling:
+    description: How errors are raised, returned and handled.
+    cardinality: single
+    applies_to: [project, component]
+  Logging:
+    description: How and with what the code logs.
+    cardinality: single
+    applies_to: [project, component]
+  Comment Language:
+    description: Natural language of code comments and docstrings.
+    cardinality: single
+    applies_to: [project, component]
+  Documentation:
+    description: What must be documented and where.
+    cardinality: multi
+    applies_to: [project, component]
+  Architecture:
+    description: Structural rule - layering, boundaries, allowed dependencies between parts.
+    cardinality: multi
+    applies_to: [project, component]
+  Security:
+    description: Security rule to follow.
+    cardinality: multi
+    applies_to: [project, component]
+  Convention:
+    description: Any other working rule that fits no more specific aspect.
+    cardinality: multi
+  # --- technology ---------------------------------------------------------
+  Framework:
+    description: Framework the code is built on.
+    cardinality: multi
+    applies_to: [project, component]
+  Database:
+    description: Database system used.
+    cardinality: single
+    applies_to: [project, component]
+  Package Manager:
+    description: Tool that installs dependencies.
+    cardinality: single
+    applies_to: [project, component]
+  Preferred Library:
+    description: Library to use for a purpose; name the purpose in the sentence.
+    cardinality: multi
+    applies_to: [project, component]
+  Forbidden Library:
+    description: Library or API that must not be used.
+    cardinality: multi
+    applies_to: [project, component]
+  Command:
+    description: Shell command for a routine job; the view says which.
+    cardinality: single
+    views: [Build, Test, Run, Lint, Format, Deploy, Install]
+    applies_to: [project, component]
+  Configuration:
+    description: Setting, flag or environment variable and its meaning.
+    cardinality: multi
+  # --- testing ------------------------------------------------------------
+  Test Framework:
+    description: Framework tests are written with.
+    cardinality: single
+    applies_to: [project, component]
+  Test Convention:
+    description: Rule for how tests are written, named or organised.
+    cardinality: multi
+    applies_to: [project, component]
+  Coverage:
+    description: Required test coverage.
+    cardinality: single
+    value_type: number
+    applies_to: [project, component]
+  # --- collaboration ------------------------------------------------------
+  Commit Format:
+    description: Format of commit messages.
+    cardinality: single
+    applies_to: [project, component]
+  Branch Scheme:
+    description: How branches are named and used.
+    cardinality: single
+    applies_to: [project, component]
+  Review Policy:
+    description: Rule for code review and merging.
+    cardinality: multi
+    applies_to: [project, component]
+  Release Process:
+    description: Rule for releasing and deploying.
+    cardinality: multi
+    applies_to: [project, component]
+  # --- facts --------------------------------------------------------------
+  Purpose:
+    description: What the node is for, in one sentence.
+    cardinality: single
+  Location:
+    description: Where it lives - path, repository or URL.
+    cardinality: multi
+  Interface:
+    description: API, endpoint or contract it offers.
+    cardinality: multi
+    applies_to: [component, tool]
+  Known Issue:
+    description: Known problem or pitfall and, if any, its workaround.
+    cardinality: multi
+  Status:
+    description: Lifecycle state.
+    cardinality: single
+    value_type: status
+    applies_to: [feature, bug, task, adr]
+  Priority:
+    description: Priority or urgency.
+    cardinality: single
+    applies_to: [feature, bug, task]
+  Deadline:
+    description: Date by which it must be done.
+    cardinality: single
+    value_type: date
+    applies_to: [feature, bug, task]
+  Owner:
+    description: Responsible person.
+    cardinality: single
+    value_type: reference
+    edge: OWNED_BY
+    target: [person]
+  Depends On:
+    description: What it needs in order to work or to be finished.
+    cardinality: multi
+    value_type: reference
+    edge: DEPENDS_ON
+    target: [component, feature, task, tool]
+  Uses:
+    description: Tool or component it uses.
+    cardinality: multi
+    value_type: reference
+    edge: USES
+    target: [tool, component]
+  Decision:
+    description: What was decided.
+    cardinality: multi
+    applies_to: [adr]
+  Rationale:
+    description: Why it was decided or built this way.
+    cardinality: multi
+  Affects:
+    description: Which part of the system a decision affects.
+    cardinality: multi
+    value_type: reference
+    edge: AFFECTS
+    target: [component, feature]
+    applies_to: [adr]
+  Role:
+    description: Role or speciality of a person.
+    cardinality: multi
+    applies_to: [person]
+  Definition:
+    description: Meaning of a term.
+    cardinality: multi
+    applies_to: [term]
+  Note:
+    description: Durable remark that fits no other aspect.
+    cardinality: multi
+
+edges:
+  OWNED_BY:   {description: "is owned by",  reverse: "owns"}
+  DEPENDS_ON: {description: "depends on",   reverse: "is needed by"}
+  USES:       {description: "uses",         reverse: "is used by"}
+  AFFECTS:    {description: "affects",      reverse: "is affected by"}
+
+lifecycle:
+  new:         [idea, draft, neu, idee, entwurf]
+  planned:     [todo, to do, backlog, prioritized, geplant]
+  open:        [offen, reported, gemeldet]
+  in_progress: [in progress, wip, started, running, active, in arbeit, laufend, begonnen]
+  blocked:     [waiting, on hold, paused, blockiert, wartet, pausiert]
+  done:        [completed, finished, closed, resolved, fixed, merged, released, shipped, accepted, approved,
+                erledigt, fertig, abgeschlossen, behoben, angenommen]
+  rejected:    [canceled, cancelled, declined, wont do, obsolete, deprecated, verworfen, abgelehnt]

@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:contextgraph:v1:settings",
+  "title": "ContextGraph per-graph settings (graphs/<name>/settings.yaml)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version"],
+  "properties": {
+    "version": { "const": 1 },
+    "provider": { "enum": ["auto", "subscription", "vertex"] },
+    "capture": { "type": "boolean" },
+    "free_aspects": { "enum": ["allow_marked", "reject"] },
+    "focus_mode": { "enum": ["soft", "hard"] },
+    "injection": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "max_statements": { "type": "integer", "minimum": 1, "maximum": 50 },
+        "min_relevance": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    }
+  }
+}

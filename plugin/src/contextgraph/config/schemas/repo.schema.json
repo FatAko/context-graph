@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:contextgraph:v1:repo",
+  "title": "ContextGraph repository binding (<repo>/.contextgraph.yaml)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "graph"],
+  "properties": {
+    "version": { "const": 1 },
+    "graph": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$" },
+    "focus": { "type": "string", "minLength": 1 },
+    "scaffold": { "$ref": "#/$defs/relativePath" },
+    "ontology": { "$ref": "#/$defs/relativePath" },
+    "guide": { "$ref": "#/$defs/relativePath" }
+  },
+  "$defs": {
+    "relativePath": { "type": "string", "minLength": 1, "pattern": "^(?!/)(?!~)(?![A-Za-z]:)(?!.*(^|/)\\.\\.(/|$)).+$" }
+  }
+}

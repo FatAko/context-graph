@@ -1,0 +1,67 @@
+# ontology.yaml - which node types, aspects and edges exist in this graph.
+# Start small: unknown aspects are stored as marked candidates and listed by
+# `/context-graph ontology`, so the vocabulary can grow from real use.
+version: 1
+
+types:
+  project:
+    description: The whole subject of this graph.
+    scaffold_only: true
+  area:
+    description: Organizing node of the scaffold.
+    scaffold_only: true
+  topic:
+    description: A subject that statements are about - a thing, a place, a piece of work.
+    anchor: [topics]
+    parents: [topic, area]
+  person:
+    description: A human.
+    anchor: [people]
+  term:
+    description: Term or abbreviation with a meaning.
+    anchor: [glossary]
+    glossary: true
+
+aspects:
+  Rule:
+    description: Something that must be followed.
+    cardinality: multi
+  Decision:
+    description: Something that was decided.
+    cardinality: multi
+  Preference:
+    description: Something that is preferred but not mandatory.
+    cardinality: multi
+  Status:
+    description: Current state.
+    cardinality: single
+    value_type: status
+    applies_to: [topic]
+  Owner:
+    description: Responsible person.
+    cardinality: single
+    value_type: reference
+    edge: OWNED_BY
+    target: [person]
+  Related To:
+    description: Another topic it is connected with.
+    cardinality: multi
+    value_type: reference
+    edge: RELATED_TO
+    target: [topic]
+    applies_to: [topic]
+  Definition:
+    description: Meaning of a term.
+    cardinality: multi
+    applies_to: [term]
+  Note:
+    description: Durable remark that fits no other aspect.
+    cardinality: multi
+
+edges:
+  OWNED_BY:   {description: "is owned by",   reverse: "owns"}
+  RELATED_TO: {description: "is related to", reverse: "is related to"}
+
+lifecycle:
+  done: [completed, finished, closed, erledigt, fertig, abgeschlossen]
+  in_progress: [in progress, started, in arbeit, laufend]

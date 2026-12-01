@@ -1,0 +1,15 @@
+# scaffold.yaml - the few fixed anchor nodes of this graph.
+# Everything else is created below them by statements. Ids are stable keys: rename freely, never reuse.
+version: 1
+nodes:
+  - id: {{id}}
+    name: {{title}}
+    type: project
+    description: >
+      The endeavour as a whole. Rules and decisions stored here apply everywhere below.
+    children:
+      - {id: initiatives, name: Initiatives, type: area, description: "Initiatives with their epics and stories."}
+      - {id: decisions,   name: Decisions,   type: area, description: "Binding decisions with their rationale."}
+      - {id: team,        name: Team,        type: area, description: "People and their responsibilities."}
+      - {id: meetings,    name: Meetings,    type: area, description: "Dated meetings and their outcomes."}
+      - {id: glossary,    name: Glossary,    type: area, description: "Domain terms and abbreviations."}

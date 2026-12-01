@@ -1,0 +1,181 @@
+# ontology.yaml - which node types, aspects and edges exist in this graph.
+# The prose fields are read by the extraction model: they decide where statements land.
+version: 1
+
+types:
+  project:
+    description: The endeavour as a whole.
+    scaffold_only: true
+  area:
+    description: Organizing node of the scaffold.
+    scaffold_only: true
+  initiative:
+    description: Strategic block of work made of several epics.
+    anchor: [initiatives]
+    parents: [area]
+  epic:
+    description: Larger work package that runs for weeks to months.
+    use_when: It is explicitly called an epic or groups several stories.
+    not_when: A single ticket is a story.
+    parents: [initiative]
+    anchor: [initiatives]
+    examples:
+      - "We are starting the epic order import under the logistics initiative."
+  story:
+    description: Single ticket below an epic.
+    parents: [epic]
+    anchor: [initiatives]
+    examples:
+      - "The story CSV upload in the order import epic is done."
+  adr:
+    description: Binding decision with its rationale.
+    not_when: Undecided ideas are proposals on the affected item, not decisions.
+    anchor: [decisions]
+    id_pattern: "ADR-\\d{1,4}"
+  person:
+    description: A human working on the endeavour.
+    anchor: [team]
+    examples:
+      - "Mira owns the order import epic."
+  meeting:
+    description: Dated meeting, named "YYYY-MM-DD Title".
+    anchor: [meetings]
+  term:
+    description: Domain term or abbreviation with a meaning.
+    anchor: [glossary]
+    glossary: true
+    examples:
+      - "OTIF means on time in full."
+
+aspects:
+  Status:
+    description: Lifecycle state.
+    cardinality: single
+    value_type: status
+    applies_to: [initiative, epic, story, adr]
+  Owner:
+    description: Responsible person.
+    cardinality: single
+    value_type: reference
+    edge: OWNED_BY
+    target: [person]
+  Contributor:
+    description: Person who works on it without owning it.
+    cardinality: multi
+    value_type: reference
+    edge: CONTRIBUTES_TO
+    target: [person]
+    applies_to: [initiative, epic, story]
+  Deadline:
+    description: Date by which it must be done.
+    cardinality: single
+    value_type: date
+    applies_to: [initiative, epic, story]
+  Start:
+    description: Date on which work starts.
+    cardinality: single
+    value_type: date
+    applies_to: [initiative, epic, story]
+  Priority:
+    description: Priority or urgency.
+    cardinality: single
+    applies_to: [initiative, epic, story]
+  Effort:
+    description: Estimated effort.
+    cardinality: single
+    applies_to: [epic, story]
+  Goal:
+    description: What it should achieve.
+    cardinality: multi
+  Scope:
+    description: What is included.
+    cardinality: multi
+    applies_to: [initiative, epic, story]
+  Out of Scope:
+    description: What is explicitly excluded.
+    cardinality: multi
+    applies_to: [initiative, epic, story]
+  Acceptance Criteria:
+    description: Condition under which it counts as done.
+    cardinality: multi
+    applies_to: [epic, story]
+  Depends On:
+    description: Work that must be finished first.
+    cardinality: multi
+    value_type: reference
+    edge: DEPENDS_ON
+    target: [initiative, epic, story]
+    applies_to: [initiative, epic, story]
+  Risk:
+    description: Risk and, if known, its mitigation.
+    cardinality: multi
+  Decision:
+    description: What was decided.
+    cardinality: multi
+    applies_to: [adr]
+  Rationale:
+    description: Why it was decided this way.
+    cardinality: multi
+  Affects:
+    description: Which work a decision affects.
+    cardinality: multi
+    value_type: reference
+    edge: AFFECTS
+    target: [initiative, epic, story]
+    applies_to: [adr]
+  Decided By:
+    description: Who made the decision.
+    cardinality: single
+    value_type: reference
+    edge: DECIDED_BY
+    target: [person]
+    applies_to: [adr]
+  Working Agreement:
+    description: Rule for how the team works together.
+    cardinality: multi
+    applies_to: [project, area, initiative]
+  Role:
+    description: Role or speciality of a person.
+    cardinality: multi
+    applies_to: [person]
+  Availability:
+    description: Absence or limited availability with dates.
+    cardinality: multi
+    applies_to: [person]
+  Attendee:
+    description: Person who attended.
+    cardinality: multi
+    value_type: reference
+    edge: ATTENDED_BY
+    target: [person]
+    applies_to: [meeting]
+  Date:
+    description: Date on which it took place.
+    cardinality: single
+    value_type: date
+    applies_to: [meeting, adr]
+  Definition:
+    description: Meaning of a term.
+    cardinality: multi
+    applies_to: [term]
+  Note:
+    description: Durable remark that fits no other aspect.
+    cardinality: multi
+
+edges:
+  OWNED_BY:       {description: "is owned by",        reverse: "owns"}
+  CONTRIBUTES_TO: {description: "has contributor",    reverse: "contributes to"}
+  DEPENDS_ON:     {description: "depends on",         reverse: "is prerequisite for"}
+  AFFECTS:        {description: "affects",            reverse: "is affected by"}
+  DECIDED_BY:     {description: "was decided by",     reverse: "decided"}
+  ATTENDED_BY:    {description: "was attended by",    reverse: "attended"}
+
+lifecycle:
+  new:         [idea, draft, neu, idee, entwurf]
+  planned:     [todo, to do, backlog, prioritized, geplant]
+  open:        [offen]
+  in_progress: [in progress, wip, started, running, active, in arbeit, laufend, begonnen]
+  blocked:     [waiting, on hold, paused, blockiert, wartet, pausiert]
+  done:        [completed, finished, closed, resolved, accepted, approved, answered,
+                erledigt, fertig, abgeschlossen, angenommen, beantwortet]
+  rejected:    [canceled, cancelled, declined, wont do, obsolete, verworfen, abgelehnt]
