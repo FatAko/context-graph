@@ -59,6 +59,27 @@ hat: Es hielt 49 der 50~Platzierungen für richtig und eine für fraglich (ein T
 \glqq Constants\grqq, den ein Agent für eine Namensregel angelegt hat). Die vorgesehene Bewertung
 durch einen Menschen steht aus.}
 
+\newcommand{\NachAbnahme}{%
+Drei Änderungen sind jünger als die Abnahmemessung und in deren Zahlen nicht enthalten. Die
+erste betrifft Namen. Ein kleingeschriebenes Typwort am Ende ist eine Beschreibung (\glqq the
+Checkout epic\grqq{} heißt \glqq Checkout\grqq), ein großgeschriebenes gehört zum Namen: Ein
+Dienst namens \glqq Tracking Service\grqq{} hatte in der Abnahmewelt sein zweites Wort
+verloren, weil dort ein Typ \code{service} heißt. Beim Verweisen ist das Typwort in beide
+Richtungen entbehrlich. Die zweite: Alles, was um einen Slot konkurriert, gehört zu einem
+Konflikt statt zu einem je Paar (Abschnitt~\ref{sec:skalierung}). Die dritte ist die Erkennung
+von Arbeit (Abschnitt~\ref{sec:formulierungen}).
+
+Damit sicher ist, dass diese Änderungen nichts verschlechtern, lief der endgültige Stand noch
+einmal durch beide Welten. Die Entwicklungswelt lieferte dieselben Ergebnisse; nur der Median
+der eingespielten Zeichen stieg von \DevChars{} auf \DevCtlChars, weil mehr Eingaben als Arbeit
+gelten. In der Abnahmewelt ergab die Kontrolle: Platzierung \CtlPlacement\,\%, Slot-F1 \CtlSlot,
+\CtlFindings\,\% der Befunde bei \CtlFalse\,\% Fehlalarmen, Fragen \CtlQuestions\,\%, Aufträge
+\CtlOrders\,\%, im Median \CtlChars{} Zeichen. Eine zweite Abnahme ist das nicht. Die erste
+Änderung geht auf einen Blick in den Abnahmegraphen zurück, und ihr erster Versuch wurde an
+derselben Welt als fehlerhaft erkannt und berichtigt; die Welt ist seither nicht mehr
+unbesehen. Maßgeblich bleiben die Zahlen des eingefrorenen Stands in
+Abschnitt~\ref{sec:welten}.}
+
 \newcommand{\GrenzenFazit}{%
 Die Messungen zeigen auch, wo das System an Grenzen stößt.
 
@@ -74,12 +95,14 @@ Abnahmewelt. Das ist die sichere Seite: Ein Mensch löst den Konflikt mit einem 
 Widerspruch geht verloren.
 
 \textbf{Genauigkeit des Lesens.} Eine Frage, die einen Knoten nennt, bekommt neben der
-gesuchten Aussage oft weitere Aussagen desselben Knotens. Von zwanzig Eingaben ohne
-Projektbezug (\glqq danke, passt so\grqq, \glqq what is 17 times 23?\grqq) erhielt in der
-Entwicklungswelt keine eine Einspielung, in der Abnahmewelt eine: Die Frage nach einer \glqq
-hash map\grqq{} zog Aussagen über den Kartendienst Mapbox an. Die Tätigkeitsschätzung beruht auf
-Wörtern; eine Anweisung ohne jedes Signal gilt als Arbeit am Code, \glqq schreibe ein
-Haiku\grqq{} erhält deshalb einmal je Sitzung die Coderegeln.
+gesuchten Aussage oft weitere Aussagen desselben Knotens. Ob eine Eingabe Arbeit ist, wird an
+Wörtern entschieden, und im Zweifel ist sie es. Von zwanzig Eingaben ohne Projektbezug
+erhielt mit dem eingefrorenen Stand höchstens eine davon eine Einspielung (die Frage nach einer
+\glqq hash map\grqq{} zog in der Abnahmewelt Aussagen über den Kartendienst Mapbox an); mit dem
+endgültigen Stand sind es sechs. Bestätigungen wie \glqq danke, passt so\grqq{} und
+Wissensfragen wie \glqq what is 17 times 23?\grqq{} bleiben leer, aber Anweisungen und Fragen
+nach dem Wie, die mit dem Projekt nichts zu tun haben (\glqq tell me a joke\grqq, \glqq how do
+I exit vim?\grqq), erhalten einmal je Sitzung die Regeln des Arbeitsorts.
 
 \textbf{Reichweite der Belege.} Der Nutzen ist mit zwei Agentenmodellen, zwanzig Regeln und
 Python-Aufgaben gemessen. Bei dieser Größe ist der Chatverlauf als Kontext ebenso wirksam; der

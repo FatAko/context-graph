@@ -156,6 +156,33 @@ def main() -> None:
     second = benefit("ES", "e2e-claude-sonnet-5-5", macros, ARMS)
     macros["ESTasks"] = number(second.get("tasks"))
 
+    phrasing = load("phrasing")
+    for label, prefix in (("before", "PhrBefore"), ("after", "PhrAfter")):
+        for split, suffix in (("dev", "Dev"), ("test", "Test")):
+            row = dig(phrasing, label, split) or {}
+            macros[f"{prefix}{suffix}"] = percent(row.get("rules_where_needed"))
+            macros[f"{prefix}{suffix}False"] = percent(row.get("rules_where_not_needed"))
+            macros[f"{prefix}{suffix}German"] = percent(row.get("rules_where_needed_de"))
+            macros[f"{prefix}{suffix}English"] = percent(row.get("rules_where_needed_en"))
+    dev_n, test_n = dig(phrasing, "after", "dev", "prompts"), dig(phrasing, "after", "test", "prompts")
+    macros["PhrDevN"], macros["PhrTestN"] = number(dev_n), number(test_n)
+    macros["PhrTotal"] = number(dev_n + test_n) if dev_n and test_n else MISSING
+    needing = sum(dig(phrasing, "after", "test", kind, "prompts") or 0 for kind in ("work", "howto"))
+    macros["PhrTestNeeding"] = number(needing or None)
+    macros["PhrTestOthers"] = number(test_n - needing if test_n and needing else None)
+
+    # Control runs of the final code; the frozen measurements above stay the official ones.
+    for prefix, name in (("Ctl", "acceptance-control"), ("DevCtl", "dev-control")):
+        control = load(name)
+        macros[f"{prefix}Placement"] = percent(control.get("placement"))
+        macros[f"{prefix}Slot"] = number(control.get("slot_f1"), 3)
+        macros[f"{prefix}Findings"] = percent(control.get("findings_detected"))
+        macros[f"{prefix}False"] = percent(control.get("false_alarms"))
+        macros[f"{prefix}Questions"] = percent(control.get("questions"))
+        macros[f"{prefix}Orders"] = percent(control.get("work_orders"))
+        macros[f"{prefix}Chars"] = number(control.get("chars_median"))
+        macros[f"{prefix}Noise"] = percent(control.get("noise_prompts_with_injection"), 0)
+
     scale = load("scale")
     outcomes = scale.get("agent_outcomes") or {}
     written = sum(count for outcome, count in outcomes.items() if outcome not in ("refused", "error")) or None

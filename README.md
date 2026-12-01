@@ -60,6 +60,12 @@ Six of seven targets are met; the one that is missed is the bound on false alarm
 false alarms go back to two statements the extraction took from side remarks in the utterances;
 the report discusses them and the other limits.
 
+**Natural phrasings** - people do not phrase work as tidy instructions. On a held-out set of
+prompts as developers really type them (requests, questions, fragments, English and German),
+97 % of the work and how-to prompts get the rules of the right activity. The price: 20 % of the
+other prompts (chat outside the known vocabulary, off-topic instructions) get rules they do not
+need, once per session.
+
 **Scale** - eight agents write 3,000 statements in parallel, filler brings the graph to 10,500:
 reading stays at 19 ms (median) and 26 ms (p95), no node is left unassigned. The agents
 contradict each other a lot - 220 open conflicts, one per contested slot; about half of a

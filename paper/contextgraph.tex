@@ -20,7 +20,6 @@
 \usetikzlibrary{arrows.meta,positioning,calc,shapes.geometric}
 \usepackage[a4paper,left=2.5cm,right=2.5cm,top=2.2cm,bottom=2.2cm]{geometry}
 \usepackage{microtype}
-\usepackage{placeins}
 
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{0.45em}
@@ -354,18 +353,27 @@ Das Quellengewicht ist $1{,}0$ für Menschen, $0{,}85$ für Agenten und $0{,}75$
 Extraktion. Nennt die Eingabe Knoten, zählen reine Texttreffer auf unbeteiligten Knoten nur
 noch zu 30\,\%: Gefragt ist nach dem Genannten, nicht nach Ähnlichem.
 
-\textbf{Arbeitsaufträge.} Ein Auftrag nennt die Regeln nicht, die für ihn gelten. Der Leseweg
-schätzt daher aus dem Wortlaut, was getan werden soll (\emph{code}, \emph{test},
-\emph{versioning}, \emph{operations}, \emph{design}, \emph{organization}): Ein einleitendes Verb
-entscheidet, sonst zählen Wortstämme; eine Anweisung ohne jedes Signal gilt als Arbeit am
-Code. Regeln dieser Tätigkeit auf der Kette des Arbeitsorts erhalten den Bonus
-$b_{\mathrm{Tätigkeit}}$. Was nur mitgilt, erhält einen Anteil davon: Coderegeln beim Testen
-65\,\%, Architekturregeln beim Programmieren 70\,\%, allgemeine Regeln 65\,\%. Mit jedem
-Schritt nach oben nimmt der Bonus leicht ab, aber nie unter drei Viertel. Anteile, Untergrenze
-und Quellengewichte sind so gewählt, dass eine geltende Regel die Schwelle aus eigener Kraft
-nimmt, gleich aus welcher Quelle und in welcher Tiefe; ein Test hält diese Invariante fest.
-Die Boni für genannte Knoten und den Fokus gelten dagegen nur für Fragen; in einem Auftrag
-würden sie Fakten über den Arbeitsort vor die Regeln schieben, die dort gelten.
+\textbf{Arbeit erkennen.} Ein Auftrag nennt die Regeln nicht, die für ihn gelten. Der Leseweg
+entscheidet deshalb zuerst, was für eine Eingabe vorliegt. Geplauder, also nichts als
+Bestätigung und Steuerung (\glqq danke, passt so\grqq), bekommt nichts. Eine Frage nach einem
+Fakt (\glqq wer ist für den Importer zuständig?\grqq) beantwortet die Suche. Alles andere gilt
+als Arbeit: Anweisungen, höfliche Bitten, Feststellungen eines Mangels (\glqq dem Importer
+fehlen noch Wiederholungen\grqq), Stichworte und Fragen danach, wie etwas hier gemacht wird.
+Arbeit ist also der Normalfall, erkannt werden die Ausnahmen, denn Menschen formulieren
+Aufträge auf mehr Arten, als eine Verbliste fassen kann
+(Abschnitt~\ref{sec:formulierungen}).
+
+Was getan werden soll (\emph{code}, \emph{test}, \emph{versioning}, \emph{operations},
+\emph{design}, \emph{organization}), sagt ein einleitendes Verb; sonst zählen Wortstämme, und
+Arbeit ohne jedes Signal gilt als Arbeit am Code. Regeln dieser Tätigkeit auf der Kette des
+Arbeitsorts erhalten den Bonus $b_{\mathrm{Tätigkeit}}$. Was nur mitgilt, erhält einen Anteil
+davon: Coderegeln beim Testen 65\,\%, Architekturregeln beim Programmieren 70\,\%, allgemeine
+Regeln 65\,\%. Mit jedem Schritt nach oben nimmt der Bonus leicht ab, aber nie unter drei
+Viertel. Anteile, Untergrenze und Quellengewichte sind so gewählt, dass eine geltende Regel die
+Schwelle aus eigener Kraft nimmt, gleich aus welcher Quelle und in welcher Tiefe; ein Test hält
+diese Invariante fest. Die Boni für genannte Knoten und den Fokus gelten dagegen nur für
+Fragen; bei Arbeit würden sie Fakten über den Arbeitsort vor die Regeln schieben, die dort
+gelten.
 
 \section{Einbindung in Claude Code}
 
@@ -472,7 +480,17 @@ Repository, das den Graphen über \code{.contextgraph.yaml} bindet, mit geladene
 Dienststart, Bindung, Fokus und Einspielung laufen dabei ab wie bei einem Nutzer. Der Dienst
 beantwortete genau \EPrompts{} Eingaben und spielte im Mittel \EInjectedMean{} Aussagen ein.
 
-\begin{figure}[!htb]
+Ohne Plugin hält der Agent \EOff\,\% der geltenden Regeln ein (95\,\%-Intervall \EOffCI), mit
+Plugin \EOn\,\% (\EOnCI). Sämtliche Regeln einer Aufgabe erfüllt er ohne Plugin in
+\EOffAll\,\% der Fälle, mit Plugin in \EOnAll\,\%. Abbildung~\ref{fig:nutzen} stellt beide
+Messungen nebeneinander. Dass ContextGraph, Orakel und Plugin auf dieselbe Zahl kommen, ist
+kein Zufall der Rundung: In jeder dieser Bedingungen scheitern vier von 454 Einzelprüfungen,
+und zwar fast durchweg an denselben Stellen, etwa an der gewohnten Zeile
+\code{if \_\_name\_\_ == "\_\_main\_\_"} am Ende einer Testdatei. Das ist die Grenze des
+Agenten, nicht die des Kontexts. Mit einem stärkeren Agenten verschwindet sie: Claude
+Sonnet~5.5 kommt in \ESTasks{} der Aufgaben von \ESOff\,\% auf \ESOn\,\%.
+
+\begin{figure}[!tb]
 \begin{center}
 \begin{tikzpicture}[x=1cm,y=0.034cm,line width=0.6pt,font=\small]
   \draw (0,0)--(14.2,0);
@@ -500,18 +518,38 @@ beantwortete genau \EPrompts{} Eingaben und spielte im Mittel \EInjectedMean{} A
 \label{fig:nutzen}
 \end{figure}
 
-Ohne Plugin hält der Agent \EOff\,\% der geltenden Regeln ein (95\,\%-Intervall \EOffCI), mit
-Plugin \EOn\,\% (\EOnCI). Sämtliche Regeln einer Aufgabe erfüllt er ohne Plugin in
-\EOffAll\,\% der Fälle, mit Plugin in \EOnAll\,\%. Abbildung~\ref{fig:nutzen} stellt beide
-Messungen nebeneinander. Dass ContextGraph, Orakel und Plugin auf dieselbe Zahl kommen, ist
-kein Zufall der Rundung: In jeder dieser Bedingungen scheitern vier von 454 Einzelprüfungen,
-und zwar fast durchweg an denselben Stellen, etwa an der gewohnten Zeile
-\code{if \_\_name\_\_ == "\_\_main\_\_"} am Ende einer Testdatei. Das ist die Grenze des
-Agenten, nicht die des Kontexts. Mit einem stärkeren Agenten verschwindet sie: Claude
-Sonnet~5.5 hält in \ESTasks{} der Aufgaben ohne Plugin \ESOff\,\% der Regeln ein, mit Plugin
-\ESOn\,\%.
+\subsection{Natürliche Formulierungen}\label{sec:formulierungen}
 
-\FloatBarrier
+Die Arbeitsaufträge der Welten und des Benchmarks sind ordentliche Anweisungen. Ein Rauchtest
+mit echten Sitzungen zeigte, dass das nicht genügt: Auf die Bitte \glqq Give me the exact shell
+command to add the dependency left-pad\grqq{} kam die Regel, dass das Projekt pnpm benutzt,
+nicht an. Arbeit wurde bis dahin am einleitenden Verb erkannt, und diese Eingabe beginnt mit
+keinem, das bekannt war. Um das zu messen, schrieb ein stärkeres Modell \PhrTotal{} Eingaben,
+wie Entwickler sie tatsächlich tippen: Bitten, Fragen, Feststellungen und Stichworte, auf
+Englisch und Deutsch, jeweils mit der Angabe, ob es Arbeit ist, eine Frage nach dem Wie, eine
+Faktenfrage, Geplauder oder Projektfremdes. Die eine Hälfte diente der Entwicklung, die andere
+blieb unbesehen und wurde am Ende einmal ausgewertet.
+
+\begin{center}
+\begin{tabular}{|l||c|c||c|c|}
+\hline
+ & \multicolumn{2}{c||}{Entwicklungshälfte (\PhrDevN)} & \multicolumn{2}{c|}{Prüfhälfte (\PhrTestN)}\\ \hline
+ & vorher & nachher & vorher & nachher\\ \hline
+Regeln der richtigen Tätigkeit bei Arbeit & \PhrBeforeDev\,\% & \PhrAfterDev\,\% & \PhrBeforeTest\,\% & \textbf{\PhrAfterTest\,\%}\\ \hline
+\quad davon deutsche Eingaben & \PhrBeforeDevGerman\,\% & \PhrAfterDevGerman\,\% & \PhrBeforeTestGerman\,\% & \PhrAfterTestGerman\,\%\\ \hline
+Regeln ohne Anlass bei den übrigen & \PhrBeforeDevFalse\,\% & \PhrAfterDevFalse\,\% & \PhrBeforeTestFalse\,\% & \PhrAfterTestFalse\,\%\\ \hline
+\end{tabular}
+\end{center}
+
+Vorher bekam nur jede zweite Arbeitseingabe die Regeln ihrer Tätigkeit, auf Deutsch noch
+seltener, weil das Verb dort oft am Satzende steht. Seit Arbeit der Normalfall ist, sind es in
+der Prüfhälfte \PhrAfterTest\,\%. Der Preis steht in der letzten Zeile: Von den
+\PhrTestOthers{} übrigen Eingaben der Prüfhälfte erhalten vier Regeln, die sie nicht brauchen,
+nämlich Geplauder außerhalb des bekannten Wortschatzes und projektfremde Anweisungen wie
+\glqq write a haiku\grqq. Eine solche Einspielung kostet einmal je Sitzung einige hundert
+Token; eine fehlende Regel kostet einen Regelverstoß. Der Tausch ist gewollt. Die Bitte aus dem
+Rauchtest beantwortet eine echte Sitzung seither mit \code{pnpm add left-pad}.
+
 \subsection{Skalierung}\label{sec:skalierung}
 
 \ScaleFazit
@@ -534,8 +572,8 @@ Aus dem Vorgängersystem wurden Erfahrungen übernommen, nicht Code:
       Entwicklung nie gesehen hat.
 \end{itemize}
 
-Die Kalibrierung auf der Entwicklungswelt und der Nutzen-Benchmark haben den ersten Entwurf an
-acht Stellen verändert, und jede Änderung hat einen Befund hinter sich:
+Die Kalibrierung auf der Entwicklungswelt, der Nutzen-Benchmark und der Rauchtest haben den
+ersten Entwurf an neun Stellen verändert, und jede Änderung hat einen Befund hinter sich:
 
 \begin{itemize}
 \setlength{\itemsep}{0.1em}
@@ -561,15 +599,12 @@ acht Stellen verändert, und jede Änderung hat einen Befund hinter sich:
 \item Regeln, die nur mitgelten, lagen aus extrahierter Quelle und einige Ebenen über dem
       Arbeitsort knapp unter der Schwelle. Anteile und Untergrenze sind seither als Invariante
       festgelegt (Abschnitt~\ref{sec:leseweg}).
+\item Arbeit wird nicht mehr am einleitenden Verb erkannt, sondern ist der Normalfall. Von
+      natürlich formulierten Arbeitseingaben bekam vorher nur die Hälfte ihre Regeln
+      (Abschnitt~\ref{sec:formulierungen}).
 \end{itemize}
 
-Zwei Änderungen sind jünger als die Abnahmemessung und in deren Zahlen nicht enthalten. Ein
-großgeschriebenes Typwort bleibt Teil des Namens: Ein Dienst namens \glqq Tracking Service\grqq{}
-hatte in der Abnahmewelt sein zweites Wort verloren, weil dort ein Typ \code{service} heißt.
-Und alles, was um einen Slot konkurriert, gehört zu einem Konflikt statt zu einem je Paar; das
-ergab der Skalierungstest. Die Entwicklungswelt liefert mit dem endgültigen Stand dieselben
-Ergebnisse wie zuvor. Die Abnahmewelt wurde nicht erneut gemessen, damit sie bleibt, was sie
-sein soll.
+\NachAbnahme
 
 \section{Grenzen und Ausblick}
 
