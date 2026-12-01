@@ -92,6 +92,7 @@ class Service:
         self._idle_seconds = (float(os.environ.get("CG_IDLE_HOURS", "12")) if idle_hours is None else idle_hours) * 3600
         self._on_idle = on_idle
         self._threads: list[threading.Thread] = []
+        self.sessions.prune()
         if background:
             for target in (self._warm_up, self._write_loop, self._check_loop):
                 thread = threading.Thread(target=target, name=target.__name__, daemon=True)
@@ -182,7 +183,9 @@ class Service:
         """
         session = self.session(session_id, cwd)
         if not session.bound and cwd:
-            session = self.sessions.latest_in(cwd) or session
+            fallback = self.sessions.latest_in(cwd)
+            log.debug("tool call from unbound session %r in %s: falling back to %s", session_id, cwd, fallback and fallback.id)
+            session = fallback or session
         if not session.bound:
             raise LookupError(NOT_BOUND)
         return session, self.graph(session.graph)
@@ -521,6 +524,20 @@ class Service:
                     if report.errors or graph.store.pending_checks(1000) == before:
                         break
         return not self._queue.unfinished_tasks
+
+    def in_background(self, work: Callable[[], object]) -> None:
+        """Run something off the request path; inline if this service has no background threads."""
+
+        def guarded() -> None:
+            try:
+                work()
+            except Exception as error:
+                self._note("background", error)
+
+        if self._threads:
+            threading.Thread(target=guarded, name="background", daemon=True).start()
+        else:
+            guarded()
 
     def close(self) -> None:
         self._stop.set()

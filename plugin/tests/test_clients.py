@@ -288,12 +288,34 @@ def test_cli_against_a_running_service(live, tmp_path):
 def test_ensure_service_replaces_a_service_of_another_plugin_version(monkeypatch):
     calls = []
     statuses = iter([{"version": "0.0.1", "root": "/old"}, None, None, {"version": client.__version__, "root": str(client.plugin_root())}])
+    alive = iter([True, False])  # the old process needs a moment to go
     monkeypatch.setattr(client, "service_status", lambda timeout=1.0: next(statuses))
     monkeypatch.setattr(client, "post", lambda path, payload=None, timeout=8.0: calls.append(path) or {})
     monkeypatch.setattr(client, "start_service", lambda: calls.append("start"))
+    monkeypatch.setattr(client, "service_alive", lambda: next(alive, False))
     monkeypatch.setattr(client.time, "sleep", lambda seconds: None)
     status = client.ensure_service(wait=5.0)
     assert calls == ["/shutdown", "start"] and status["version"] == client.__version__
+
+
+def test_ensure_service_waits_for_a_busy_service_instead_of_starting_a_twin(monkeypatch):
+    calls = []
+    current = {"version": client.__version__, "root": str(client.plugin_root())}
+    statuses = iter([None, None, current])
+    monkeypatch.setattr(client, "service_status", lambda timeout=1.0: next(statuses))
+    monkeypatch.setattr(client, "start_service", lambda: calls.append("start"))
+    monkeypatch.setattr(client, "service_alive", lambda: True)
+    monkeypatch.setattr(client.time, "sleep", lambda seconds: None)
+    assert client.ensure_service(wait=5.0) == current and calls == []
+
+
+def test_service_alive_reads_the_pid_file(cg_home):
+    assert not client.service_alive()
+    paths.run_dir().mkdir(parents=True)
+    paths.pid_file().write_text(str(os.getpid()), encoding="utf-8")
+    assert client.service_alive()
+    paths.pid_file().write_text("not a pid", encoding="utf-8")
+    assert not client.service_alive()
 
 
 def test_service_command_and_environment(monkeypatch, cg_home):

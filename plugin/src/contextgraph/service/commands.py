@@ -291,7 +291,9 @@ def _reload(service: Service, session: Session, graph: Graph, cwd: str) -> str:
     if drift:
         lines.append(f"{len(drift)} node(s) would now be placed elsewhere; see /context-graph validate.")
     if _examples(graph) != examples_before:
-        lines.append("The examples changed: run /context-graph ontology test to check them against the extraction.")
+        # The ontology test runs on every change of the examples; it must not hold up the reload.
+        service.in_background(lambda: run_ontology_test(service, session, graph))
+        lines.append("The examples changed: the ontology test is running; /context-graph ontology shows its result.")
     return "\n".join(lines)
 
 

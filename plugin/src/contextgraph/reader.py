@@ -326,10 +326,12 @@ class Reader:
                 if weight > 0:
                     signals["activity"] = tuning.activity * weight
             total = signals["text"] + signals.get("mention", 0.0) + signals.get("focus", 0.0) + signals.get("activity", 0.0)
-            relevance = min(1.0, SOURCE_WEIGHT.get(statement.source, 0.75) * total)
-            scored.append(Scored(statement, relevance, signals))
+            signals["total"] = SOURCE_WEIGHT.get(statement.source, 0.75) * total
+            scored.append(Scored(statement, min(1.0, signals["total"]), signals))
         depth = {node_id: len(self.store.ancestors(node_id)) for node_id in {s.statement.node for s in scored}}
-        scored.sort(key=lambda s: (-round(s.relevance, 6), -depth[s.statement.node], -s.statement.id))
+        # Order by the uncapped sum: several signals together may exceed 1, and among the
+        # best matches the order is exactly what matters.
+        scored.sort(key=lambda s: (-round(s.signals["total"], 6), -depth[s.statement.node], -s.statement.id))
         return scored
 
     def _related(self, named: list[Node], chains: list[list[str]]) -> set[str] | None:

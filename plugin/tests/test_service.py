@@ -410,6 +410,19 @@ def test_ontology_test_runs_examples_through_the_extraction(service, script):
     assert 'expected epic, got story: "We\'re starting the epic order import (S2.1A)."' in failed
 
 
+def test_changed_examples_trigger_the_ontology_test(service, script, cg_home):
+    session = bound(service)
+    script.answer = json.dumps([{"node": "Dana", "type": "person", "aspect": "Role", "value": "lead", "text": "Dana leads."}])
+    edit(
+        cg_home / "graphs" / "northstar" / "ontology.yaml",
+        "    description: A human working on the project.\n",
+        "    description: A human working on the project.\n    examples: [\"Dana leads the team.\"]\n",
+    )
+    assert "the ontology test is running" in run(service, session, "reload")
+    assert service.ontology_tests["northstar"]["total"] == 2
+    assert "the ontology test" not in run(service, session, "reload")  # nothing changed this time
+
+
 def test_status_text(service):
     session = bound(service)
     text = run(service, session, "status")

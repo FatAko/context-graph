@@ -129,6 +129,15 @@ def start_service():
         )
 
 
+def service_alive():
+    """True if the service process exists, whether or not it answers right now."""
+    try:
+        os.kill(int(paths.pid_file().read_text(encoding="utf-8").strip()), 0)
+        return True
+    except (OSError, ValueError):
+        return False
+
+
 def ensure_service(wait=20.0):
     """Make sure a service of this plugin version answers; start or replace it if needed.
 
@@ -142,9 +151,14 @@ def ensure_service(wait=20.0):
         _wait_until(lambda: service_status(0.5) is None, 5.0)
         status = None
     if status is None:
-        start_service()
+        started = False
         deadline = time.time() + wait
         while time.time() < deadline:
+            # A live process that does not answer is busy (loading its model) or on its way
+            # out; it needs patience, not a twin. Start one only when nothing is there.
+            if not started and not service_alive():
+                start_service()
+                started = True
             time.sleep(0.25)
             status = service_status(0.8)
             if status is not None:

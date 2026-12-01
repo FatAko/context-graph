@@ -1,6 +1,9 @@
 {
   "name": "contextgraph",
   "owner": { "name": "Fatih Akoglan" },
+  "metadata": {
+    "description": "ContextGraph: a structured, focus-aware project memory for Claude Code."
+  },
   "plugins": [
     {
       "name": "context-graph",

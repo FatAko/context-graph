@@ -65,8 +65,8 @@ def stop_service():
             os.kill(int(paths.pid_file().read_text().strip()), signal.SIGTERM)
         except (OSError, ValueError):
             return False
-    deadline = time.time() + 8
-    while time.time() < deadline and client.service_status(0.3) is not None:
+    deadline = time.time() + 15
+    while time.time() < deadline and (client.service_alive() or client.service_status(0.3) is not None):
         time.sleep(0.2)
     return True
 
