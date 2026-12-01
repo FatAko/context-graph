@@ -62,8 +62,11 @@ class Tuning:
     activity: float = 1.0
     #: Facts get this share of the activity bonus; they describe, rules prescribe.
     activity_fact_share: float = 0.4
-    #: Each step up the chain costs a rule this share of its activity bonus.
+    #: Each step up the chain costs a rule this share of its activity bonus - the nearer rule
+    #: ranks first - but never more than down to ``chain_floor``: depth must not decide
+    #: whether a rule that applies is shown at all.
     chain_decay: float = 0.03
+    chain_floor: float = 0.75
     #: Document sections need this much relevance, regardless of the graph setting.
     min_section_relevance: float = 0.45
     section_link_bonus: float = 0.08
@@ -326,7 +329,8 @@ class Reader:
             steps = distance.get(statement.node)
             if steps is not None and intent.weights:
                 share = 1.0 if statement.kind in NORMATIVE_KINDS else tuning.activity_fact_share
-                weight = intent.weight(statement.activity) * share * max(0.0, 1.0 - tuning.chain_decay * steps)
+                nearness = max(tuning.chain_floor, 1.0 - tuning.chain_decay * steps)
+                weight = intent.weight(statement.activity) * share * nearness
                 if weight > 0:
                     signals["activity"] = tuning.activity * weight
             total = signals["text"] + signals.get("mention", 0.0) + signals.get("focus", 0.0) + signals.get("activity", 0.0)

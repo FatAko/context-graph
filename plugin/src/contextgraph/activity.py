@@ -28,7 +28,11 @@ from .text import norm
 QUESTION_WEIGHT = 0.3
 #: What an activity brings along, a little less urgently: writing tests is writing code,
 #: and code has to obey the architecture rules that were filed under design.
-IMPLIED = {"test": {"code": 0.5}, "code": {"design": 0.7}}
+IMPLIED = {"test": {"code": 0.65}, "code": {"design": 0.7}}
+#: ``general`` statements matter to any work, a little less than those of the activity itself.
+#: Like the implied shares this is high enough that such a rule still passes the default
+#: ``min_relevance`` from the least trusted source at any depth (see ``Tuning.chain_floor``).
+GENERAL_SHARE = 0.65
 #: A second activity counts only if it has at least this share of the leading one's hits.
 _MIN_SHARE = 0.34
 _VERB_BONUS = 3
@@ -81,7 +85,7 @@ class Intent:
     def weight(self, activity: str) -> float:
         """Weight of a statement's activity; ``general`` statements matter to any work, a little."""
         if activity == ACTIVITY_GENERAL:
-            return 0.5 * max(self.weights.values(), default=0.0)
+            return GENERAL_SHARE * max(self.weights.values(), default=0.0)
         return self.weights.get(activity, 0.0)
 
     @property

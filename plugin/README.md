@@ -126,7 +126,9 @@ Claude Code ── hooks, MCP tools ──▶ local service on 127.0.0.1 ──�
   fuses full-text and vector ranks, scales them by absolute evidence, adds bonuses for named
   nodes and the focus, routes the rules of the current activity along the chain, drops what a
   more specific node overrides and what the session has already seen.
-- **Writing** asks the extraction model for proposals. From there on everything is
+- **Writing** asks the extraction model for proposals. A claimed change ("from now on ...") is
+  judged a second time from the wording alone, without the graph in view, so that a plain
+  statement never silently replaces what it contradicts. From there on everything is
   deterministic: node recognition and placement, aspect validation, the slot check
   (duplicate, unclear, supersession, contradiction), edges from reference aspects.
 - **Checking** looks at new statements only: same-slot candidates and a few semantically
@@ -135,7 +137,8 @@ Claude Code ── hooks, MCP tools ──▶ local service on 127.0.0.1 ──�
 - The service accepts requests from `127.0.0.1` only and refuses anything with an `Origin`
   header or without `Content-Type: application/json`. Every nested `claude -p` call runs in
   safe mode with `CG_INTERNAL=1`, so the plugin's hooks never recurse.
-- Embeddings come from a local multilingual model (downloaded once, about 240 MB).
+- Embeddings come from a local multilingual model (downloaded once, about 240 MB). The
+  download runs in the background; until it is done, reading works by full text.
 
 ## Development
 

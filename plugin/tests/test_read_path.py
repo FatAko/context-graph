@@ -6,7 +6,9 @@ import time
 
 import pytest
 
-from contextgraph.activity import ActivityEstimator
+from contextgraph.activity import GENERAL_SHARE, IMPLIED, ActivityEstimator
+from contextgraph.config.settings import Behavior
+from contextgraph.constants import SOURCE_WEIGHT
 from contextgraph.documents import read_document, split_markdown, write_document
 from contextgraph.embedding import HashEmbedder
 from contextgraph.formatting import format_conflicts, format_reading
@@ -97,6 +99,25 @@ def test_work_order_gets_the_rules_of_its_activity_along_the_chain(world):
 def test_inherited_rule_applies_where_nothing_more_specific_exists(world):
     found = shown(world, read(world, "Implement the invoice export.", focus="s2-2"))
     assert "indent2" in found and "indent4" not in found
+
+
+def test_an_applicable_rule_passes_the_default_threshold_whatever_its_source_and_depth(world):
+    # By construction: the weakest share, from the least trusted source, at any depth ...
+    tuning = Tuning()
+    shares = [GENERAL_SHARE, *(share for implied in IMPLIED.values() for share in implied.values())]
+    assert min(SOURCE_WEIGHT.values()) * tuning.activity * min(shares) * tuning.chain_floor >= Behavior().min_relevance
+    assert tuning.chain_decay * 20 > 1 - tuning.chain_floor  # the floor is what holds in a deep tree
+    # ... and in the tree: rules that only come along (a general one, a code rule for a test
+    # task), taken from a chat, as far above the place of work as this project allows.
+    header = say(world, "global", "Header", "SPDX line", "Every file starts with an SPDX line.", kind="rule", source="extraction")
+    naming = say(world, None, "Naming", "snake_case", "Functions are snake_case.", kind="rule", activity="code", source="extraction")
+    story = say(world, ["S2.1A", "Upload progress bar"], "Status", "open", "The progress bar is open.", type="story").node
+    assert len(world.store.ancestors(story)) == 5
+    reading = read(world, "Write unit tests for the upload of large files.", focus=story)
+    assert reading.intent.weights == {"test": 1.0, "code": 0.65}
+    scores = {s.statement.id: s.signals for s in reading.statements}
+    assert header.id in scores and naming.id in scores
+    assert scores[header.id]["text"] == scores[naming.id]["text"] == 0.0  # nothing but the routing carries them
 
 
 def test_activity_follows_the_prompt(world):
@@ -423,7 +444,7 @@ def test_activity_estimation():
     estimate = ActivityEstimator().estimate
     code = estimate("Implement the retry logic for the importer.")
     assert code.work_order and not code.question and code.weights == {"code": 1.0, "design": 0.7}
-    assert code.weight("code") == 1.0 and code.weight("general") == 0.5 and code.weight("test") == 0.0
+    assert code.weight("code") == 1.0 and code.weight("general") == 0.65 and code.weight("test") == 0.0
     # An instruction that names no activity is work on code.
     assert estimate("Add support for refresh tokens so clients can renew access.").strongest == "code"
     assert estimate("Please make the dashboard load faster.").strongest == "code"
@@ -434,7 +455,7 @@ def test_activity_estimation():
     assert commit.weights == {"versioning": 1.0}
     # Tests are code too.
     tests = estimate("Bitte schreibe Tests für den Parser.")
-    assert tests.work_order and tests.weights == {"test": 1.0, "code": 0.5}  # implied once, not transitively
+    assert tests.work_order and tests.weights == {"test": 1.0, "code": 0.65}  # implied once, not transitively
     # Questions keep their activity, with little weight; small talk has none.
     question = estimate("Who is the owner of the importer?")
     assert question.question and not question.work_order and question.weights == {"organization": 0.3}
