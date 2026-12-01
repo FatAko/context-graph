@@ -13,7 +13,8 @@ own corner of a large fictional product and all free to state project-wide
 conventions (which is where they collide). They write through the HTTP
 service concurrently, as ``cg_remember`` calls with explicit structure. To
 reach the target size at reasonable cost, deterministic filler statements
-about further components are added through the same write path.
+about further components are added through the same write path; the filler
+is not put to the checker.
 """
 
 from __future__ import annotations
@@ -172,7 +173,10 @@ def run(home: Path, *, agent_statements: int = 3000, total: int = 10500, workers
         missing = max(0, total - sum(v for k, v in after_agents.items() if k.startswith("statements_")))
         started = time.time()
         for proposal in filler(missing):
-            graph.writer.write(proposal, source="extraction", author="filler", focus=graph.default_focus())
+            written = graph.writer.write(proposal, source="extraction", author="filler", focus=graph.default_focus())
+            if written.statement is not None:
+                # Mass, not subject: filler skips the checker (near-identical sentences, one model call each).
+                graph.store.finish_check(written.statement.id)
         result["filler_statements"] = missing
         result["filler_seconds"] = round(time.time() - started, 1)
 

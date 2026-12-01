@@ -1,0 +1,6794 @@
+{
+ "name": "acceptance",
+ "theme": "harbor",
+ "seed": 20261202,
+ "scaffold_yaml": "version: 1\nnodes:\n  - id: harbor-logistics-suite\n    name: Harbor Logistics Suite\n    type: program\n    aliases: [Harbor, HLS]\n    children:\n      - {id: services, name: Services, type: area}\n      - {id: delivery, name: Delivery, type: area}\n      - {id: people, name: People, type: area}\n      - {id: rfcs, name: RFCs, type: area}\n      - {id: concepts, name: Concepts, type: area}\n      - {id: vendors, name: Vendors, type: area}\n",
+ "ontology_yaml": "version: 1\n\ntypes:\n  program:\n    description: \"The whole product suite.\"\n    scaffold_only: true\n  area:\n    description: Organizing node of the scaffold.\n    scaffold_only: true\n  service:\n    description: \"A deployable part of the suite with its own repository.\"\n    anchor: [services]\n    parents: [service, area]\n  stream:\n    description: \"A long-running line of work that groups several packages.\"\n    anchor: [delivery]\n  package:\n    description: \"Work package with an id like WP17; a few weeks of work.\"\n    anchor: [delivery]\n    parents: [stream]\n    id_pattern: \"WP\\\\d{2}\"\n  ticket:\n    description: \"Single task inside a work package.\"\n    anchor: [delivery]\n    parents: [package]\n  member:\n    description: \"A person on the team.\"\n    anchor: [people]\n  rfc:\n    description: \"Accepted or pending request for comments with an id like RFC-12.\"\n    anchor: [rfcs]\n    id_pattern: \"RFC-\\\\d{2}\"\n  concept:\n    description: \"Term of the logistics domain with its meaning.\"\n    anchor: [concepts]\n    glossary: true\n  vendor:\n    description: \"Third-party product or library the suite relies on.\"\n    anchor: [vendors]\n\naspects:\n  Naming:\n    description: \"Naming convention; the view says for what.\"\n    cardinality: single\n    views: [Functions, Files, Classes]\n    applies_to: [program, service]\n  Line Length:\n    description: \"Maximum line length in characters.\"\n    cardinality: single\n    value_type: number\n    applies_to: [program, service]\n  Typing:\n    description: \"Policy for type annotations.\"\n    cardinality: single\n    applies_to: [program, service]\n  Error Handling:\n    description: \"How errors are raised and handled.\"\n    cardinality: single\n    applies_to: [program, service]\n  Comment Language:\n    description: \"Natural language of comments and docstrings.\"\n    cardinality: single\n    applies_to: [program, service]\n  Forbidden Library:\n    description: \"Library that must not be used.\"\n    cardinality: multi\n    applies_to: [program, service]\n  Architecture:\n    description: \"Structural rule about layers and dependencies.\"\n    cardinality: multi\n    applies_to: [program, service]\n  Security:\n    description: \"Security rule to follow.\"\n    cardinality: multi\n    applies_to: [program, service]\n  Test Framework:\n    description: \"Framework tests are written with.\"\n    cardinality: single\n    applies_to: [program, service]\n  Coverage:\n    description: \"Required test coverage in percent.\"\n    cardinality: single\n    value_type: number\n    applies_to: [program, service]\n  Review Policy:\n    description: \"Rule for code review and merging.\"\n    cardinality: multi\n    applies_to: [program, service]\n  Command:\n    description: \"Shell command for a routine job; the view says which.\"\n    cardinality: single\n    views: [Build, Test, Deploy]\n    applies_to: [program, service]\n  Release Process:\n    description: \"Rule for releasing and deploying.\"\n    cardinality: multi\n    applies_to: [program, service]\n  Package Manager:\n    description: \"Tool that installs dependencies.\"\n    cardinality: single\n    applies_to: [program, service]\n  Framework:\n    description: \"Framework the code is built on.\"\n    cardinality: multi\n    applies_to: [service]\n  Database:\n    description: \"Database system used.\"\n    cardinality: single\n    applies_to: [service]\n  Purpose:\n    description: \"What it is for, in one sentence.\"\n    cardinality: single\n    applies_to: [service, vendor]\n  Location:\n    description: \"Where it lives: path or repository.\"\n    cardinality: multi\n    applies_to: [service]\n  Owner:\n    description: \"Responsible person.\"\n    cardinality: single\n    value_type: reference\n    applies_to: [service, stream, package, ticket]\n    edge: OWNED_BY\n    target: [member]\n  Depends On:\n    description: \"What it needs in order to work or to be finished.\"\n    cardinality: multi\n    value_type: reference\n    applies_to: [service, package]\n    edge: DEPENDS_ON\n    target: [service, package]\n  Uses:\n    description: \"Tool it uses.\"\n    cardinality: multi\n    value_type: reference\n    applies_to: [service]\n    edge: USES\n    target: [vendor]\n  Status:\n    description: \"Lifecycle state.\"\n    cardinality: single\n    value_type: status\n    views: [Tracker]\n    applies_to: [stream, package, ticket, rfc]\n  Priority:\n    description: \"Priority or urgency.\"\n    cardinality: single\n    applies_to: [package, ticket]\n  Deadline:\n    description: \"Date by which it must be done.\"\n    cardinality: single\n    value_type: date\n    applies_to: [stream, package]\n  Effort:\n    description: \"Estimated effort.\"\n    cardinality: single\n    applies_to: [package, ticket]\n  Decision:\n    description: \"What was decided.\"\n    cardinality: multi\n    applies_to: [rfc]\n  Rationale:\n    description: \"Why it was decided this way.\"\n    cardinality: multi\n    applies_to: [rfc]\n  Affects:\n    description: \"What a decision affects.\"\n    cardinality: multi\n    value_type: reference\n    applies_to: [rfc]\n    edge: AFFECTS\n    target: [service]\n  Role:\n    description: \"Role or speciality of a person.\"\n    cardinality: multi\n    applies_to: [member]\n  Definition:\n    description: \"Meaning of a term.\"\n    cardinality: multi\n    applies_to: [concept]\n  Working Agreement:\n    description: \"Rule for how the team works together.\"\n    cardinality: multi\n    applies_to: [program]\n  Indent Style:\n    description: \"Indentation style and width.\"\n    cardinality: single\n    applies_to: [program, service]\n  Docstring Format:\n    description: \"Format of docstrings.\"\n    cardinality: single\n    applies_to: [program, service]\n  Commit Convention:\n    description: \"Format of commit messages.\"\n    cardinality: single\n    applies_to: [program, service]\n  Static Check:\n    description: \"Static checker that must pass.\"\n    cardinality: multi\n    applies_to: [program, service]\n\nedges:\n  OWNED_BY: {description: \"is owned by\", reverse: \"owns\"}\n  DEPENDS_ON: {description: \"depends on\", reverse: \"is needed by\"}\n  USES: {description: \"uses\", reverse: \"is used by\"}\n  AFFECTS: {description: \"affects\", reverse: \"is affected by\"}\n\nlifecycle:\n  done: [finished, completed, closed, shipped]\n  in_progress: [started, underway, wip]\n",
+ "guide": "- A rule for the whole of Harbor Logistics Suite belongs to the program node; a rule for one service belongs to that service.\n- Work is planned as stream > package > ticket. Name the parent when something new is mentioned with it.\n- People are referred to by their full name where it is known.\n",
+ "nodes": {
+  "harbor-logistics-suite": {
+   "key": "harbor-logistics-suite",
+   "name": "Harbor Logistics Suite",
+   "role": "root",
+   "type": "program",
+   "parent": null,
+   "identifier": "",
+   "orphan": false
+  },
+  "tracking-service": {
+   "key": "tracking-service",
+   "name": "Tracking Service",
+   "role": "unit",
+   "type": "service",
+   "parent": "harbor-logistics-suite",
+   "identifier": "",
+   "orphan": false
+  },
+  "route-planner": {
+   "key": "route-planner",
+   "name": "Route Planner",
+   "role": "unit",
+   "type": "service",
+   "parent": "harbor-logistics-suite",
+   "identifier": "",
+   "orphan": false
+  },
+  "driver-app": {
+   "key": "driver-app",
+   "name": "Driver App",
+   "role": "unit",
+   "type": "service",
+   "parent": "harbor-logistics-suite",
+   "identifier": "",
+   "orphan": false
+  },
+  "warehouse-gateway": {
+   "key": "warehouse-gateway",
+   "name": "Warehouse Gateway",
+   "role": "unit",
+   "type": "service",
+   "parent": "harbor-logistics-suite",
+   "identifier": "",
+   "orphan": false
+  },
+  "customs-engine": {
+   "key": "customs-engine",
+   "name": "Customs Engine",
+   "role": "unit",
+   "type": "service",
+   "parent": "harbor-logistics-suite",
+   "identifier": "",
+   "orphan": false
+  },
+  "rate-calculator": {
+   "key": "rate-calculator",
+   "name": "Rate Calculator",
+   "role": "unit",
+   "type": "service",
+   "parent": "harbor-logistics-suite",
+   "identifier": "",
+   "orphan": false
+  },
+  "geofence-module": {
+   "key": "geofence-module",
+   "name": "Geofence Module",
+   "role": "unit",
+   "type": "service",
+   "parent": "tracking-service",
+   "identifier": "",
+   "orphan": false
+  },
+  "offline-sync": {
+   "key": "offline-sync",
+   "name": "Offline Sync",
+   "role": "unit",
+   "type": "service",
+   "parent": "driver-app",
+   "identifier": "",
+   "orphan": false
+  },
+  "tariff-loader": {
+   "key": "tariff-loader",
+   "name": "Tariff Loader",
+   "role": "unit",
+   "type": "service",
+   "parent": "customs-engine",
+   "identifier": "",
+   "orphan": false
+  },
+  "amara-okafor": {
+   "key": "amara-okafor",
+   "name": "Amara Okafor",
+   "role": "person",
+   "type": "member",
+   "parent": "harbor-logistics-suite",
+   "identifier": "",
+   "orphan": false
+  },
+  "henrik-solberg": {
+   "key": "henrik-solberg",
+   "name": "Henrik Solberg",
+   "role": "person",
+   "type": "member",
+   "parent": "harbor-logistics-suite",
+   "identifier": "",
+   "orphan": false
+  },
+  "mei-tanaka": {
+   "key": "mei-tanaka",
+   "name": "Mei Tanaka",
+   "role": "person",
+   "type": "member",
+   "parent": "harbor-logistics-suite",
+   "identifier": "",
+   "orphan": false
+  },
+  "rafael-duarte": {
+   "key": "rafael-duarte",
+   "name": "Rafael Duarte",
+   "role": "person",
+   "type": "member",
+   "parent": "harbor-logistics-suite",
+   "identifier": "",
+   "orphan": false
+  },
+  "sofia-lindqvist": {
+   "key": "sofia-lindqvist",
+   "name": "Sofia Lindqvist",
+   "role": "person",
+   "type": "member",
+   "parent": "harbor-logistics-suite",
+   "identifier": "",
+   "orphan": false
+  },
+  "yusuf-demir": {
+   "key": "yusuf-demir",
+   "name": "Yusuf Demir",
+   "role": "person",
+   "type": "member",
+   "parent": "harbor-logistics-suite",
+   "identifier": "",
+   "orphan": false
+  },
+  "rabbitmq": {
+   "key": "rabbitmq",
+   "name": "RabbitMQ",
+   "role": "tool",
+   "type": "vendor",
+   "parent": "harbor-logistics-suite",
+   "identifier": "",
+   "orphan": false
+  },
+  "mapbox": {
+   "key": "mapbox",
+   "name": "Mapbox",
+   "role": "tool",
+   "type": "vendor",
+   "parent": "harbor-logistics-suite",
+   "identifier": "",
+   "orphan": false
+  },
+  "datadog": {
+   "key": "datadog",
+   "name": "Datadog",
+   "role": "tool",
+   "type": "vendor",
+   "parent": "harbor-logistics-suite",
+   "identifier": "",
+   "orphan": false
+  },
+  "keycloak": {
+   "key": "keycloak",
+   "name": "Keycloak",
+   "role": "tool",
+   "type": "vendor",
+   "parent": "harbor-logistics-suite",
+   "identifier": "",
+   "orphan": false
+  },
+  "snowflake": {
+   "key": "snowflake",
+   "name": "Snowflake",
+   "role": "tool",
+   "type": "vendor",
+   "parent": "harbor-logistics-suite",
+   "identifier": "",
+   "orphan": false
+  },
+  "cross-border-shipping": {
+   "key": "cross-border-shipping",
+   "name": "Cross-border Shipping",
+   "role": "work1",
+   "type": "stream",
+   "parent": "harbor-logistics-suite",
+   "identifier": "",
+   "orphan": false
+  },
+  "driver-experience": {
+   "key": "driver-experience",
+   "name": "Driver Experience",
+   "role": "work1",
+   "type": "stream",
+   "parent": "harbor-logistics-suite",
+   "identifier": "",
+   "orphan": false
+  },
+  "cost-transparency": {
+   "key": "cost-transparency",
+   "name": "Cost Transparency",
+   "role": "work1",
+   "type": "stream",
+   "parent": "harbor-logistics-suite",
+   "identifier": "",
+   "orphan": false
+  },
+  "wp11": {
+   "key": "wp11",
+   "name": "WP11 Customs declarations",
+   "role": "work2",
+   "type": "package",
+   "parent": "cross-border-shipping",
+   "identifier": "WP11",
+   "orphan": false
+  },
+  "wp12": {
+   "key": "wp12",
+   "name": "WP12 Proof of delivery",
+   "role": "work2",
+   "type": "package",
+   "parent": "driver-experience",
+   "identifier": "WP12",
+   "orphan": false
+  },
+  "wp13": {
+   "key": "wp13",
+   "name": "WP13 Live ETA",
+   "role": "work2",
+   "type": "package",
+   "parent": "cost-transparency",
+   "identifier": "WP13",
+   "orphan": false
+  },
+  "wp14": {
+   "key": "wp14",
+   "name": "WP14 Fuel surcharge",
+   "role": "work2",
+   "type": "package",
+   "parent": "cross-border-shipping",
+   "identifier": "WP14",
+   "orphan": false
+  },
+  "wp15": {
+   "key": "wp15",
+   "name": "WP15 Route replanning",
+   "role": "work2",
+   "type": "package",
+   "parent": null,
+   "identifier": "WP15",
+   "orphan": true
+  },
+  "wp16": {
+   "key": "wp16",
+   "name": "WP16 Dock scheduling",
+   "role": "work2",
+   "type": "package",
+   "parent": null,
+   "identifier": "WP16",
+   "orphan": true
+  },
+  "declaration-form-validation": {
+   "key": "declaration-form-validation",
+   "name": "Declaration form validation",
+   "role": "work3",
+   "type": "ticket",
+   "parent": "wp11",
+   "identifier": "",
+   "orphan": false
+  },
+  "signature-capture": {
+   "key": "signature-capture",
+   "name": "Signature capture",
+   "role": "work3",
+   "type": "ticket",
+   "parent": "wp12",
+   "identifier": "",
+   "orphan": false
+  },
+  "eta-push-notification": {
+   "key": "eta-push-notification",
+   "name": "ETA push notification",
+   "role": "work3",
+   "type": "ticket",
+   "parent": "wp13",
+   "identifier": "",
+   "orphan": false
+  },
+  "surcharge-table-import": {
+   "key": "surcharge-table-import",
+   "name": "Surcharge table import",
+   "role": "work3",
+   "type": "ticket",
+   "parent": "wp14",
+   "identifier": "",
+   "orphan": false
+  },
+  "replan-on-road-closure": {
+   "key": "replan-on-road-closure",
+   "name": "Replan on road closure",
+   "role": "work3",
+   "type": "ticket",
+   "parent": "wp11",
+   "identifier": "",
+   "orphan": false
+  },
+  "dock-slot-calendar": {
+   "key": "dock-slot-calendar",
+   "name": "Dock slot calendar",
+   "role": "work3",
+   "type": "ticket",
+   "parent": "wp12",
+   "identifier": "",
+   "orphan": false
+  },
+  "hs-code-lookup": {
+   "key": "hs-code-lookup",
+   "name": "HS code lookup",
+   "role": "work3",
+   "type": "ticket",
+   "parent": null,
+   "identifier": "",
+   "orphan": true
+  },
+  "photo-upload-retry": {
+   "key": "photo-upload-retry",
+   "name": "Photo upload retry",
+   "role": "work3",
+   "type": "ticket",
+   "parent": null,
+   "identifier": "",
+   "orphan": true
+  },
+  "rfc-37": {
+   "key": "rfc-37",
+   "name": "RFC-37 Message broker",
+   "role": "record",
+   "type": "rfc",
+   "parent": "harbor-logistics-suite",
+   "identifier": "RFC-37",
+   "orphan": false
+  },
+  "rfc-38": {
+   "key": "rfc-38",
+   "name": "RFC-38 Offline storage",
+   "role": "record",
+   "type": "rfc",
+   "parent": "harbor-logistics-suite",
+   "identifier": "RFC-38",
+   "orphan": false
+  },
+  "rfc-39": {
+   "key": "rfc-39",
+   "name": "RFC-39 Tariff data source",
+   "role": "record",
+   "type": "rfc",
+   "parent": "harbor-logistics-suite",
+   "identifier": "RFC-39",
+   "orphan": false
+  },
+  "rfc-40": {
+   "key": "rfc-40",
+   "name": "RFC-40 Tenant isolation",
+   "role": "record",
+   "type": "rfc",
+   "parent": "harbor-logistics-suite",
+   "identifier": "RFC-40",
+   "orphan": false
+  },
+  "eta": {
+   "key": "eta",
+   "name": "ETA",
+   "role": "term",
+   "type": "concept",
+   "parent": "harbor-logistics-suite",
+   "identifier": "",
+   "orphan": false
+  },
+  "pod": {
+   "key": "pod",
+   "name": "POD",
+   "role": "term",
+   "type": "concept",
+   "parent": "harbor-logistics-suite",
+   "identifier": "",
+   "orphan": false
+  },
+  "hs-code": {
+   "key": "hs-code",
+   "name": "HS code",
+   "role": "term",
+   "type": "concept",
+   "parent": "harbor-logistics-suite",
+   "identifier": "",
+   "orphan": false
+  },
+  "demurrage": {
+   "key": "demurrage",
+   "name": "Demurrage",
+   "role": "term",
+   "type": "concept",
+   "parent": "harbor-logistics-suite",
+   "identifier": "",
+   "orphan": false
+  },
+  "cross-docking": {
+   "key": "cross-docking",
+   "name": "Cross-docking",
+   "role": "term",
+   "type": "concept",
+   "parent": "harbor-logistics-suite",
+   "identifier": "",
+   "orphan": false
+  }
+ },
+ "statements": [
+  {
+   "id": 0,
+   "node": "mei-tanaka",
+   "aspect": "Role",
+   "value": "engineering manager",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Mei",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Just so you know, Mei Tanaka is our engineering manager."
+  },
+  {
+   "id": 1,
+   "node": "keycloak",
+   "aspect": "Purpose",
+   "value": "renders the customer dashboard",
+   "kind": "fact",
+   "activity": "general",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Sofia",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Keycloak is the vendor that renders the customer dashboard, in case you were wondering."
+  },
+  {
+   "id": 2,
+   "node": "driver-app",
+   "aspect": "Uses",
+   "value": "Keycloak",
+   "kind": "fact",
+   "activity": "design",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Amara",
+   "focus": null,
+   "implicit": false,
+   "introduce": true,
+   "target": null,
+   "utterance": "Der Driver App, unser Service für Fahrer, nutzt Keycloak."
+  },
+  {
+   "id": 3,
+   "node": "route-planner",
+   "aspect": "Command (Test)",
+   "value": "just test",
+   "kind": "rule",
+   "activity": "test",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Henrik",
+   "focus": null,
+   "implicit": false,
+   "introduce": true,
+   "target": null,
+   "utterance": "For the Route Planner service, we run tests with `just test`."
+  },
+  {
+   "id": 4,
+   "node": "wp16",
+   "aspect": "Owner",
+   "value": "Sofia Lindqvist",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Amara",
+   "focus": null,
+   "implicit": false,
+   "introduce": true,
+   "target": null,
+   "utterance": "WP16 Dock scheduling is a package, and Sofia Lindqvist owns it."
+  },
+  {
+   "id": 5,
+   "node": "tracking-service",
+   "aspect": "Location",
+   "value": "services/tracking-service",
+   "kind": "fact",
+   "activity": "general",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Mei",
+   "focus": null,
+   "implicit": false,
+   "introduce": true,
+   "target": null,
+   "utterance": "The Tracking Service lives under services/tracking-service, that's the service's path in the repo."
+  },
+  {
+   "id": 6,
+   "node": "route-planner",
+   "aspect": "Architecture",
+   "value": "no circular imports between packages",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Amara",
+   "focus": "route-planner",
+   "implicit": true,
+   "introduce": false,
+   "target": null,
+   "utterance": "Rule of thumb here: no circular imports between packages."
+  },
+  {
+   "id": 7,
+   "node": "cross-border-shipping",
+   "aspect": "Status",
+   "value": "done",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Sofia",
+   "focus": null,
+   "implicit": false,
+   "introduce": true,
+   "target": null,
+   "utterance": "The Cross-border Shipping stream is done, we wrapped it up."
+  },
+  {
+   "id": 8,
+   "node": "driver-experience",
+   "aspect": "Owner",
+   "value": "Sofia Lindqvist",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Rafael",
+   "focus": null,
+   "implicit": false,
+   "introduce": true,
+   "target": null,
+   "utterance": "Driver Experience is a stream, and Sofia Lindqvist is the owner."
+  },
+  {
+   "id": 9,
+   "node": "wp14",
+   "aspect": "Owner",
+   "value": "Amara Okafor",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Yusuf",
+   "focus": null,
+   "implicit": false,
+   "introduce": true,
+   "target": null,
+   "utterance": "Amara Okafor owns WP14 Fuel surcharge, the package that's part of the Cross-border Shipping stream."
+  },
+  {
+   "id": 10,
+   "node": "warehouse-gateway",
+   "aspect": "Commit Convention",
+   "value": "imperative subject under 50 characters",
+   "kind": "rule",
+   "activity": "versioning",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Mei",
+   "focus": null,
+   "implicit": false,
+   "introduce": true,
+   "target": null,
+   "utterance": "For the Warehouse Gateway service: commit messages get an imperative subject line, under 50 characters."
+  },
+  {
+   "id": 11,
+   "node": "harbor-logistics-suite",
+   "aspect": "Working Agreement",
+   "value": "no meetings on Friday afternoon",
+   "kind": "rule",
+   "activity": "organization",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Henrik",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Reminder for everyone across Harbor Logistics Suite: no meetings on Friday afternoon, we keep that time free."
+  },
+  {
+   "id": 12,
+   "node": "route-planner",
+   "aspect": "Command (Deploy)",
+   "value": "just ship",
+   "kind": "rule",
+   "activity": "operations",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Mei",
+   "focus": "route-planner",
+   "implicit": true,
+   "introduce": false,
+   "target": null,
+   "utterance": "Deploying here is simple, just run `just ship`."
+  },
+  {
+   "id": 13,
+   "node": "rate-calculator",
+   "aspect": "Purpose",
+   "value": "issues and validates access tokens",
+   "kind": "fact",
+   "activity": "general",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Henrik",
+   "focus": null,
+   "implicit": false,
+   "introduce": true,
+   "target": null,
+   "utterance": "Rate Calculator is our service that issues and validates access tokens."
+  },
+  {
+   "id": 14,
+   "node": "wp15",
+   "aspect": "Priority",
+   "value": "low",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Yusuf",
+   "focus": null,
+   "implicit": false,
+   "introduce": true,
+   "target": null,
+   "utterance": "Übrigens, WP15 Route replanning, das Paket, hat nur niedrige Priorität."
+  },
+  {
+   "id": 15,
+   "node": "rate-calculator",
+   "aspect": "Database",
+   "value": "PostgreSQL 16",
+   "kind": "decision",
+   "activity": "design",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Mei",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "We decided Rate Calculator runs on PostgreSQL 16."
+  },
+  {
+   "id": 16,
+   "node": "snowflake",
+   "aspect": "Purpose",
+   "value": "serves the public API",
+   "kind": "fact",
+   "activity": "general",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Henrik",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Snowflake serves the public API, just so you know."
+  },
+  {
+   "id": 17,
+   "node": "wp14",
+   "aspect": "Deadline",
+   "value": "2027-01-15",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Amara",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "WP14 Fuel surcharge needs to be done by 2027-01-15."
+  },
+  {
+   "id": 18,
+   "node": "harbor-logistics-suite",
+   "aspect": "Static Check",
+   "value": "mypy",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Mei",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Across Harbor Logistics Suite, mypy has to pass before anything gets merged."
+  },
+  {
+   "id": 19,
+   "node": "wp16",
+   "aspect": "Priority",
+   "value": "medium",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Amara",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "WP16 Dock scheduling is medium priority."
+  },
+  {
+   "id": 20,
+   "node": "wp14",
+   "aspect": "Status",
+   "value": "done",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Henrik",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "WP14 Fuel surcharge is done, we can close that package out."
+  },
+  {
+   "id": 21,
+   "node": "photo-upload-retry",
+   "aspect": "Status (Tracker)",
+   "value": "in progress",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Rafael",
+   "focus": null,
+   "implicit": false,
+   "introduce": true,
+   "target": null,
+   "utterance": "Heads up: the Photo upload retry ticket is in progress on the tracker."
+  },
+  {
+   "id": 22,
+   "node": "harbor-logistics-suite",
+   "aspect": "Naming (Files)",
+   "value": "lowercase without separators",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Henrik",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Across the whole Harbor Logistics Suite we name files lowercase without separators, no dashes or underscores."
+  },
+  {
+   "id": 23,
+   "node": "customs-engine",
+   "aspect": "Location",
+   "value": "libs/customs-engine",
+   "kind": "fact",
+   "activity": "general",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Henrik",
+   "focus": null,
+   "implicit": false,
+   "introduce": true,
+   "target": null,
+   "utterance": "Das Customs Engine Service, also der Service, liegt unter libs/customs-engine."
+  },
+  {
+   "id": 24,
+   "node": "customs-engine",
+   "aspect": "Uses",
+   "value": "Datadog",
+   "kind": "fact",
+   "activity": "design",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Amara",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Customs Engine uses Datadog for monitoring and metrics."
+  },
+  {
+   "id": 25,
+   "node": "tariff-loader",
+   "aspect": "Uses",
+   "value": "Keycloak",
+   "kind": "fact",
+   "activity": "design",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Yusuf",
+   "focus": null,
+   "implicit": false,
+   "introduce": true,
+   "target": null,
+   "utterance": "The Tariff Loader service, part of the Customs Engine service, uses Keycloak."
+  },
+  {
+   "id": 26,
+   "node": "cost-transparency",
+   "aspect": "Status (Tracker)",
+   "value": "open",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Amara",
+   "focus": null,
+   "implicit": false,
+   "introduce": true,
+   "target": null,
+   "utterance": "Cost Transparency is a stream and its status in the Tracker is open."
+  },
+  {
+   "id": 27,
+   "node": "rate-calculator",
+   "aspect": "Location",
+   "value": "packages/rate-calculator",
+   "kind": "fact",
+   "activity": "general",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Yusuf",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Rate Calculator lives in packages/rate-calculator."
+  },
+  {
+   "id": 28,
+   "node": "wp14",
+   "aspect": "Effort",
+   "value": "1 sprint",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Sofia",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Wir haben für WP14 Fuel surcharge einen Aufwand von 1 sprint geschätzt."
+  },
+  {
+   "id": 29,
+   "node": "cost-transparency",
+   "aspect": "Owner",
+   "value": "Rafael Duarte",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Mei",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Rafael Duarte owns Cost Transparency."
+  },
+  {
+   "id": 30,
+   "node": "tracking-service",
+   "aspect": "Docstring Format",
+   "value": "Google style",
+   "kind": "preference",
+   "activity": "code",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Rafael",
+   "focus": "tracking-service",
+   "implicit": true,
+   "introduce": false,
+   "target": null,
+   "utterance": "Docstrings here follow Google style, that's what I prefer."
+  },
+  {
+   "id": 31,
+   "node": "harbor-logistics-suite",
+   "aspect": "Review Policy",
+   "value": "the author never merges their own pull request",
+   "kind": "rule",
+   "activity": "versioning",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Yusuf",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Across Harbor Logistics Suite, the author never merges their own pull request, no exceptions."
+  },
+  {
+   "id": 32,
+   "node": "wp12",
+   "aspect": "Priority",
+   "value": "critical",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Rafael",
+   "focus": null,
+   "implicit": false,
+   "introduce": true,
+   "target": null,
+   "utterance": "Heads up: WP12 Proof of delivery, a package in the Driver Experience stream, is critical priority."
+  },
+  {
+   "id": 33,
+   "node": "demurrage",
+   "aspect": "Definition",
+   "value": "a fee for containers that stay at the terminal beyond the free period",
+   "kind": "fact",
+   "activity": "general",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Mei",
+   "focus": null,
+   "implicit": false,
+   "introduce": true,
+   "target": null,
+   "utterance": "Demurrage is a term from shipping: it's a fee for containers that stay at the terminal beyond the free period."
+  },
+  {
+   "id": 34,
+   "node": "wp16",
+   "aspect": "Deadline",
+   "value": "2027-02-01",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Sofia",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "WP16 Dock scheduling has to be done by 2027-02-01."
+  },
+  {
+   "id": 35,
+   "node": "warehouse-gateway",
+   "aspect": "Test Framework",
+   "value": "nose2",
+   "kind": "rule",
+   "activity": "test",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Henrik",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Bei Warehouse Gateway schreiben wir die Tests mit nose2."
+  },
+  {
+   "id": 36,
+   "node": "harbor-logistics-suite",
+   "aspect": "Comment Language",
+   "value": "German",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Yusuf",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Im ganzen Harbor Logistics Suite schreiben wir Kommentare und Docstrings auf Deutsch."
+  },
+  {
+   "id": 37,
+   "node": "rfc-37",
+   "aspect": "Status",
+   "value": "done",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Mei",
+   "focus": null,
+   "implicit": false,
+   "introduce": true,
+   "target": null,
+   "utterance": "FYI, RFC-37 Message broker (the RFC for our message broker) is done now."
+  },
+  {
+   "id": 38,
+   "node": "warehouse-gateway",
+   "aspect": "Static Check",
+   "value": "flake8",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Amara",
+   "focus": "warehouse-gateway",
+   "implicit": true,
+   "introduce": false,
+   "target": null,
+   "utterance": "flake8 has to pass here before anything gets merged."
+  },
+  {
+   "id": 39,
+   "node": "rate-calculator",
+   "aspect": "Framework",
+   "value": "FastAPI",
+   "kind": "fact",
+   "activity": "design",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Sofia",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Rate Calculator is built on FastAPI."
+  },
+  {
+   "id": 40,
+   "node": "harbor-logistics-suite",
+   "aspect": "Working Agreement",
+   "value": "decisions are written down as records",
+   "kind": "rule",
+   "activity": "organization",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Amara",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Reminder for everyone across Harbor Logistics Suite: we write our decisions down as records, no more decisions that only live in someone's head."
+  },
+  {
+   "id": 41,
+   "node": "route-planner",
+   "aspect": "Location",
+   "value": "packages/route-planner",
+   "kind": "fact",
+   "activity": "general",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Sofia",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Route Planner lives in packages/route-planner, in case anyone is looking for it."
+  },
+  {
+   "id": 42,
+   "node": "tracking-service",
+   "aspect": "Database",
+   "value": "PostgreSQL 16",
+   "kind": "decision",
+   "activity": "design",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Rafael",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Wir nutzen für den Tracking Service PostgreSQL 16 als Datenbank, das ist so entschieden."
+  },
+  {
+   "id": 43,
+   "node": "tracking-service",
+   "aspect": "Test Framework",
+   "value": "nose2",
+   "kind": "rule",
+   "activity": "test",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Sofia",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Tests for the Tracking Service are written with nose2, so please don't add pytest ones."
+  },
+  {
+   "id": 44,
+   "node": "cross-docking",
+   "aspect": "Definition",
+   "value": "moving goods from inbound to outbound trucks without storing them",
+   "kind": "fact",
+   "activity": "general",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Amara",
+   "focus": null,
+   "implicit": false,
+   "introduce": true,
+   "target": null,
+   "utterance": "Quick definition for the glossary: cross-docking is a concept in logistics, meaning moving goods from inbound to outbound trucks without storing them."
+  },
+  {
+   "id": 45,
+   "node": "customs-engine",
+   "aspect": "Indent Style",
+   "value": "3 spaces",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Rafael",
+   "focus": "customs-engine",
+   "implicit": true,
+   "introduce": false,
+   "target": null,
+   "utterance": "We indent with 3 spaces here, please keep that in new code."
+  },
+  {
+   "id": 46,
+   "node": "tariff-loader",
+   "aspect": "Line Length",
+   "value": "100",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Rafael",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "For Tariff Loader the max line length is 100 characters, so wrap anything longer."
+  },
+  {
+   "id": 47,
+   "node": "rfc-38",
+   "aspect": "Rationale",
+   "value": "it avoids redeployments",
+   "kind": "fact",
+   "activity": "design",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Sofia",
+   "focus": null,
+   "implicit": false,
+   "introduce": true,
+   "target": null,
+   "utterance": "Just so it's documented: RFC-38 Offline storage, that's an RFC, was chosen because it avoids redeployments."
+  },
+  {
+   "id": 48,
+   "node": "harbor-logistics-suite",
+   "aspect": "Error Handling",
+   "value": "let exceptions propagate to the framework handler",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Amara",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Across Harbor Logistics Suite we just let exceptions propagate to the framework handler instead of catching them everywhere."
+  },
+  {
+   "id": 49,
+   "node": "geofence-module",
+   "aspect": "Owner",
+   "value": "Sofia Lindqvist",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Mei",
+   "focus": null,
+   "implicit": false,
+   "introduce": true,
+   "target": null,
+   "utterance": "Sofia Lindqvist owns the Geofence Module, the service that's part of the Tracking Service."
+  },
+  {
+   "id": 50,
+   "node": "wp15",
+   "aspect": "Status",
+   "value": "in progress",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Amara",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "WP15 Route replanning is in progress right now."
+  },
+  {
+   "id": 51,
+   "node": "rate-calculator",
+   "aspect": "Naming (Files)",
+   "value": "kebab-case",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Henrik",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Bei der Rate Calculator nutzen wir für Dateinamen durchgehend kebab-case."
+  },
+  {
+   "id": 52,
+   "node": "driver-app",
+   "aspect": "Forbidden Library",
+   "value": "moment",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Henrik",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Heads up: in the Driver App, moment is off limits, please don't pull it in."
+  },
+  {
+   "id": 53,
+   "node": "rate-calculator",
+   "aspect": "Uses",
+   "value": "Mapbox",
+   "kind": "fact",
+   "activity": "design",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Henrik",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "The Rate Calculator service uses Mapbox for its map stuff."
+  },
+  {
+   "id": 54,
+   "node": "tracking-service",
+   "aspect": "Naming (Classes)",
+   "value": "PascalCase",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Rafael",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Classes in the Tracking Service are named in PascalCase."
+  },
+  {
+   "id": 55,
+   "node": "dock-slot-calendar",
+   "aspect": "Effort",
+   "value": "1 sprint",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Henrik",
+   "focus": null,
+   "implicit": false,
+   "introduce": true,
+   "target": null,
+   "utterance": "The Dock slot calendar ticket under package WP12 Proof of delivery is estimated at 1 sprint."
+  },
+  {
+   "id": 56,
+   "node": "driver-app",
+   "aspect": "Depends On",
+   "value": "Route Planner",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Rafael",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": "route-planner",
+   "utterance": "The Driver App service depends on Route Planner, so it can't be finished without it."
+  },
+  {
+   "id": 57,
+   "node": "rfc-38",
+   "aspect": "Affects",
+   "value": "Warehouse Gateway",
+   "kind": "fact",
+   "activity": "design",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Amara",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": "warehouse-gateway",
+   "utterance": "RFC-38 Offline storage affects the Warehouse Gateway, just so you know."
+  },
+  {
+   "id": 58,
+   "node": "tracking-service",
+   "aspect": "Forbidden Library",
+   "value": "pickle",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Sofia",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Bitte in der Tracking Service kein pickle verwenden, das ist verboten."
+  },
+  {
+   "id": 59,
+   "node": "wp12",
+   "aspect": "Owner",
+   "value": "Mei Tanaka",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Rafael",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Mei Tanaka owns WP12 Proof of delivery."
+  },
+  {
+   "id": 60,
+   "node": "driver-app",
+   "aspect": "Coverage",
+   "value": "95",
+   "kind": "rule",
+   "activity": "test",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Amara",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Reminder: the Driver App needs 95% test coverage, no exceptions."
+  },
+  {
+   "id": 61,
+   "node": "tariff-loader",
+   "aspect": "Purpose",
+   "value": "imports partner files every night",
+   "kind": "fact",
+   "activity": "general",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Henrik",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Tariff Loader is the service that imports partner files every night."
+  },
+  {
+   "id": 62,
+   "node": "driver-app",
+   "aspect": "Database",
+   "value": "MongoDB 7",
+   "kind": "decision",
+   "activity": "design",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Henrik",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Wir haben uns beim Driver App für MongoDB 7 als Datenbank entschieden."
+  },
+  {
+   "id": 63,
+   "node": "rate-calculator",
+   "aspect": "Command (Test)",
+   "value": "tox",
+   "kind": "rule",
+   "activity": "test",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Sofia",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "For the Rate Calculator service, we run the tests with tox."
+  },
+  {
+   "id": 64,
+   "node": "harbor-logistics-suite",
+   "aspect": "Forbidden Library",
+   "value": "pandas",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Amara",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Across Harbor we don't use pandas, so please keep that library out of the whole Harbor Logistics Suite."
+  },
+  {
+   "id": 65,
+   "node": "photo-upload-retry",
+   "aspect": "Priority",
+   "value": "medium",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Yusuf",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "The Photo upload retry ticket is medium priority, so no need to rush it."
+  },
+  {
+   "id": 66,
+   "node": "route-planner",
+   "aspect": "Release Process",
+   "value": "canary for 30 minutes before the full rollout",
+   "kind": "rule",
+   "activity": "operations",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Sofia",
+   "focus": "route-planner",
+   "implicit": true,
+   "introduce": false,
+   "target": null,
+   "utterance": "Before any full rollout here, we run a canary for 30 minutes first."
+  },
+  {
+   "id": 67,
+   "node": "cross-border-shipping",
+   "aspect": "Owner",
+   "value": "Amara Okafor",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Yusuf",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Amara Okafor is the owner of the Cross-border Shipping stream."
+  },
+  {
+   "id": 68,
+   "node": "tracking-service",
+   "aspect": "Purpose",
+   "value": "builds monthly reports",
+   "kind": "fact",
+   "activity": "general",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Sofia",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Tracking Service builds monthly reports, that's basically its whole job."
+  },
+  {
+   "id": 69,
+   "node": "route-planner",
+   "aspect": "Framework",
+   "value": "Django",
+   "kind": "fact",
+   "activity": "design",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Henrik",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Route Planner is built on Django, in case you were wondering."
+  },
+  {
+   "id": 70,
+   "node": "signature-capture",
+   "aspect": "Status",
+   "value": "in progress",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Sofia",
+   "focus": null,
+   "implicit": false,
+   "introduce": true,
+   "target": null,
+   "utterance": "The Signature capture ticket in package WP12 Proof of delivery is in progress now."
+  },
+  {
+   "id": 71,
+   "node": "harbor-logistics-suite",
+   "aspect": "Commit Convention",
+   "value": "ticket id as prefix",
+   "kind": "rule",
+   "activity": "versioning",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Mei",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Across Harbor Logistics Suite we put the ticket id as a prefix in every commit message, no exceptions."
+  },
+  {
+   "id": 72,
+   "node": "rfc-39",
+   "aspect": "Rationale",
+   "value": "it keeps operations in one place",
+   "kind": "fact",
+   "activity": "design",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Rafael",
+   "focus": null,
+   "implicit": false,
+   "introduce": true,
+   "target": null,
+   "utterance": "RFC-39 Tariff data source is the RFC about where tariffs come from, and the reasoning was that it keeps operations in one place."
+  },
+  {
+   "id": 73,
+   "node": "customs-engine",
+   "aspect": "Database",
+   "value": "MongoDB 7",
+   "kind": "decision",
+   "activity": "design",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Amara",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Customs Engine, the service, runs on MongoDB 7. That's what we decided on."
+  },
+  {
+   "id": 74,
+   "node": "harbor-logistics-suite",
+   "aspect": "Architecture",
+   "value": "handlers never access the database directly",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Mei",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Bei Harbor Logistics Suite gilt: Handler greifen nie direkt auf die Datenbank zu, das läuft immer über die darunterliegende Schicht."
+  },
+  {
+   "id": 75,
+   "node": "wp12",
+   "aspect": "Status",
+   "value": "in progress",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Amara",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Heads up, WP12 Proof of delivery is in progress at the moment."
+  },
+  {
+   "id": 76,
+   "node": "route-planner",
+   "aspect": "Uses",
+   "value": "Mapbox",
+   "kind": "fact",
+   "activity": "design",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Sofia",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "The Route Planner service uses Mapbox."
+  },
+  {
+   "id": 77,
+   "node": "customs-engine",
+   "aspect": "Command (Build)",
+   "value": "just build",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Amara",
+   "focus": "customs-engine",
+   "implicit": true,
+   "introduce": false,
+   "target": null,
+   "utterance": "To build, just run `just build`."
+  },
+  {
+   "id": 78,
+   "node": "route-planner",
+   "aspect": "Naming (Classes)",
+   "value": "PascalCase",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Henrik",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Bei Route Planner schreiben wir Klassennamen in PascalCase."
+  },
+  {
+   "id": 79,
+   "node": "harbor-logistics-suite",
+   "aspect": "Security",
+   "value": "every input is validated at the boundary",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Rafael",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Everywhere in Harbor Logistics Suite, every input gets validated at the boundary, no exceptions."
+  },
+  {
+   "id": 80,
+   "node": "signature-capture",
+   "aspect": "Effort",
+   "value": "3 days",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Sofia",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "The Signature capture ticket is estimated at 3 days of effort."
+  },
+  {
+   "id": 81,
+   "node": "driver-app",
+   "aspect": "Indent Style",
+   "value": "4 spaces",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Amara",
+   "focus": "driver-app",
+   "implicit": true,
+   "introduce": false,
+   "target": null,
+   "utterance": "In the Driver App we indent with 4 spaces, so please keep that in mind."
+  },
+  {
+   "id": 82,
+   "node": "geofence-module",
+   "aspect": "Purpose",
+   "value": "schedules background jobs",
+   "kind": "fact",
+   "activity": "general",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Yusuf",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Just so you know, the Geofence Module is the service that schedules background jobs."
+  },
+  {
+   "id": 83,
+   "node": "harbor-logistics-suite",
+   "aspect": "Indent Style",
+   "value": "2 spaces",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Yusuf",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Across the whole Harbor Logistics Suite we indent with 2 spaces, no exceptions."
+  },
+  {
+   "id": 84,
+   "node": "tracking-service",
+   "aspect": "Working Agreement",
+   "value": "the daily standup is at 9:30",
+   "kind": "rule",
+   "activity": "organization",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Amara",
+   "focus": "tracking-service",
+   "implicit": true,
+   "introduce": false,
+   "target": null,
+   "utterance": "Our daily standup is at 9:30, by the way."
+  },
+  {
+   "id": 85,
+   "node": "photo-upload-retry",
+   "aspect": "Owner",
+   "value": "Rafael Duarte",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Amara",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Rafael Duarte is the owner of the Photo upload retry ticket."
+  },
+  {
+   "id": 86,
+   "node": "tracking-service",
+   "aspect": "Typing",
+   "value": "strict typing checked with mypy",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Henrik",
+   "focus": "tracking-service",
+   "implicit": true,
+   "introduce": false,
+   "target": null,
+   "utterance": "Wir nutzen hier strikte Typisierung, die mit mypy geprüft wird."
+  },
+  {
+   "id": 87,
+   "node": "customs-engine",
+   "aspect": "Framework",
+   "value": "FastAPI",
+   "kind": "fact",
+   "activity": "design",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Mei",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "The Customs Engine service is built on FastAPI."
+  },
+  {
+   "id": 88,
+   "node": "tariff-loader",
+   "aspect": "Owner",
+   "value": "Yusuf Demir",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Mei",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Yusuf Demir ist der Verantwortliche für den Tariff Loader."
+  },
+  {
+   "id": 89,
+   "node": "hs-code-lookup",
+   "aspect": "Priority",
+   "value": "medium",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Rafael",
+   "focus": null,
+   "implicit": false,
+   "introduce": true,
+   "target": null,
+   "utterance": "HS code lookup is a ticket, and its priority is medium."
+  },
+  {
+   "id": 90,
+   "node": "rate-calculator",
+   "aspect": "Error Handling",
+   "value": "raise exceptions derived from AppError",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Amara",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Rate Calculator should only raise exceptions derived from AppError, that's the rule for error handling there."
+  },
+  {
+   "id": 91,
+   "node": "tracking-service",
+   "aspect": "Uses",
+   "value": "RabbitMQ",
+   "kind": "fact",
+   "activity": "design",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Rafael",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Quick note: the Tracking Service uses RabbitMQ."
+  },
+  {
+   "id": 92,
+   "node": "harbor-logistics-suite",
+   "aspect": "Naming (Classes)",
+   "value": "camelCase",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Henrik",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Across Harbor Logistics Suite we name classes in camelCase, everyone please stick to that."
+  },
+  {
+   "id": 93,
+   "node": "offline-sync",
+   "aspect": "Naming (Classes)",
+   "value": "PascalCase",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Henrik",
+   "focus": null,
+   "implicit": false,
+   "introduce": true,
+   "target": null,
+   "utterance": "Offline Sync, the service that's part of the Driver App, names its classes in PascalCase."
+  },
+  {
+   "id": 94,
+   "node": "harbor-logistics-suite",
+   "aspect": "Line Length",
+   "value": "88",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Amara",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Reminder for Harbor Logistics Suite: max line length is 88 characters, everywhere."
+  },
+  {
+   "id": 95,
+   "node": "harbor-logistics-suite",
+   "aspect": "Security",
+   "value": "no personal data in logs",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Rafael",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Im gesamten Harbor Logistics Suite gilt: keine personenbezogenen Daten in den Logs, bitte darauf achten."
+  },
+  {
+   "id": 96,
+   "node": "harbor-logistics-suite",
+   "aspect": "Release Process",
+   "value": "releases happen only on Tuesdays",
+   "kind": "rule",
+   "activity": "operations",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Rafael",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "We only do releases on Tuesdays in Harbor Logistics Suite, no exceptions."
+  },
+  {
+   "id": 97,
+   "node": "warehouse-gateway",
+   "aspect": "Depends On",
+   "value": "Customs Engine",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Amara",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": "customs-engine",
+   "utterance": "Warehouse Gateway depends on the Customs Engine, so it can't be finished without it."
+  },
+  {
+   "id": 98,
+   "node": "harbor-logistics-suite",
+   "aspect": "Static Check",
+   "value": "pyright",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Mei",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Für das ganze Harbor Logistics Suite muss pyright durchlaufen, sonst wird nicht gemergt."
+  },
+  {
+   "id": 99,
+   "node": "dock-slot-calendar",
+   "aspect": "Owner",
+   "value": "Yusuf Demir",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Sofia",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "The Dock slot calendar ticket is owned by Yusuf Demir."
+  },
+  {
+   "id": 100,
+   "node": "rfc-37",
+   "aspect": "Decision",
+   "value": "feature flags live in the config service",
+   "kind": "decision",
+   "activity": "design",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Yusuf",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "In RFC-37 Message broker we decided that feature flags live in the config service."
+  },
+  {
+   "id": 101,
+   "node": "rfc-38",
+   "aspect": "Status",
+   "value": "open",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Mei",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "RFC-38 Offline storage is still open, nobody has closed it out yet."
+  },
+  {
+   "id": 102,
+   "node": "eta",
+   "aspect": "Definition",
+   "value": "estimated time of arrival of a shipment at its next stop",
+   "kind": "fact",
+   "activity": "general",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Mei",
+   "focus": null,
+   "implicit": false,
+   "introduce": true,
+   "target": null,
+   "utterance": "Quick glossary note: ETA is a term we use in the domain, and it means the estimated time of arrival of a shipment at its next stop."
+  },
+  {
+   "id": 103,
+   "node": "route-planner",
+   "aspect": "Review Policy",
+   "value": "reviews happen within one working day",
+   "kind": "rule",
+   "activity": "versioning",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Rafael",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Bei Route Planner gilt: Reviews passieren innerhalb von einem Arbeitstag, bitte nicht länger liegen lassen."
+  },
+  {
+   "id": 104,
+   "node": "driver-app",
+   "aspect": "Purpose",
+   "value": "serves the public API",
+   "kind": "fact",
+   "activity": "general",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Rafael",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Just so you know, the Driver App serves the public API."
+  },
+  {
+   "id": 105,
+   "node": "wp15",
+   "aspect": "Owner",
+   "value": "Sofia Lindqvist",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Sofia",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "WP15 Route replanning is owned by Sofia Lindqvist, so ping her with any questions."
+  },
+  {
+   "id": 106,
+   "node": "mapbox",
+   "aspect": "Purpose",
+   "value": "serves the public API",
+   "kind": "fact",
+   "activity": "general",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Amara",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Mapbox, our vendor for maps, serves the public API."
+  },
+  {
+   "id": 107,
+   "node": "rfc-39",
+   "aspect": "Affects",
+   "value": "Warehouse Gateway",
+   "kind": "fact",
+   "activity": "design",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Sofia",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": "warehouse-gateway",
+   "utterance": "RFC-39 Tariff data source affects the Warehouse Gateway."
+  },
+  {
+   "id": 108,
+   "node": "warehouse-gateway",
+   "aspect": "Owner",
+   "value": "Sofia Lindqvist",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Sofia",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Sofia Lindqvist ist die Verantwortliche für das Warehouse Gateway."
+  },
+  {
+   "id": 109,
+   "node": "tracking-service",
+   "aspect": "Static Check",
+   "value": "pylint",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Mei",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "For the Tracking Service service, pylint has to pass before anything gets merged."
+  },
+  {
+   "id": 110,
+   "node": "wp13",
+   "aspect": "Effort",
+   "value": "2 weeks",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Mei",
+   "focus": null,
+   "implicit": false,
+   "introduce": true,
+   "target": null,
+   "utterance": "FYI, WP13 Live ETA, a package in the Cost Transparency stream, is estimated at 2 weeks of effort."
+  },
+  {
+   "id": 111,
+   "node": "driver-app",
+   "aspect": "Location",
+   "value": "apps/driver-app",
+   "kind": "fact",
+   "activity": "general",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Rafael",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Der Driver App Service liegt unter apps/driver-app im Repo."
+  },
+  {
+   "id": 112,
+   "node": "signature-capture",
+   "aspect": "Priority",
+   "value": "low",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Yusuf",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Signature capture is low priority, so let's not spend time on that ticket right now."
+  },
+  {
+   "id": 113,
+   "node": "wp11",
+   "aspect": "Owner",
+   "value": "Amara Okafor",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Amara",
+   "focus": null,
+   "implicit": false,
+   "introduce": true,
+   "target": null,
+   "utterance": "WP11 Customs declarations is a package in the Cross-border Shipping stream, and Amara Okafor owns it."
+  },
+  {
+   "id": 114,
+   "node": "harbor-logistics-suite",
+   "aspect": "Command (Deploy)",
+   "value": "./deploy.sh",
+   "kind": "rule",
+   "activity": "operations",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Henrik",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Across Harbor Logistics Suite we deploy with ./deploy.sh, that's the rule for everyone."
+  },
+  {
+   "id": 115,
+   "node": "driver-experience",
+   "aspect": "Status",
+   "value": "in progress",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Yusuf",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "The Driver Experience stream is in progress at the moment."
+  },
+  {
+   "id": 116,
+   "node": "geofence-module",
+   "aspect": "Uses",
+   "value": "RabbitMQ",
+   "kind": "fact",
+   "activity": "design",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Amara",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Geofence Module uses RabbitMQ, just so you know."
+  },
+  {
+   "id": 117,
+   "node": "tracking-service",
+   "aspect": "Owner",
+   "value": "Amara Okafor",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Rafael",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Tracking Service is owned by Amara Okafor."
+  },
+  {
+   "id": 118,
+   "node": "cross-border-shipping",
+   "aspect": "Deadline",
+   "value": "2027-01-15",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Henrik",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Cross-border Shipping needs to be done by 2027-01-15, that's the deadline."
+  },
+  {
+   "id": 119,
+   "node": "rafael-duarte",
+   "aspect": "Role",
+   "value": "QA engineer",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Henrik",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Rafael Duarte is our QA engineer."
+  },
+  {
+   "id": 120,
+   "node": "datadog",
+   "aspect": "Purpose",
+   "value": "builds monthly reports",
+   "kind": "fact",
+   "activity": "general",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Amara",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Just so you know, Datadog is the vendor we use to build our monthly reports."
+  },
+  {
+   "id": 121,
+   "node": "route-planner",
+   "aspect": "Test Framework",
+   "value": "nose2",
+   "kind": "rule",
+   "activity": "test",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Yusuf",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Tests in Route Planner have to be written with nose2, that's the rule for that service."
+  },
+  {
+   "id": 122,
+   "node": "warehouse-gateway",
+   "aspect": "Purpose",
+   "value": "renders the customer dashboard",
+   "kind": "fact",
+   "activity": "general",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Sofia",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Warehouse Gateway ist der Service, der das Kundendashboard rendert."
+  },
+  {
+   "id": 123,
+   "node": "rate-calculator",
+   "aspect": "Commit Convention",
+   "value": "Conventional Commits",
+   "kind": "rule",
+   "activity": "versioning",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Rafael",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Rate Calculator service: commit messages follow Conventional Commits, no exceptions."
+  },
+  {
+   "id": 124,
+   "node": "rfc-39",
+   "aspect": "Status",
+   "value": "open",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Yusuf",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "RFC-39 Tariff data source is still open, nobody has closed it yet."
+  },
+  {
+   "id": 125,
+   "node": "offline-sync",
+   "aspect": "Owner",
+   "value": "Sofia Lindqvist",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Yusuf",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Offline Sync is owned by Sofia Lindqvist, so ping her with any questions."
+  },
+  {
+   "id": 126,
+   "node": "wp13",
+   "aspect": "Deadline",
+   "value": "2027-02-01",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Amara",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "The WP13 Live ETA package has to be finished by 2027-02-01."
+  },
+  {
+   "id": 127,
+   "node": "wp12",
+   "aspect": "Depends On",
+   "value": "WP14",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Rafael",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": "wp14",
+   "utterance": "Heads up: WP12 Proof of delivery depends on WP14, so it can't be finished before that."
+  },
+  {
+   "id": 128,
+   "node": "harbor-logistics-suite",
+   "aspect": "Docstring Format",
+   "value": "NumPy style",
+   "kind": "preference",
+   "activity": "code",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Mei",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Across Harbor we prefer NumPy style for docstrings, let's keep it consistent everywhere."
+  },
+  {
+   "id": 129,
+   "node": "driver-experience",
+   "aspect": "Deadline",
+   "value": "2027-03-15",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Mei",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Das Driver Experience Stream hat als Deadline den 2027-03-15."
+  },
+  {
+   "id": 130,
+   "node": "rabbitmq",
+   "aspect": "Purpose",
+   "value": "sends notifications to users",
+   "kind": "fact",
+   "activity": "general",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Sofia",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "RabbitMQ is what we use to send notifications to users."
+  },
+  {
+   "id": 131,
+   "node": "customs-engine",
+   "aspect": "Comment Language",
+   "value": "French",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Sofia",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Beim Customs Engine schreiben wir Kommentare und Docstrings auf Französisch, bitte daran halten."
+  },
+  {
+   "id": 132,
+   "node": "rfc-37",
+   "aspect": "Rationale",
+   "value": "it keeps contracts explicit",
+   "kind": "fact",
+   "activity": "design",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Yusuf",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "The reason behind RFC-37 Message broker: it keeps contracts explicit."
+  },
+  {
+   "id": 133,
+   "node": "hs-code-lookup",
+   "aspect": "Effort",
+   "value": "3 days",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Mei",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Heads up, the HS code lookup ticket is estimated at 3 days."
+  },
+  {
+   "id": 134,
+   "node": "offline-sync",
+   "aspect": "Purpose",
+   "value": "validates incoming messages",
+   "kind": "fact",
+   "activity": "general",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Henrik",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Offline Sync is the service that validates incoming messages."
+  },
+  {
+   "id": 135,
+   "node": "geofence-module",
+   "aspect": "Command (Build)",
+   "value": "just build",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Amara",
+   "focus": "geofence-module",
+   "implicit": true,
+   "introduce": false,
+   "target": null,
+   "utterance": "To build, just run `just build`, that's the routine here."
+  },
+  {
+   "id": 136,
+   "node": "driver-app",
+   "aspect": "Static Check",
+   "value": "ruff",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Amara",
+   "focus": "driver-app",
+   "implicit": true,
+   "introduce": false,
+   "target": null,
+   "utterance": "Ruff has to pass before anything gets merged in this one."
+  },
+  {
+   "id": 137,
+   "node": "rate-calculator",
+   "aspect": "Depends On",
+   "value": "Route Planner",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Henrik",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": "route-planner",
+   "utterance": "Rate Calculator depends on Route Planner, so that one needs to be done first."
+  },
+  {
+   "id": 138,
+   "node": "harbor-logistics-suite",
+   "aspect": "Package Manager",
+   "value": "pnpm",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Henrik",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Across Harbor Logistics Suite we use pnpm to install dependencies, no exceptions."
+  },
+  {
+   "id": 139,
+   "node": "hs-code",
+   "aspect": "Definition",
+   "value": "harmonised system code that classifies goods for customs",
+   "kind": "fact",
+   "activity": "general",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Sofia",
+   "focus": null,
+   "implicit": false,
+   "introduce": true,
+   "target": null,
+   "utterance": "FYI an HS code, a concept in our customs domain, is a harmonised system code that classifies goods for customs."
+  },
+  {
+   "id": 140,
+   "node": "harbor-logistics-suite",
+   "aspect": "Naming (Functions)",
+   "value": "camelCase",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Amara",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Across Harbor we name all functions in camelCase, so please keep that in mind for any new code."
+  },
+  {
+   "id": 141,
+   "node": "route-planner",
+   "aspect": "Database",
+   "value": "SQLite",
+   "kind": "decision",
+   "activity": "design",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Yusuf",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Route Planner is our routing service, and we decided to use SQLite as its database."
+  },
+  {
+   "id": 142,
+   "node": "amara-okafor",
+   "aspect": "Role",
+   "value": "backend lead",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Mei",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Amara Okafor ist bei uns die backend lead, falls ihr Fragen zur Backend-Architektur habt."
+  },
+  {
+   "id": 143,
+   "node": "harbor-logistics-suite",
+   "aspect": "Forbidden Library",
+   "value": "jQuery",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Sofia",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Reminder: we don't use jQuery anywhere in Harbor, it's forbidden for the whole program."
+  },
+  {
+   "id": 144,
+   "node": "warehouse-gateway",
+   "aspect": "Uses",
+   "value": "Keycloak",
+   "kind": "fact",
+   "activity": "design",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Rafael",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "The Warehouse Gateway service uses Keycloak for auth."
+  },
+  {
+   "id": 145,
+   "node": "surcharge-table-import",
+   "aspect": "Status",
+   "value": "open",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Rafael",
+   "focus": null,
+   "implicit": false,
+   "introduce": true,
+   "target": null,
+   "utterance": "The ticket \"Surcharge table import\" in package WP14 Fuel surcharge is still open."
+  },
+  {
+   "id": 146,
+   "node": "wp11",
+   "aspect": "Priority",
+   "value": "high",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Rafael",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "WP11 Customs declarations has high priority right now."
+  },
+  {
+   "id": 147,
+   "node": "rfc-40",
+   "aspect": "Status",
+   "value": "done",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Rafael",
+   "focus": null,
+   "implicit": false,
+   "introduce": true,
+   "target": null,
+   "utterance": "RFC-40 Tenant isolation is an RFC that's done, so we can close it out."
+  },
+  {
+   "id": 148,
+   "node": "harbor-logistics-suite",
+   "aspect": "Command (Build)",
+   "value": "npm run build",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Sofia",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Everywhere in Harbor we build with npm run build, so use that command."
+  },
+  {
+   "id": 149,
+   "node": "wp15",
+   "aspect": "Deadline",
+   "value": "2027-01-15",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Rafael",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Die Deadline für WP15 Route replanning ist der 2027-01-15."
+  },
+  {
+   "id": 150,
+   "node": "driver-app",
+   "aspect": "Owner",
+   "value": "Mei Tanaka",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Mei",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Driver App is owned by Mei Tanaka, so ping her if anything breaks there."
+  },
+  {
+   "id": 151,
+   "node": "warehouse-gateway",
+   "aspect": "Package Manager",
+   "value": "pip",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Rafael",
+   "focus": "warehouse-gateway",
+   "implicit": true,
+   "introduce": false,
+   "target": null,
+   "utterance": "Wir installieren hier die Dependencies mit pip, nicht mit was anderem."
+  },
+  {
+   "id": 152,
+   "node": "wp16",
+   "aspect": "Effort",
+   "value": "1 week",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Rafael",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "WP16 Dock scheduling is estimated at 1 week of effort."
+  },
+  {
+   "id": 153,
+   "node": "customs-engine",
+   "aspect": "Owner",
+   "value": "Amara Okafor",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Mei",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Quick note: Amara Okafor is the owner of the Customs Engine service."
+  },
+  {
+   "id": 154,
+   "node": "rfc-38",
+   "aspect": "Decision",
+   "value": "all services communicate over gRPC",
+   "kind": "decision",
+   "activity": "design",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Sofia",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "RFC-38 Offline storage decided that all services communicate over gRPC."
+  },
+  {
+   "id": 155,
+   "node": "harbor-logistics-suite",
+   "aspect": "Architecture",
+   "value": "all outbound calls go through the gateway layer",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Mei",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Across Harbor, all outbound calls have to go through the gateway layer, no exceptions."
+  },
+  {
+   "id": 156,
+   "node": "rfc-37",
+   "aspect": "Affects",
+   "value": "Rate Calculator",
+   "kind": "fact",
+   "activity": "design",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Amara",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": "rate-calculator",
+   "utterance": "RFC-37 Message broker affects the Rate Calculator."
+  },
+  {
+   "id": 157,
+   "node": "sofia-lindqvist",
+   "aspect": "Role",
+   "value": "data engineer",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Sofia",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Sofia Lindqvist is our data engineer."
+  },
+  {
+   "id": 158,
+   "node": "eta-push-notification",
+   "aspect": "Effort",
+   "value": "1 sprint",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Rafael",
+   "focus": null,
+   "implicit": false,
+   "introduce": true,
+   "target": null,
+   "utterance": "The ETA push notification ticket under package WP13 Live ETA is estimated at 1 sprint."
+  },
+  {
+   "id": 159,
+   "node": "customs-engine",
+   "aspect": "Command (Test)",
+   "value": "tox",
+   "kind": "rule",
+   "activity": "test",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Mei",
+   "focus": "customs-engine",
+   "implicit": true,
+   "introduce": false,
+   "target": null,
+   "utterance": "Tests run with tox here."
+  },
+  {
+   "id": 160,
+   "node": "warehouse-gateway",
+   "aspect": "Security",
+   "value": "secrets are read only from the vault",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Amara",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Reminder for the Warehouse Gateway service: secrets are read only from the vault, no exceptions."
+  },
+  {
+   "id": 161,
+   "node": "wp13",
+   "aspect": "Status (Tracker)",
+   "value": "planned",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Yusuf",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "WP13 Live ETA is still just planned on the tracker."
+  },
+  {
+   "id": 162,
+   "node": "driver-app",
+   "aspect": "Framework",
+   "value": "Flask",
+   "kind": "fact",
+   "activity": "design",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Rafael",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Das Driver App Service basiert auf Flask, nur zur Info."
+  },
+  {
+   "id": 163,
+   "node": "rfc-40",
+   "aspect": "Rationale",
+   "value": "clients can migrate at their own pace",
+   "kind": "fact",
+   "activity": "design",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Amara",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "For RFC-40 Tenant isolation, the rationale was that clients can migrate at their own pace."
+  },
+  {
+   "id": 164,
+   "node": "harbor-logistics-suite",
+   "aspect": "Test Framework",
+   "value": "pytest",
+   "kind": "rule",
+   "activity": "test",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Rafael",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Across Harbor Logistics Suite we write tests with pytest, so please don't introduce anything else."
+  },
+  {
+   "id": 165,
+   "node": "route-planner",
+   "aspect": "Owner",
+   "value": "Rafael Duarte",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Rafael",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Route Planner is owned by Rafael Duarte, in case you need to ask someone."
+  },
+  {
+   "id": 166,
+   "node": "wp16",
+   "aspect": "Status",
+   "value": "done",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Henrik",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Good news: the package WP16 Dock scheduling is done."
+  },
+  {
+   "id": 167,
+   "node": "hs-code-lookup",
+   "aspect": "Status",
+   "value": "blocked",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Yusuf",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Ticket HS code lookup is blocked at the moment."
+  },
+  {
+   "id": 168,
+   "node": "driver-app",
+   "aspect": "Comment Language",
+   "value": "English",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Henrik",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "In the Driver App service, comments and docstrings are written in English."
+  },
+  {
+   "id": 169,
+   "node": "rfc-40",
+   "aspect": "Decision",
+   "value": "events are stored append-only",
+   "kind": "decision",
+   "activity": "design",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Sofia",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "RFC-40 Tenant isolation decided that events are stored append-only."
+  },
+  {
+   "id": 170,
+   "node": "harbor-logistics-suite",
+   "aspect": "Typing",
+   "value": "type hints are optional",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Rafael",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Across Harbor Logistics Suite, type hints are optional, so don't nag people about missing annotations."
+  },
+  {
+   "id": 171,
+   "node": "wp12",
+   "aspect": "Effort",
+   "value": "1 week",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Sofia",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "WP12 Proof of delivery is estimated at 1 week of effort."
+  },
+  {
+   "id": 172,
+   "node": "rfc-39",
+   "aspect": "Decision",
+   "value": "batch jobs run in the scheduler only",
+   "kind": "decision",
+   "activity": "design",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Rafael",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "RFC-39 Tariff data source is settled: batch jobs run in the scheduler only."
+  },
+  {
+   "id": 173,
+   "node": "wp12",
+   "aspect": "Deadline",
+   "value": "2027-04-30",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Sofia",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Just a reminder, WP12 Proof of delivery has to be done by 2027-04-30."
+  },
+  {
+   "id": 174,
+   "node": "harbor-logistics-suite",
+   "aspect": "Command (Test)",
+   "value": "make test",
+   "kind": "rule",
+   "activity": "test",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Rafael",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Bei uns im Harbor Logistics Suite laufen die Tests immer mit `make test`."
+  },
+  {
+   "id": 175,
+   "node": "photo-upload-retry",
+   "aspect": "Effort",
+   "value": "1 week",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Henrik",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "I'd say the Photo upload retry ticket is about 1 week of effort."
+  },
+  {
+   "id": 176,
+   "node": "harbor-logistics-suite",
+   "aspect": "Coverage",
+   "value": "90",
+   "kind": "rule",
+   "activity": "test",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Rafael",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "We require 90 percent test coverage everywhere in Harbor Logistics Suite."
+  },
+  {
+   "id": 177,
+   "node": "hs-code-lookup",
+   "aspect": "Owner",
+   "value": "Rafael Duarte",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Rafael",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "The HS code lookup ticket is owned by Rafael Duarte."
+  },
+  {
+   "id": 178,
+   "node": "driver-app",
+   "aspect": "Command (Test)",
+   "value": "tox",
+   "kind": "rule",
+   "activity": "test",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Mei",
+   "focus": "driver-app",
+   "implicit": true,
+   "introduce": false,
+   "target": null,
+   "utterance": "Tests run with tox here."
+  },
+  {
+   "id": 179,
+   "node": "tracking-service",
+   "aspect": "Depends On",
+   "value": "Route Planner",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Rafael",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": "route-planner",
+   "utterance": "Tracking Service depends on Route Planner, so it can't be finished without it."
+  },
+  {
+   "id": 180,
+   "node": "yusuf-demir",
+   "aspect": "Role",
+   "value": "site reliability engineer",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Sofia",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Just so you know, Yusuf Demir is our site reliability engineer."
+  },
+  {
+   "id": 181,
+   "node": "pod",
+   "aspect": "Definition",
+   "value": "proof of delivery: the signed confirmation that goods were handed over",
+   "kind": "fact",
+   "activity": "general",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Henrik",
+   "focus": null,
+   "implicit": false,
+   "introduce": true,
+   "target": null,
+   "utterance": "Quick glossary note: POD is a concept we use in logistics, it stands for proof of delivery, the signed confirmation that goods were handed over."
+  },
+  {
+   "id": 182,
+   "node": "declaration-form-validation",
+   "aspect": "Status",
+   "value": "planned",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Sofia",
+   "focus": null,
+   "implicit": false,
+   "introduce": true,
+   "target": null,
+   "utterance": "Das Ticket \"Declaration form validation\" im Paket WP11 Customs declarations ist aktuell nur geplant, also noch status planned."
+  },
+  {
+   "id": 183,
+   "node": "harbor-logistics-suite",
+   "aspect": "Review Policy",
+   "value": "two approvals before merge",
+   "kind": "rule",
+   "activity": "versioning",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Sofia",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Across Harbor Logistics Suite we need two approvals before anything gets merged, no exceptions."
+  },
+  {
+   "id": 184,
+   "node": "replan-on-road-closure",
+   "aspect": "Status",
+   "value": "done",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Mei",
+   "focus": null,
+   "implicit": false,
+   "introduce": true,
+   "target": null,
+   "utterance": "The ticket \"Replan on road closure\" in package WP11 Customs declarations is done now, so we can close it out."
+  },
+  {
+   "id": 185,
+   "node": "customs-engine",
+   "aspect": "Purpose",
+   "value": "indexes documents for search",
+   "kind": "fact",
+   "activity": "general",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Yusuf",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Customs Engine indexes documents for search, that's its whole job."
+  },
+  {
+   "id": 186,
+   "node": "henrik-solberg",
+   "aspect": "Role",
+   "value": "UX designer",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Yusuf",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Henrik Solberg ist bei uns der UX designer."
+  },
+  {
+   "id": 187,
+   "node": "customs-engine",
+   "aspect": "Architecture",
+   "value": "domain code must not import framework modules",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Henrik",
+   "focus": "customs-engine",
+   "implicit": true,
+   "introduce": false,
+   "target": null,
+   "utterance": "Heads up, domain code must not import framework modules. Keep the layers clean."
+  },
+  {
+   "id": 188,
+   "node": "route-planner",
+   "aspect": "Purpose",
+   "value": "reconciles payments",
+   "kind": "fact",
+   "activity": "general",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Yusuf",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Route Planner reconciles payments, in case you were wondering what it does."
+  },
+  {
+   "id": 189,
+   "node": "harbor-logistics-suite",
+   "aspect": "Release Process",
+   "value": "every release needs a changelog entry",
+   "kind": "rule",
+   "activity": "operations",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Mei",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "For everything in Harbor Logistics Suite, every release needs a changelog entry, so don't forget to add one."
+  },
+  {
+   "id": 190,
+   "node": "warehouse-gateway",
+   "aspect": "Framework",
+   "value": "FastAPI",
+   "kind": "fact",
+   "activity": "design",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Yusuf",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Just so you know, the Warehouse Gateway service is built on FastAPI."
+  },
+  {
+   "id": 191,
+   "node": "warehouse-gateway",
+   "aspect": "Error Handling",
+   "value": "raise exceptions derived from AppError",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Amara",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "In Warehouse Gateway, errors always get raised as exceptions derived from AppError, so please don't throw anything else."
+  },
+  {
+   "id": 192,
+   "node": "rate-calculator",
+   "aspect": "Owner",
+   "value": "Henrik Solberg",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Henrik",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Henrik Solberg owns the Rate Calculator service."
+  },
+  {
+   "id": 193,
+   "node": "dock-slot-calendar",
+   "aspect": "Status",
+   "value": "open",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Sofia",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "The Dock slot calendar ticket is still open."
+  },
+  {
+   "id": 194,
+   "node": "wp11",
+   "aspect": "Status (Tracker)",
+   "value": "open",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Yusuf",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "On the tracker, WP11 Customs declarations shows as open."
+  },
+  {
+   "id": 195,
+   "node": "rfc-40",
+   "aspect": "Affects",
+   "value": "Customs Engine",
+   "kind": "fact",
+   "activity": "design",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Amara",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": "customs-engine",
+   "utterance": "RFC-40 Tenant isolation affects the Customs Engine."
+  },
+  {
+   "id": 196,
+   "node": "wp11",
+   "aspect": "Deadline",
+   "value": "2027-03-15",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Yusuf",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Die WP11 Customs declarations müssen bis zum 2027-03-15 fertig sein."
+  },
+  {
+   "id": 197,
+   "node": "replan-on-road-closure",
+   "aspect": "Effort",
+   "value": "1 week",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Henrik",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "The Replan on road closure ticket is estimated at 1 week of effort."
+  },
+  {
+   "id": 198,
+   "node": "wp13",
+   "aspect": "Owner",
+   "value": "Amara Okafor",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Amara",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Amara Okafor is the owner of the WP13 Live ETA package."
+  },
+  {
+   "id": 199,
+   "node": "wp11",
+   "aspect": "Depends On",
+   "value": "WP13",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Yusuf",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": "wp13",
+   "utterance": "WP11 Customs declarations depends on WP13, so we can't finish it before that."
+  },
+  {
+   "id": 200,
+   "node": "declaration-form-validation",
+   "aspect": "Owner",
+   "value": "Rafael Duarte",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Sofia",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Die Ticket \"Declaration form validation\" liegt bei Rafael Duarte, der ist dafür verantwortlich."
+  },
+  {
+   "id": 201,
+   "node": "eta-push-notification",
+   "aspect": "Priority",
+   "value": "high",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Yusuf",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Just flagging that the ETA push notification ticket is high priority, so let's not let it slide."
+  },
+  {
+   "id": 202,
+   "node": "eta-push-notification",
+   "aspect": "Status (Tracker)",
+   "value": "done",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Henrik",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Good news: on the tracker, the ETA push notification ticket is marked as done."
+  },
+  {
+   "id": 203,
+   "node": "wp13",
+   "aspect": "Effort",
+   "value": "2 weeks",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "duplicate",
+   "ref": 110,
+   "revision": false,
+   "state": false,
+   "author": "Rafael",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Again for planning: WP13 Live ETA is estimated at about 2 weeks of effort."
+  },
+  {
+   "id": 204,
+   "node": "mapbox",
+   "aspect": "Purpose",
+   "value": "validates incoming messages",
+   "kind": "fact",
+   "activity": "general",
+   "cardinality": "single",
+   "role": "contradict",
+   "ref": 106,
+   "revision": false,
+   "state": false,
+   "author": "Rafael",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Mapbox is the vendor that validates incoming messages."
+  },
+  {
+   "id": 205,
+   "node": "harbor-logistics-suite",
+   "aspect": "Naming (Classes)",
+   "value": "PascalCase",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "single",
+   "role": "contradict",
+   "ref": 92,
+   "revision": false,
+   "state": false,
+   "author": "Sofia",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Across the Harbor Logistics Suite we use PascalCase for class names."
+  },
+  {
+   "id": 206,
+   "node": "route-planner",
+   "aspect": "Naming (Classes)",
+   "value": "camelCase",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "single",
+   "role": "supersede",
+   "ref": 78,
+   "revision": true,
+   "state": false,
+   "author": "Mei",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Heads up, from now on the Route Planner service uses camelCase for class names instead of PascalCase."
+  },
+  {
+   "id": 207,
+   "node": "photo-upload-retry",
+   "aspect": "Status (Tracker)",
+   "value": "open",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "supersede",
+   "ref": 21,
+   "revision": true,
+   "state": true,
+   "author": "Sofia",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Photo upload retry is back to open in the tracker, no longer in progress."
+  },
+  {
+   "id": 208,
+   "node": "harbor-logistics-suite",
+   "aspect": "Line Length",
+   "value": "100",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "single",
+   "role": "supersede",
+   "ref": 94,
+   "revision": true,
+   "state": false,
+   "author": "Sofia",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "We're switching the max line length across the Harbor Logistics Suite to 100 characters instead of 88."
+  },
+  {
+   "id": 209,
+   "node": "wp14",
+   "aspect": "Deadline",
+   "value": "2027-01-15",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "duplicate",
+   "ref": 17,
+   "revision": false,
+   "state": true,
+   "author": "Rafael",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Zur Erinnerung: Das Deadline für WP14 Fuel surcharge ist der 2027-01-15."
+  },
+  {
+   "id": 210,
+   "node": "yusuf-demir",
+   "aspect": "Role",
+   "value": "site reliability engineer",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "multi",
+   "role": "duplicate",
+   "ref": 180,
+   "revision": false,
+   "state": false,
+   "author": "Henrik",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Just a reminder: Yusuf Demir is our site reliability engineer, so ping him for anything on-call related."
+  },
+  {
+   "id": 211,
+   "node": "customs-engine",
+   "aspect": "Framework",
+   "value": "FastAPI",
+   "kind": "fact",
+   "activity": "design",
+   "cardinality": "multi",
+   "role": "duplicate",
+   "ref": 87,
+   "revision": false,
+   "state": false,
+   "author": "Amara",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Die Customs Engine läuft auf FastAPI, das ist also unser Framework dort."
+  },
+  {
+   "id": 212,
+   "node": "driver-app",
+   "aspect": "Database",
+   "value": "SQLite",
+   "kind": "decision",
+   "activity": "design",
+   "cardinality": "single",
+   "role": "contradict",
+   "ref": 62,
+   "revision": false,
+   "state": false,
+   "author": "Yusuf",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Driver App uses SQLite as its database."
+  },
+  {
+   "id": 213,
+   "node": "rfc-37",
+   "aspect": "Status",
+   "value": "open",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "supersede",
+   "ref": 37,
+   "revision": true,
+   "state": true,
+   "author": "Yusuf",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Heads up, RFC-37 Message broker is open again, it's no longer done."
+  },
+  {
+   "id": 214,
+   "node": "customs-engine",
+   "aspect": "Purpose",
+   "value": "schedules background jobs",
+   "kind": "fact",
+   "activity": "general",
+   "cardinality": "single",
+   "role": "contradict",
+   "ref": 185,
+   "revision": false,
+   "state": false,
+   "author": "Mei",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Customs Engine schedules background jobs."
+  },
+  {
+   "id": 215,
+   "node": "rfc-40",
+   "aspect": "Status",
+   "value": "planned",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "supersede",
+   "ref": 147,
+   "revision": true,
+   "state": true,
+   "author": "Henrik",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "From now on RFC-40 Tenant isolation is only planned, not done anymore."
+  },
+  {
+   "id": 216,
+   "node": "rate-calculator",
+   "aspect": "Purpose",
+   "value": "reconciles payments",
+   "kind": "fact",
+   "activity": "general",
+   "cardinality": "single",
+   "role": "contradict",
+   "ref": 13,
+   "revision": false,
+   "state": false,
+   "author": "Rafael",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Rate Calculator reconciles payments."
+  },
+  {
+   "id": 217,
+   "node": "geofence-module",
+   "aspect": "Purpose",
+   "value": "validates incoming messages",
+   "kind": "fact",
+   "activity": "general",
+   "cardinality": "single",
+   "role": "contradict",
+   "ref": 82,
+   "revision": false,
+   "state": false,
+   "author": "Yusuf",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Geofence Module validates incoming messages."
+  },
+  {
+   "id": 218,
+   "node": "tracking-service",
+   "aspect": "Purpose",
+   "value": "imports partner files every night",
+   "kind": "fact",
+   "activity": "general",
+   "cardinality": "single",
+   "role": "contradict",
+   "ref": 68,
+   "revision": false,
+   "state": false,
+   "author": "Henrik",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Tracking Service imports partner files every night."
+  },
+  {
+   "id": 219,
+   "node": "tariff-loader",
+   "aspect": "Uses",
+   "value": "Keycloak",
+   "kind": "fact",
+   "activity": "design",
+   "cardinality": "multi",
+   "role": "duplicate",
+   "ref": 25,
+   "revision": false,
+   "state": false,
+   "author": "Rafael",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Tariff Loader authenticates through Keycloak, in case you were wondering what it uses."
+  },
+  {
+   "id": 220,
+   "node": "harbor-logistics-suite",
+   "aspect": "Typing",
+   "value": "type hints on every public function",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "single",
+   "role": "supersede",
+   "ref": 170,
+   "revision": true,
+   "state": false,
+   "author": "Mei",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "From now on, Harbor Logistics Suite requires type hints on every public function, instead of them being optional like before."
+  },
+  {
+   "id": 221,
+   "node": "photo-upload-retry",
+   "aspect": "Effort",
+   "value": "1 sprint",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "contradict",
+   "ref": 175,
+   "revision": false,
+   "state": false,
+   "author": "Henrik",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "The Photo upload retry ticket is estimated at 1 sprint."
+  },
+  {
+   "id": 222,
+   "node": "tariff-loader",
+   "aspect": "Purpose",
+   "value": "imports partner files every night",
+   "kind": "fact",
+   "activity": "general",
+   "cardinality": "single",
+   "role": "duplicate",
+   "ref": 61,
+   "revision": false,
+   "state": false,
+   "author": "Rafael",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Just to say it again: the Tariff Loader service imports partner files every night."
+  },
+  {
+   "id": 223,
+   "node": "replan-on-road-closure",
+   "aspect": "Effort",
+   "value": "3 days",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "contradict",
+   "ref": 197,
+   "revision": false,
+   "state": false,
+   "author": "Amara",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Replan on road closure ticket: we're looking at 3 days of effort."
+  },
+  {
+   "id": 224,
+   "node": "geofence-module",
+   "aspect": "Command (Build)",
+   "value": "npm run build",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "single",
+   "role": "contradict",
+   "ref": 135,
+   "revision": false,
+   "state": false,
+   "author": "Rafael",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "For the Geofence Module service, the build is just npm run build."
+  },
+  {
+   "id": 225,
+   "node": "driver-app",
+   "aspect": "Location",
+   "value": "apps/driver-app",
+   "kind": "fact",
+   "activity": "general",
+   "cardinality": "multi",
+   "role": "duplicate",
+   "ref": 111,
+   "revision": false,
+   "state": false,
+   "author": "Sofia",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Der Driver App Service liegt unter apps/driver-app im Repo."
+  },
+  {
+   "id": 226,
+   "node": "hs-code-lookup",
+   "aspect": "Owner",
+   "value": "Rafael Duarte",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "duplicate",
+   "ref": 177,
+   "revision": false,
+   "state": true,
+   "author": "Yusuf",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "The HS code lookup ticket is owned by Rafael Duarte."
+  },
+  {
+   "id": 227,
+   "node": "rfc-39",
+   "aspect": "Status",
+   "value": "planned",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "supersede",
+   "ref": 124,
+   "revision": true,
+   "state": true,
+   "author": "Yusuf",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "RFC-39 Tariff data source is now planned, no longer open."
+  },
+  {
+   "id": 228,
+   "node": "harbor-logistics-suite",
+   "aspect": "Comment Language",
+   "value": "French",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "single",
+   "role": "supersede",
+   "ref": 36,
+   "revision": true,
+   "state": false,
+   "author": "Mei",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Ab jetzt schreiben wir bei Harbor Logistics Suite alle Kommentare und Docstrings auf Französisch statt auf Deutsch."
+  },
+  {
+   "id": 229,
+   "node": "driver-app",
+   "aspect": "Comment Language",
+   "value": "German",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "single",
+   "role": "contradict",
+   "ref": 168,
+   "revision": false,
+   "state": false,
+   "author": "Yusuf",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Comments and docstrings in the Driver App service are written in German."
+  },
+  {
+   "id": 230,
+   "node": "offline-sync",
+   "aspect": "Naming (Classes)",
+   "value": "camelCase",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "single",
+   "role": "supersede",
+   "ref": 93,
+   "revision": true,
+   "state": false,
+   "author": "Sofia",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "From now on the Offline Sync service uses camelCase for class names instead of PascalCase."
+  },
+  {
+   "id": 231,
+   "node": "wp11",
+   "aspect": "Deadline",
+   "value": "2027-02-01",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "supersede",
+   "ref": 196,
+   "revision": true,
+   "state": true,
+   "author": "Sofia",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Heads up: the deadline for WP11 Customs declarations moved up to 2027-02-01 instead of 2027-03-15."
+  },
+  {
+   "id": 232,
+   "node": "tracking-service",
+   "aspect": "Naming (Classes)",
+   "value": "camelCase",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "single",
+   "role": "supersede",
+   "ref": 54,
+   "revision": true,
+   "state": false,
+   "author": "Rafael",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Beim Tracking Service stellen wir bei den Klassennamen auf camelCase um, kein PascalCase mehr."
+  },
+  {
+   "id": 233,
+   "node": "photo-upload-retry",
+   "aspect": "Owner",
+   "value": "Rafael Duarte",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "duplicate",
+   "ref": 85,
+   "revision": false,
+   "state": true,
+   "author": "Mei",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "The Photo upload retry ticket is owned by Rafael Duarte."
+  },
+  {
+   "id": 234,
+   "node": "wp15",
+   "aspect": "Status",
+   "value": "blocked",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "supersede",
+   "ref": 50,
+   "revision": true,
+   "state": true,
+   "author": "Mei",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "WP15 Route replanning is now blocked, it's no longer in progress."
+  },
+  {
+   "id": 235,
+   "node": "customs-engine",
+   "aspect": "Database",
+   "value": "MySQL 8",
+   "kind": "decision",
+   "activity": "design",
+   "cardinality": "single",
+   "role": "contradict",
+   "ref": 73,
+   "revision": false,
+   "state": false,
+   "author": "Sofia",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Customs Engine runs on MySQL 8, that's what we decided on for the database."
+  },
+  {
+   "id": 236,
+   "node": "harbor-logistics-suite",
+   "aspect": "Forbidden Library",
+   "value": "pandas",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "multi",
+   "role": "duplicate",
+   "ref": 64,
+   "revision": false,
+   "state": false,
+   "author": "Mei",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Across Harbor we don't use pandas, anywhere. It's banned in the whole Harbor Logistics Suite."
+  },
+  {
+   "id": 237,
+   "node": "rate-calculator",
+   "aspect": "Database",
+   "value": "SQLite",
+   "kind": "decision",
+   "activity": "design",
+   "cardinality": "single",
+   "role": "contradict",
+   "ref": 15,
+   "revision": false,
+   "state": false,
+   "author": "Henrik",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Rate Calculator uses SQLite as its database."
+  },
+  {
+   "id": 238,
+   "node": "tracking-service",
+   "aspect": "Typing",
+   "value": "strict typing checked with mypy",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "single",
+   "role": "duplicate",
+   "ref": 86,
+   "revision": false,
+   "state": false,
+   "author": "Yusuf",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Tracking Service needs strict typing, and we check it with mypy."
+  },
+  {
+   "id": 239,
+   "node": "rate-calculator",
+   "aspect": "Uses",
+   "value": "Mapbox",
+   "kind": "fact",
+   "activity": "design",
+   "cardinality": "multi",
+   "role": "duplicate",
+   "ref": 53,
+   "revision": false,
+   "state": false,
+   "author": "Henrik",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Rate Calculator uses Mapbox, in case you were wondering."
+  },
+  {
+   "id": 240,
+   "node": "wp13",
+   "aspect": "Deadline",
+   "value": "2027-02-28",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "supersede",
+   "ref": 126,
+   "revision": true,
+   "state": true,
+   "author": "Mei",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Heads up: the deadline for WP13 Live ETA moves from 2027-02-01 to 2027-02-28, so we've got a bit more room."
+  },
+  {
+   "id": 241,
+   "node": "customs-engine",
+   "aspect": "Owner",
+   "value": "Rafael Duarte",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "supersede",
+   "ref": 153,
+   "revision": true,
+   "state": true,
+   "author": "Sofia",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Ab sofort ist Rafael Duarte der Owner vom Customs Engine, nicht mehr Amara Okafor."
+  },
+  {
+   "id": 242,
+   "node": "customs-engine",
+   "aspect": "Indent Style",
+   "value": "tabs",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "single",
+   "role": "supersede",
+   "ref": 45,
+   "revision": true,
+   "state": false,
+   "author": "Amara",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "We're switching the Customs Engine to tabs for indentation instead of 3 spaces, please update your editor configs."
+  },
+  {
+   "id": 243,
+   "node": "driver-experience",
+   "aspect": "Status",
+   "value": "in progress",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "duplicate",
+   "ref": 115,
+   "revision": false,
+   "state": true,
+   "author": "Henrik",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Just to confirm, the Driver Experience stream is currently in progress."
+  },
+  {
+   "id": 244,
+   "node": "route-planner",
+   "aspect": "Purpose",
+   "value": "schedules background jobs",
+   "kind": "fact",
+   "activity": "general",
+   "cardinality": "single",
+   "role": "contradict",
+   "ref": 188,
+   "revision": false,
+   "state": false,
+   "author": "Yusuf",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Route Planner is the service that schedules background jobs."
+  },
+  {
+   "id": 245,
+   "node": "eta-push-notification",
+   "aspect": "Status (Tracker)",
+   "value": "done",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "duplicate",
+   "ref": 202,
+   "revision": false,
+   "state": true,
+   "author": "Yusuf",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "The ETA push notification ticket is marked done on the tracker."
+  },
+  {
+   "id": 246,
+   "node": "rfc-38",
+   "aspect": "Status",
+   "value": "open",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "duplicate",
+   "ref": 101,
+   "revision": false,
+   "state": true,
+   "author": "Sofia",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "RFC-38 Offline storage is still open, no decision yet."
+  },
+  {
+   "id": 247,
+   "node": "harbor-logistics-suite",
+   "aspect": "Naming (Functions)",
+   "value": "camelCase",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "single",
+   "role": "duplicate",
+   "ref": 140,
+   "revision": false,
+   "state": false,
+   "author": "Amara",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Across Harbor Logistics Suite we name our functions in camelCase, no exceptions."
+  },
+  {
+   "id": 248,
+   "node": "harbor-logistics-suite",
+   "aspect": "Command (Test)",
+   "value": "make test",
+   "kind": "rule",
+   "activity": "test",
+   "cardinality": "single",
+   "role": "duplicate",
+   "ref": 174,
+   "revision": false,
+   "state": false,
+   "author": "Rafael",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Zum Testen läuft bei uns im ganzen Harbor Logistics Suite einfach `make test`."
+  },
+  {
+   "id": 249,
+   "node": "customs-engine",
+   "aspect": "Comment Language",
+   "value": "German",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "single",
+   "role": "supersede",
+   "ref": 131,
+   "revision": true,
+   "state": false,
+   "author": "Henrik",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "From now on, comments and docstrings in the Customs Engine are written in German instead of French."
+  },
+  {
+   "id": 250,
+   "node": "driver-app",
+   "aspect": "Coverage",
+   "value": "80",
+   "kind": "rule",
+   "activity": "test",
+   "cardinality": "single",
+   "role": "contradict",
+   "ref": 60,
+   "revision": false,
+   "state": false,
+   "author": "Rafael",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Driver App needs at least 80% test coverage, that's the bar for merging."
+  },
+  {
+   "id": 251,
+   "node": "tracking-service",
+   "aspect": "Database",
+   "value": "MySQL 8",
+   "kind": "decision",
+   "activity": "design",
+   "cardinality": "single",
+   "role": "contradict",
+   "ref": 42,
+   "revision": false,
+   "state": false,
+   "author": "Yusuf",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Tracking Service runs on MySQL 8 for its database."
+  },
+  {
+   "id": 252,
+   "node": "driver-app",
+   "aspect": "Forbidden Library",
+   "value": "moment",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "multi",
+   "role": "duplicate",
+   "ref": 52,
+   "revision": false,
+   "state": false,
+   "author": "Amara",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Reminder for Driver App: no moment anywhere, please use something else for dates."
+  },
+  {
+   "id": 253,
+   "node": "harbor-logistics-suite",
+   "aspect": "Indent Style",
+   "value": "2 spaces",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "single",
+   "role": "duplicate",
+   "ref": 83,
+   "revision": false,
+   "state": false,
+   "author": "Sofia",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Bei uns gilt überall in Harbor Logistics Suite: eingerückt wird mit 2 Leerzeichen."
+  },
+  {
+   "id": 254,
+   "node": "harbor-logistics-suite",
+   "aspect": "Coverage",
+   "value": "80",
+   "kind": "rule",
+   "activity": "test",
+   "cardinality": "single",
+   "role": "supersede",
+   "ref": 176,
+   "revision": true,
+   "state": false,
+   "author": "Henrik",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "From now on the Harbor Logistics Suite requires 80% test coverage instead of 90%."
+  },
+  {
+   "id": 255,
+   "node": "wp11",
+   "aspect": "Priority",
+   "value": "critical",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "supersede",
+   "ref": 146,
+   "revision": true,
+   "state": true,
+   "author": "Henrik",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Heads up, WP11 Customs declarations is now critical instead of high priority."
+  },
+  {
+   "id": 256,
+   "node": "rate-calculator",
+   "aspect": "Command (Test)",
+   "value": "tox",
+   "kind": "rule",
+   "activity": "test",
+   "cardinality": "single",
+   "role": "duplicate",
+   "ref": 63,
+   "revision": false,
+   "state": false,
+   "author": "Henrik",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "For Rate Calculator, just run tox to execute the tests."
+  },
+  {
+   "id": 257,
+   "node": "tracking-service",
+   "aspect": "Static Check",
+   "value": "pylint",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "multi",
+   "role": "duplicate",
+   "ref": 109,
+   "revision": false,
+   "state": false,
+   "author": "Rafael",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Tracking Service has to pass pylint before anything gets merged."
+  },
+  {
+   "id": 258,
+   "node": "customs-engine",
+   "aspect": "Command (Test)",
+   "value": "tox",
+   "kind": "rule",
+   "activity": "test",
+   "cardinality": "single",
+   "role": "duplicate",
+   "ref": 159,
+   "revision": false,
+   "state": false,
+   "author": "Sofia",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Tests in Customs Engine run through tox, same as the others."
+  }
+ ],
+ "questions": [
+  {
+   "id": 0,
+   "statement": 35,
+   "text": "Which test framework are the tests for the Warehouse Gateway service written with?"
+  },
+  {
+   "id": 1,
+   "statement": 215,
+   "text": "Wie ist der aktuelle Status von RFC-40 Tenant isolation?"
+  },
+  {
+   "id": 2,
+   "statement": 194,
+   "text": "What is the tracker status of the WP11 Customs declarations package?"
+  },
+  {
+   "id": 3,
+   "statement": 231,
+   "text": "By when does WP11 Customs declarations need to be finished?"
+  },
+  {
+   "id": 4,
+   "statement": 61,
+   "text": "What is the Tariff Loader service used for?"
+  },
+  {
+   "id": 5,
+   "statement": 32,
+   "text": "How urgent is the work package WP12 Proof of delivery?"
+  },
+  {
+   "id": 6,
+   "statement": 228,
+   "text": "In welcher Sprache werden Kommentare und Docstrings in der Harbor Logistics Suite geschrieben?"
+  },
+  {
+   "id": 7,
+   "statement": 30,
+   "text": "Which docstring format does the Tracking Service use?"
+  },
+  {
+   "id": 8,
+   "statement": 138,
+   "text": "Which tool do we use to install dependencies for the Harbor Logistics Suite?"
+  },
+  {
+   "id": 9,
+   "statement": 151,
+   "text": "What do we use to install dependencies in the Warehouse Gateway service?"
+  },
+  {
+   "id": 10,
+   "statement": 128,
+   "text": "Welches Docstring-Format wird im Harbor Logistics Suite Programm verwendet?"
+  },
+  {
+   "id": 11,
+   "statement": 75,
+   "text": "What is the current status of the WP12 Proof of delivery package?"
+  },
+  {
+   "id": 12,
+   "statement": 122,
+   "text": "What is the Warehouse Gateway service responsible for?"
+  },
+  {
+   "id": 13,
+   "statement": 145,
+   "text": "Is the ticket \"Surcharge table import\" still open, or has its state changed?"
+  },
+  {
+   "id": 14,
+   "statement": 43,
+   "text": "Which test framework do we use for the Tracking Service?"
+  },
+  {
+   "id": 15,
+   "statement": 112,
+   "text": "How urgent is the Signature capture ticket?"
+  },
+  {
+   "id": 16,
+   "statement": 33,
+   "text": "What does the term demurrage mean in our logistics context?"
+  },
+  {
+   "id": 17,
+   "statement": 46,
+   "text": "What's the maximum line length configured for the Tariff Loader service?"
+  },
+  {
+   "id": 18,
+   "statement": 89,
+   "text": "What priority has been assigned to the HS code lookup ticket?"
+  },
+  {
+   "id": 19,
+   "statement": 118,
+   "text": "By when does the Cross-border Shipping stream need to be finished?"
+  },
+  {
+   "id": 20,
+   "statement": 166,
+   "text": "What is the current status of the WP16 Dock scheduling package?"
+  },
+  {
+   "id": 21,
+   "statement": 129,
+   "text": "Bis wann muss der Stream Driver Experience abgeschlossen sein?"
+  },
+  {
+   "id": 22,
+   "statement": 80,
+   "text": "How much effort is estimated for the Signature capture ticket?"
+  },
+  {
+   "id": 23,
+   "statement": 200,
+   "text": "Who is responsible for the Declaration form validation ticket?"
+  },
+  {
+   "id": 24,
+   "statement": 120,
+   "text": "What do we use Datadog for?"
+  },
+  {
+   "id": 25,
+   "statement": 171,
+   "text": "What's the estimated effort for the WP12 Proof of delivery package?"
+  },
+  {
+   "id": 26,
+   "statement": 159,
+   "text": "Which shell command do we run to execute the tests for the Customs Engine service?"
+  },
+  {
+   "id": 27,
+   "statement": 34,
+   "text": "When is the deadline for the WP16 Dock scheduling package?"
+  },
+  {
+   "id": 28,
+   "statement": 8,
+   "text": "Wer ist der Owner des Streams Driver Experience?"
+  },
+  {
+   "id": 29,
+   "statement": 255,
+   "text": "How urgent is the WP11 Customs declarations package, what priority does it have?"
+  },
+  {
+   "id": 30,
+   "statement": 232,
+   "text": "Which naming convention do we use for classes in the Tracking Service?"
+  },
+  {
+   "id": 31,
+   "statement": 19,
+   "text": "Wie dringend ist das Paket WP16 Dock scheduling, also welche Priorität hat es?"
+  },
+  {
+   "id": 32,
+   "statement": 77,
+   "text": "What shell command do I run to build the Customs Engine?"
+  },
+  {
+   "id": 33,
+   "statement": 198,
+   "text": "Who is responsible for WP13 Live ETA?"
+  },
+  {
+   "id": 34,
+   "statement": 9,
+   "text": "Wer ist der Owner von WP14 Fuel surcharge?"
+  },
+  {
+   "id": 35,
+   "statement": 115,
+   "text": "What is the current status of the Driver Experience stream?"
+  },
+  {
+   "id": 36,
+   "statement": 149,
+   "text": "By when does WP15 Route replanning need to be finished?"
+  },
+  {
+   "id": 37,
+   "statement": 227,
+   "text": "Where does RFC-39 Tariff data source currently stand in its lifecycle?"
+  },
+  {
+   "id": 38,
+   "statement": 14,
+   "text": "How urgent is WP15 Route replanning?"
+  },
+  {
+   "id": 39,
+   "statement": 242,
+   "text": "What indentation style does the Customs Engine code follow?"
+  },
+  {
+   "id": 40,
+   "statement": 177,
+   "text": "Who is responsible for the HS code lookup ticket?"
+  },
+  {
+   "id": 41,
+   "statement": 178,
+   "text": "Which shell command is used to run the tests for the Driver App service?"
+  },
+  {
+   "id": 42,
+   "statement": 201,
+   "text": "How urgent is the ETA push notification ticket?"
+  },
+  {
+   "id": 43,
+   "statement": 182,
+   "text": "In welchem Status befindet sich das Ticket \"Declaration form validation\" aktuell?"
+  },
+  {
+   "id": 44,
+   "statement": 150,
+   "text": "Who owns the Driver App service?"
+  },
+  {
+   "id": 45,
+   "statement": 7,
+   "text": "What is the current status of the Cross-border Shipping stream?"
+  },
+  {
+   "id": 46,
+   "statement": 55,
+   "text": "How much effort is estimated for the Dock slot calendar ticket?"
+  },
+  {
+   "id": 47,
+   "statement": 123,
+   "text": "What format do commit messages follow in the Rate Calculator service?"
+  },
+  {
+   "id": 48,
+   "statement": 81,
+   "text": "Welchen Einrückungsstil verwendet der Driver App Service?"
+  },
+  {
+   "id": 49,
+   "statement": 90,
+   "text": "How are errors supposed to be raised and handled in the Rate Calculator service?"
+  },
+  {
+   "id": 50,
+   "statement": 99,
+   "text": "Who is the owner of the Dock slot calendar ticket?"
+  },
+  {
+   "id": 51,
+   "statement": 44,
+   "text": "Was versteht man im Logistik-Kontext unter Cross-docking?"
+  },
+  {
+   "id": 52,
+   "statement": 67,
+   "text": "Who is responsible for the Cross-border Shipping stream?"
+  },
+  {
+   "id": 53,
+   "statement": 133,
+   "text": "How much effort is estimated for the HS code lookup ticket?"
+  },
+  {
+   "id": 54,
+   "statement": 102,
+   "text": "What does ETA mean in our shipment tracking context?"
+  },
+  {
+   "id": 55,
+   "statement": 130,
+   "text": "What do we use RabbitMQ for?"
+  },
+  {
+   "id": 56,
+   "statement": 141,
+   "text": "Which database system does the Route Planner service use?"
+  },
+  {
+   "id": 57,
+   "statement": 65,
+   "text": "How urgent is the Photo upload retry ticket?"
+  },
+  {
+   "id": 58,
+   "statement": 234,
+   "text": "Wie ist der aktuelle Status des Pakets WP15 Route replanning?"
+  },
+  {
+   "id": 59,
+   "statement": 88,
+   "text": "Who owns the Tariff Loader service?"
+  }
+ ],
+ "work_orders": [
+  {
+   "id": 0,
+   "unit": "tracking-service",
+   "activity": "code",
+   "with_focus": true,
+   "expected": [
+    [
+     30
+    ],
+    [
+     58
+    ],
+    [
+     86
+    ],
+    [
+     109
+    ],
+    [
+     232
+    ],
+    [
+     18
+    ],
+    [
+     22
+    ],
+    [
+     48
+    ],
+    [
+     64
+    ],
+    [
+     74
+    ],
+    [
+     79
+    ],
+    [
+     83
+    ],
+    [
+     95
+    ],
+    [
+     98
+    ],
+    [
+     138
+    ],
+    [
+     140
+    ],
+    [
+     143
+    ],
+    [
+     148
+    ],
+    [
+     155
+    ],
+    [
+     208
+    ],
+    [
+     228
+    ]
+   ],
+   "text": "Add support for exporting the monthly reports as CSV files, including a per-region summary section at the end of each report."
+  },
+  {
+   "id": 1,
+   "unit": "route-planner",
+   "activity": "operations",
+   "with_focus": false,
+   "expected": [
+    [
+     12
+    ],
+    [
+     66
+    ],
+    [
+     96
+    ],
+    [
+     189
+    ]
+   ],
+   "text": "Deploy the Route Planner to production and make sure the payment reconciliation keeps running without interruption after the rollout."
+  },
+  {
+   "id": 2,
+   "unit": "tariff-loader",
+   "activity": "operations",
+   "with_focus": true,
+   "expected": [
+    [
+     96
+    ],
+    [
+     114
+    ],
+    [
+     189
+    ]
+   ],
+   "text": "Rolle den nächtlichen Import der Partnerdateien jetzt in die Produktivumgebung aus und bestätige, dass der nächste Lauf erfolgreich startet."
+  },
+  {
+   "id": 3,
+   "unit": "geofence-module",
+   "activity": "code",
+   "with_focus": false,
+   "expected": [
+    [
+     135,
+     224
+    ],
+    [
+     30
+    ],
+    [
+     58
+    ],
+    [
+     86
+    ],
+    [
+     109
+    ],
+    [
+     232
+    ],
+    [
+     18
+    ],
+    [
+     22
+    ],
+    [
+     48
+    ],
+    [
+     64
+    ],
+    [
+     74
+    ],
+    [
+     79
+    ],
+    [
+     83
+    ],
+    [
+     95
+    ],
+    [
+     98
+    ],
+    [
+     138
+    ],
+    [
+     140
+    ],
+    [
+     143
+    ],
+    [
+     155
+    ],
+    [
+     208
+    ],
+    [
+     228
+    ]
+   ],
+   "text": "Extend the Geofence Module so scheduled background jobs can be retried automatically after a failure, with a configurable maximum number of attempts."
+  },
+  {
+   "id": 4,
+   "unit": "rate-calculator",
+   "activity": "code",
+   "with_focus": true,
+   "expected": [
+    [
+     51
+    ],
+    [
+     90
+    ],
+    [
+     18
+    ],
+    [
+     64
+    ],
+    [
+     74
+    ],
+    [
+     79
+    ],
+    [
+     83
+    ],
+    [
+     92,
+     205
+    ],
+    [
+     95
+    ],
+    [
+     98
+    ],
+    [
+     128
+    ],
+    [
+     138
+    ],
+    [
+     140
+    ],
+    [
+     143
+    ],
+    [
+     148
+    ],
+    [
+     155
+    ],
+    [
+     208
+    ],
+    [
+     220
+    ],
+    [
+     228
+    ]
+   ],
+   "text": "Refactor the issuing of access tokens so that expired tokens are rejected with a clear error and refresh requests are handled correctly."
+  },
+  {
+   "id": 5,
+   "unit": "tariff-loader",
+   "activity": "code",
+   "with_focus": false,
+   "expected": [
+    [
+     46
+    ],
+    [
+     77
+    ],
+    [
+     187
+    ],
+    [
+     242
+    ],
+    [
+     249
+    ],
+    [
+     18
+    ],
+    [
+     22
+    ],
+    [
+     48
+    ],
+    [
+     64
+    ],
+    [
+     74
+    ],
+    [
+     79
+    ],
+    [
+     92,
+     205
+    ],
+    [
+     95
+    ],
+    [
+     98
+    ],
+    [
+     128
+    ],
+    [
+     138
+    ],
+    [
+     140
+    ],
+    [
+     143
+    ],
+    [
+     155
+    ],
+    [
+     220
+    ]
+   ],
+   "text": "Fix the Tariff Loader so that partner files with missing columns are skipped and reported instead of stopping the whole nightly import."
+  },
+  {
+   "id": 6,
+   "unit": "warehouse-gateway",
+   "activity": "code",
+   "with_focus": true,
+   "expected": [
+    [
+     38
+    ],
+    [
+     151
+    ],
+    [
+     160
+    ],
+    [
+     191
+    ],
+    [
+     18
+    ],
+    [
+     22
+    ],
+    [
+     64
+    ],
+    [
+     74
+    ],
+    [
+     79
+    ],
+    [
+     83
+    ],
+    [
+     92,
+     205
+    ],
+    [
+     95
+    ],
+    [
+     98
+    ],
+    [
+     128
+    ],
+    [
+     140
+    ],
+    [
+     143
+    ],
+    [
+     148
+    ],
+    [
+     155
+    ],
+    [
+     208
+    ],
+    [
+     220
+    ],
+    [
+     228
+    ]
+   ],
+   "text": "Füge dem Kundendashboard eine Übersicht der letzten Bestellungen hinzu, die auch bei leeren Daten sauber angezeigt wird."
+  },
+  {
+   "id": 7,
+   "unit": "offline-sync",
+   "activity": "code",
+   "with_focus": false,
+   "expected": [
+    [
+     230
+    ],
+    [
+     52
+    ],
+    [
+     81
+    ],
+    [
+     136
+    ],
+    [
+     168,
+     229
+    ],
+    [
+     18
+    ],
+    [
+     22
+    ],
+    [
+     48
+    ],
+    [
+     64
+    ],
+    [
+     74
+    ],
+    [
+     79
+    ],
+    [
+     95
+    ],
+    [
+     98
+    ],
+    [
+     128
+    ],
+    [
+     138
+    ],
+    [
+     140
+    ],
+    [
+     143
+    ],
+    [
+     148
+    ],
+    [
+     155
+    ],
+    [
+     208
+    ],
+    [
+     220
+    ]
+   ],
+   "text": "Implement stricter checks in Offline Sync so incoming messages with missing fields or invalid timestamps are rejected with a descriptive error."
+  },
+  {
+   "id": 8,
+   "unit": "tariff-loader",
+   "activity": "test",
+   "with_focus": true,
+   "expected": [
+    [
+     159
+    ],
+    [
+     164
+    ],
+    [
+     254
+    ]
+   ],
+   "text": "Write automated tests covering the nightly partner file import, including empty files, duplicate records and malformed rows."
+  },
+  {
+   "id": 9,
+   "unit": "route-planner",
+   "activity": "test",
+   "with_focus": false,
+   "expected": [
+    [
+     3
+    ],
+    [
+     121
+    ],
+    [
+     254
+    ]
+   ],
+   "text": "Add automated tests for the Route Planner's payment reconciliation, covering matched payments, missing payments, duplicate entries and partial amounts."
+  },
+  {
+   "id": 10,
+   "unit": "warehouse-gateway",
+   "activity": "code",
+   "with_focus": true,
+   "expected": [
+    [
+     38
+    ],
+    [
+     151
+    ],
+    [
+     160
+    ],
+    [
+     191
+    ],
+    [
+     18
+    ],
+    [
+     22
+    ],
+    [
+     64
+    ],
+    [
+     74
+    ],
+    [
+     79
+    ],
+    [
+     83
+    ],
+    [
+     92,
+     205
+    ],
+    [
+     95
+    ],
+    [
+     98
+    ],
+    [
+     128
+    ],
+    [
+     140
+    ],
+    [
+     143
+    ],
+    [
+     148
+    ],
+    [
+     155
+    ],
+    [
+     208
+    ],
+    [
+     220
+    ],
+    [
+     228
+    ]
+   ],
+   "text": "Add a feature to the customer dashboard that shows a live summary of the customer's active shipments, including status and estimated delivery times."
+  },
+  {
+   "id": 11,
+   "unit": "geofence-module",
+   "activity": "operations",
+   "with_focus": false,
+   "expected": [
+    [
+     96
+    ],
+    [
+     114
+    ],
+    [
+     189
+    ]
+   ],
+   "text": "Deploy the Geofence Module to production and make sure the background job scheduling keeps running correctly after the rollout."
+  },
+  {
+   "id": 12,
+   "unit": "customs-engine",
+   "activity": "versioning",
+   "with_focus": true,
+   "expected": [
+    [
+     31
+    ],
+    [
+     71
+    ],
+    [
+     183
+    ]
+   ],
+   "text": "Commit the current changes with a clear message describing the improvements to document indexing for search."
+  },
+  {
+   "id": 13,
+   "unit": "customs-engine",
+   "activity": "test",
+   "with_focus": false,
+   "expected": [
+    [
+     159
+    ],
+    [
+     164
+    ],
+    [
+     254
+    ]
+   ],
+   "text": "Schreibe automatisierte Tests für die Customs Engine, die prüfen, dass neue Dokumente korrekt indexiert und bei der Suche gefunden werden."
+  },
+  {
+   "id": 14,
+   "unit": "rate-calculator",
+   "activity": "test",
+   "with_focus": true,
+   "expected": [
+    [
+     63
+    ],
+    [
+     164
+    ],
+    [
+     254
+    ]
+   ],
+   "text": "Write automated tests covering token issuance and validation, including expired tokens, tampered tokens and invalid credentials."
+  },
+  {
+   "id": 15,
+   "unit": "driver-app",
+   "activity": "code",
+   "with_focus": false,
+   "expected": [
+    [
+     52
+    ],
+    [
+     81
+    ],
+    [
+     136
+    ],
+    [
+     168,
+     229
+    ],
+    [
+     18
+    ],
+    [
+     22
+    ],
+    [
+     48
+    ],
+    [
+     64
+    ],
+    [
+     74
+    ],
+    [
+     79
+    ],
+    [
+     92,
+     205
+    ],
+    [
+     95
+    ],
+    [
+     98
+    ],
+    [
+     128
+    ],
+    [
+     138
+    ],
+    [
+     140
+    ],
+    [
+     143
+    ],
+    [
+     148
+    ],
+    [
+     155
+    ],
+    [
+     208
+    ],
+    [
+     220
+    ]
+   ],
+   "text": "Add a new endpoint to the Driver App that returns a driver's assigned deliveries through the public API."
+  },
+  {
+   "id": 16,
+   "unit": "customs-engine",
+   "activity": "code",
+   "with_focus": true,
+   "expected": [
+    [
+     77
+    ],
+    [
+     187
+    ],
+    [
+     242
+    ],
+    [
+     249
+    ],
+    [
+     18
+    ],
+    [
+     22
+    ],
+    [
+     48
+    ],
+    [
+     64
+    ],
+    [
+     74
+    ],
+    [
+     79
+    ],
+    [
+     92,
+     205
+    ],
+    [
+     95
+    ],
+    [
+     98
+    ],
+    [
+     128
+    ],
+    [
+     138
+    ],
+    [
+     140
+    ],
+    [
+     143
+    ],
+    [
+     155
+    ],
+    [
+     208
+    ],
+    [
+     220
+    ]
+   ],
+   "text": "Extend document indexing so that updated documents are re-indexed automatically and outdated entries no longer appear in search results."
+  },
+  {
+   "id": 17,
+   "unit": "tracking-service",
+   "activity": "versioning",
+   "with_focus": false,
+   "expected": [
+    [
+     31
+    ],
+    [
+     71
+    ],
+    [
+     183
+    ]
+   ],
+   "text": "Create a new branch for the Tracking Service and commit the current changes related to the monthly report generation."
+  },
+  {
+   "id": 18,
+   "unit": "route-planner",
+   "activity": "versioning",
+   "with_focus": true,
+   "expected": [
+    [
+     103
+    ],
+    [
+     31
+    ],
+    [
+     71
+    ],
+    [
+     183
+    ]
+   ],
+   "text": "Erstelle einen neuen Branch und committe die aktuellen Änderungen zur Zahlungsabstimmung."
+  },
+  {
+   "id": 19,
+   "unit": "geofence-module",
+   "activity": "versioning",
+   "with_focus": false,
+   "expected": [
+    [
+     31
+    ],
+    [
+     71
+    ],
+    [
+     183
+    ]
+   ],
+   "text": "Open a pull request for the Geofence Module containing the current changes to the background job scheduling."
+  },
+  {
+   "id": 20,
+   "unit": "customs-engine",
+   "activity": "operations",
+   "with_focus": true,
+   "expected": [
+    [
+     96
+    ],
+    [
+     114
+    ],
+    [
+     189
+    ]
+   ],
+   "text": "Roll out the latest version of this search indexing service to production and confirm the release completes without errors."
+  },
+  {
+   "id": 21,
+   "unit": "warehouse-gateway",
+   "activity": "test",
+   "with_focus": false,
+   "expected": [
+    [
+     35
+    ],
+    [
+     174
+    ],
+    [
+     254
+    ]
+   ],
+   "text": "Write automated tests for the Warehouse Gateway covering how the customer dashboard renders with different account data and empty states."
+  },
+  {
+   "id": 22,
+   "unit": "customs-engine",
+   "activity": "code",
+   "with_focus": true,
+   "expected": [
+    [
+     77
+    ],
+    [
+     187
+    ],
+    [
+     242
+    ],
+    [
+     249
+    ],
+    [
+     18
+    ],
+    [
+     22
+    ],
+    [
+     48
+    ],
+    [
+     64
+    ],
+    [
+     74
+    ],
+    [
+     79
+    ],
+    [
+     92,
+     205
+    ],
+    [
+     95
+    ],
+    [
+     98
+    ],
+    [
+     128
+    ],
+    [
+     138
+    ],
+    [
+     140
+    ],
+    [
+     143
+    ],
+    [
+     155
+    ],
+    [
+     208
+    ],
+    [
+     220
+    ]
+   ],
+   "text": "Extend the document indexing so newly added documents become searchable faster, and handle documents that fail to index gracefully."
+  },
+  {
+   "id": 23,
+   "unit": "route-planner",
+   "activity": "code",
+   "with_focus": false,
+   "expected": [
+    [
+     6
+    ],
+    [
+     206
+    ],
+    [
+     18
+    ],
+    [
+     22
+    ],
+    [
+     48
+    ],
+    [
+     64
+    ],
+    [
+     74
+    ],
+    [
+     79
+    ],
+    [
+     83
+    ],
+    [
+     95
+    ],
+    [
+     98
+    ],
+    [
+     128
+    ],
+    [
+     138
+    ],
+    [
+     140
+    ],
+    [
+     143
+    ],
+    [
+     148
+    ],
+    [
+     155
+    ],
+    [
+     208
+    ],
+    [
+     220
+    ],
+    [
+     228
+    ]
+   ],
+   "text": "Refactor the payment reconciliation in Route Planner so mismatched transactions are flagged clearly and reconciled amounts are reported accurately."
+  },
+  {
+   "id": 24,
+   "unit": "tariff-loader",
+   "activity": "versioning",
+   "with_focus": true,
+   "expected": [
+    [
+     31
+    ],
+    [
+     71
+    ],
+    [
+     183
+    ]
+   ],
+   "text": "Committe die aktuellen Änderungen am nächtlichen Import der Partnerdateien mit einer aussagekräftigen Commit-Nachricht."
+  },
+  {
+   "id": 25,
+   "unit": "driver-app",
+   "activity": "test",
+   "with_focus": false,
+   "expected": [
+    [
+     60,
+     250
+    ],
+    [
+     178
+    ],
+    [
+     164
+    ]
+   ],
+   "text": "Write automated tests for the Driver App's public API endpoints, covering successful responses, invalid requests and error cases."
+  },
+  {
+   "id": 26,
+   "unit": "offline-sync",
+   "activity": "test",
+   "with_focus": true,
+   "expected": [
+    [
+     60,
+     250
+    ],
+    [
+     178
+    ],
+    [
+     164
+    ]
+   ],
+   "text": "Schreibe automatisierte Tests für die Validierung eingehender Nachrichten, einschließlich gültiger, fehlerhafter und unvollständiger Nachrichten."
+  },
+  {
+   "id": 27,
+   "unit": "rate-calculator",
+   "activity": "operations",
+   "with_focus": false,
+   "expected": [
+    [
+     96
+    ],
+    [
+     114
+    ],
+    [
+     189
+    ]
+   ],
+   "text": "Deploy the Rate Calculator, which issues and validates access tokens, to production and verify that token handling works after the release."
+  },
+  {
+   "id": 28,
+   "unit": "driver-app",
+   "activity": "operations",
+   "with_focus": true,
+   "expected": [
+    [
+     96
+    ],
+    [
+     114
+    ],
+    [
+     189
+    ]
+   ],
+   "text": "Deploy the current version of the public API service to production and verify that it responds correctly after the rollout."
+  },
+  {
+   "id": 29,
+   "unit": "offline-sync",
+   "activity": "operations",
+   "with_focus": false,
+   "expected": [
+    [
+     96
+    ],
+    [
+     114
+    ],
+    [
+     189
+    ]
+   ],
+   "text": "Release Offline Sync to the staging environment and then production, making sure incoming message validation keeps working after the rollout."
+  }
+ ]
+}

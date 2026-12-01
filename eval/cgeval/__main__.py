@@ -142,6 +142,11 @@ def command_measure(name: str) -> dict:
         result = measures.measure(run)
     finally:
         run.close()
+    # What only the pipeline run itself knows is carried over from its result.
+    previous = RESULTS_DIR / f"{name}-pipeline.json"
+    if previous.is_file():
+        earlier = json.loads(previous.read_text(encoding="utf-8"))
+        result.update({key: earlier[key] for key in ("build_seconds", "llm", "service_counters") if earlier.get(key) is not None})
     show(result)
     save_result(name, "pipeline", result)
     return result

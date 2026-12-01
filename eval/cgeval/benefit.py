@@ -368,7 +368,11 @@ def build(home: Path, scale: int, llm: Llm) -> Bench:
         proposal = Proposal(
             aspect=aspect, value=value, text=sentence, node=(component,), type="component", kind=spec.kind, activity=spec.activity
         )
-        graph.writer.write(proposal, source="extraction", author="team", focus=graph.default_focus())
+        written = graph.writer.write(proposal, source="extraction", author="team", focus=graph.default_focus())
+        if written.statement is not None:
+            # Mass, not subject: the unrelated statements skip the checker's second look. They are
+            # near-identical by construction and would cost one model call each for nothing.
+            graph.store.finish_check(written.statement.id)
     rng = random.Random(11)
     spots = sorted(rng.sample(range(len(noise) + 1), len(RULES))) if noise else [0] * len(RULES)
     session = service.session("bench-team")

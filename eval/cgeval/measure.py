@@ -162,6 +162,9 @@ def findings(run: Run, mapped: dict[int, Statement | None]) -> dict:
             continue
         total[truth.role] += 1
         new, old = mapped[truth.id], mapped[truth.ref]
+        if truth.role == "duplicate" and new is None and old is not None and store.get_statement(old.id).active:
+            detected["duplicate"] += 1  # recognized as known before it was written: the slot holds it once
+            continue
         if new is None or old is None:
             missed.append(f"{truth.role} #{truth.id}: statement missing")
             continue
@@ -173,7 +176,9 @@ def findings(run: Run, mapped: dict[int, Statement | None]) -> dict:
         elif truth.role == "contradict":
             found = pair in conflict_pairs
         else:
-            found = new_now.status == "merged" or old_now.status == "merged"
+            # A duplicate is dealt with when the pair occupies its slot once - whichever of the
+            # two stays (a decision takes over from the proposal that said the same).
+            found = old_now.active != new_now.active
         detected[truth.role] += found
         if not found:
             missed.append(f"{truth.role} #{truth.id} ({world.nodes[truth.node].name} / {truth.aspect}): old {old_now.status}, new {new_now.status}")
@@ -184,6 +189,11 @@ def findings(run: Run, mapped: dict[int, Statement | None]) -> dict:
             flagged.add(frozenset((statement.id, statement.replaced_by)))
     false = [pair for pair in flagged if pair not in planted_pairs]
     wanted = total["supersede"] + total["contradict"]
+
+    def describe(pair: frozenset[int]) -> str:
+        parts = [store.get_statement(statement_id) for statement_id in sorted(pair)]
+        return " <-> ".join(f"#{s.id} [{s.node} | {s.label} = {s.value}] {s.status}" for s in parts)
+
     return {
         "findings_detected": (detected["supersede"] + detected["contradict"]) / wanted if wanted else 1.0,
         "supersessions_detected": detected["supersede"] / max(1, total["supersede"]),
@@ -192,6 +202,7 @@ def findings(run: Run, mapped: dict[int, Statement | None]) -> dict:
         "false_alarms": len(false) / len(flagged) if flagged else 0.0,
         "flagged": len(flagged),
         "false": len(false),
+        "false_alarm_details": [describe(pair) for pair in sorted(false, key=sorted)][:20],
         "missed": missed[:20],
     }
 
