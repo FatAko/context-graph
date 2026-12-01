@@ -1,0 +1,85 @@
+{
+ "world": "acceptance",
+ "statements": 259,
+ "build_seconds": 954.4,
+ "placement": 1.0,
+ "placement_of_all": 0.9782608695652174,
+ "nodes_expected": 46,
+ "nodes_created": 45,
+ "nodes_spurious": 1,
+ "spurious": [
+  "Public API"
+ ],
+ "wrong": [
+  "Snowflake: not created"
+ ],
+ "slot_f1": 0.9606299212598425,
+ "extracted": 0.9961389961389961,
+ "node_correct": 0.9884169884169884,
+ "aspect_correct": 0.9806949806949807,
+ "value_correct": 0.9227799227799228,
+ "free_aspects": 2,
+ "findings_detected": 0.9117647058823529,
+ "supersessions_detected": 1.0,
+ "contradictions_detected": 0.8125,
+ "duplicates_merged": 0.9090909090909091,
+ "false_alarms": 0.1111111111111111,
+ "flagged": 36,
+ "false": 4,
+ "false_alarm_details": [
+  "#129 [rfc-39 | Status = open] superseded <-> #179 [rfc-39 | Status = accepted] superseded",
+  "#146 [route-planner | Purpose = Routing service] active <-> #195 [route-planner | Purpose = Reconciles payments] active",
+  "#146 [route-planner | Purpose = Routing service] active <-> #252 [route-planner | Purpose = Schedules background jobs] active",
+  "#179 [rfc-39 | Status = accepted] superseded <-> #234 [rfc-39 | Status = planned] active"
+ ],
+ "missed": [
+  "contradict #217: statement missing",
+  "contradict #218 (Tracking Service / Purpose): old active, new active",
+  "contradict #223 (Replan on road closure / Effort): old superseded, new active",
+  "duplicate #238 (Tracking Service / Typing): old active, new active",
+  "duplicate #253 (Harbor Logistics Suite / Indent Style): old active, new active"
+ ],
+ "questions": 1.0,
+ "questions_by_value": 0.9166666666666666,
+ "work_orders": 0.9119718309859155,
+ "work_orders_mean": 0.9598329156223893,
+ "latency_p50_ms": 6.187833001604304,
+ "latency_p95_ms": 9.047082989127375,
+ "chars_median": 1447.0,
+ "chars_p95": 4117,
+ "chars_max": 4177,
+ "statements_injected_mean": 10.522222222222222,
+ "missed_questions": [],
+ "noise_prompts_with_injection": 0.05,
+ "noise_statements_mean": 0.15,
+ "counts": {
+  "nodes": 53,
+  "unassigned": 4,
+  "edges": 41,
+  "documents": 0,
+  "conflicts_open": 16,
+  "check_queue": 0,
+  "statements_active": 225,
+  "statements_superseded": 20,
+  "statements_rejected": 0,
+  "statements_merged": 23
+ },
+ "llm": {
+  "calls": 325,
+  "cache_hits": 0,
+  "cost_usd": 0.1387,
+  "last_error": null
+ },
+ "service_counters": {
+  "prompts": 259,
+  "captured": 259,
+  "statements_injected": 720,
+  "extractions": 259,
+  "proposals_dropped": 0,
+  "written_stored": 214,
+  "checked": 249,
+  "written_superseded": 20,
+  "written_conflict": 15,
+  "written_merged": 19
+ }
+}
