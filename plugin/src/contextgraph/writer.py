@@ -49,7 +49,12 @@ _OPEN = re.compile(
     re.IGNORECASE,
 )
 _TRUE = {"true", "yes", "1", "ja", "y"}
-_OTHER_VIEW_NOTATION = re.compile(r"^(.+?)\s*(?:[\[{<]\s*(.+?)\s*[\]}>]|[:/–-]\s*(.+))$")
+#: A view written in another notation than "Aspect (View)": "Naming [Files]", "Naming: Files",
+#: "Naming - Files", "Naming [views: Files]".
+_OTHER_VIEW_NOTATION = re.compile(
+    r"^(?P<aspect>.+?)\s*(?:[\[{<]\s*(?P<bracketed>.+?)\s*[\]}>]|[:/–-]\s*(?P<separated>.+))$"
+)
+_VIEW_PREFIX = re.compile(r"^views?\s*:\s*", re.IGNORECASE)
 
 
 class ProposalError(ValueError):
@@ -343,15 +348,8 @@ class Writer:
     def _slot(self, label: str, node_type: str, source: str) -> _Slot:
         name, view = split_view(" ".join(label.split()))
         definition = self.ontology.aspect(name)
-        if definition is None:
-            # "Naming [Functions]", "Naming: Functions", "Naming - Functions": a declared aspect
-            # with a declared view in another notation is still that aspect and view.
-            other = _OTHER_VIEW_NOTATION.match(name) if not view else None
-            known = self.ontology.aspect(other.group(1)) if other else None
-            written = (other.group(2) or other.group(3)) if other else ""
-            written = re.sub(r"^views?\s*:\s*", "", written, flags=re.IGNORECASE)
-            if known is not None and known.view(written) is not None:
-                name, view, definition = known.name, written, known
+        if definition is None and not view:
+            definition, view = self._in_other_notation(name)
         if definition is None:
             if self.behavior.free_aspects == "reject":
                 raise _Refused(f"unknown aspect '{name}' (free_aspects: reject)")
@@ -370,6 +368,18 @@ class Writer:
         if definition.protected and source != SOURCE_HUMAN:
             raise _Refused(f"aspect '{definition.name}' is protected: only humans may write it")
         return _Slot(definition.name, view, definition.cardinality, definition.value_type, False, definition)
+
+    def _in_other_notation(self, label: str) -> tuple[AspectDef | None, str]:
+        """A declared aspect with a declared view is still that aspect and view when the
+        view is written differently. Nothing is guessed: both have to be declared."""
+        match = _OTHER_VIEW_NOTATION.match(label)
+        if match is None:
+            return None, ""
+        definition = self.ontology.aspect(match["aspect"])
+        view = _VIEW_PREFIX.sub("", match["bracketed"] or match["separated"])
+        if definition is None or definition.view(view) is None:
+            return None, ""
+        return definition, view
 
     def _targets(self, slot: _Slot, value: str, focus: str, result: WriteResult) -> list[Node]:
         """Resolve the node(s) a reference value names; unknown ones are created if their type is clear."""
