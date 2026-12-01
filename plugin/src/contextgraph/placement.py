@@ -100,10 +100,14 @@ class Placer:
         return found, False
 
     def _without_type_word(self, name: str, type_id: str | None = None) -> str:
-        """"Portal login page story" is the story called "Portal login page"."""
+        """"Portal login page story" is the story called "Portal login page".
+
+        Only a type word in lower case is a description. Capitalized it belongs to
+        the name: a service called "Tracking Service" keeps both words.
+        """
         words = name.split()
         types = {type_id} if type_id else set(self.ontology.types)
-        if len(words) > 1 and words[-1].lower() in types:
+        if len(words) > 1 and words[-1] in types:
             return " ".join(words[:-1])
         return name
 

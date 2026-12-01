@@ -69,6 +69,10 @@ def test_the_kind_of_thing_is_not_part_of_its_name(graph, epic):
     assert say(graph, "Portal login page", "Deadline", "2027-01-31").node.id == "portal-login-page"
     assert say(graph, "User Story Mapping", "Status", "open", type="story").node.name == "User Story Mapping"
     assert graph.placer.recognize("the epic") is None
+    # Capitalized, the type word belongs to the name.
+    named = say(graph, ["S2.1A", "Returns Story"], "Status", "open", type="story").node
+    assert (named.name, named.id) == ("Returns Story", "returns-story")
+    assert say(graph, "Returns Story", "Deadline", "2027-02-28").node.id == "returns-story"
 
 
 def test_statement_without_node_lands_on_the_focus(graph, epic):
