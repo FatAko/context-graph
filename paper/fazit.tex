@@ -1,0 +1,89 @@
+% Prose that depends on the measured outcome. Written by hand after the measurements;
+% every number in it is a macro from numbers.tex or a count from the result files.
+
+\newcommand{\AbnahmeFazit}{%
+Sechs der sieben Ziele sind in der Abnahmewelt erreicht. Verfehlt ist die Obergrenze für
+Fehlalarme: 4 der 36 Meldungen (\AccFalse\,\%) betreffen Paare, die die Wahrheit nicht vorsieht.
+Alle vier gehen auf zwei Aussagen zurück, die das Formulierungsmodell als Nebenbemerkung in
+seine Äußerungen geschrieben und die Extraktion mitgenommen hat. \glqq Route Planner is our
+routing service, and we decided to use SQLite as its database\grqq{} ergab neben der Datenbank
+auch einen Zweck, dem die später genannten Zwecke widersprechen; \glqq RFC-39 [\ldots] is
+settled\grqq{} ergab einen Status, der den bisherigen ablöste und später selbst abgelöst wurde.
+In der Sache sind die Meldungen vertretbar, gezählt werden sie als Fehlalarme.
+
+Von den 34 eingebauten Befunden wurden alle 18 Ablösungen und 13 der 16 Widersprüche erkannt.
+Ein Widerspruch ging verloren, weil das Extraktionsmodell die Äußerung überging; einer landete
+auf einem anderen Aspekt; einer wurde als Aktualisierung einer Schätzung gewertet und löste den
+alten Wert ab. Ein erwarteter Knoten entstand nicht, ein unerwarteter kam hinzu.
+
+Auf dem Wahrheitsgraphen, der ohne Modell direkt aus der Struktur geschrieben wird und damit
+den Leseweg isoliert, erhalten in beiden Welten \AccTruthQuestions\,\% der Fragen die gesuchte
+Aussage; von den Soll-Regeln der Arbeitsaufträge kommen \DevTruthOrders\,\% (Entwicklung) und
+\AccTruthOrders\,\% (Abnahme) an. Der Abstand zwischen Wahrheits- und Pipelinegraph ist der
+Preis der Extraktion: In der Abnahmewelt ergaben \AccExtracted\,\% der Äußerungen eine Aussage,
+\AccNode\,\% am richtigen Knoten und \AccAspect\,\% mit dem richtigen Aspekt. Der Lauf über alle
+\AccStatements{} Äußerungen brauchte \AccCalls{} Modellaufrufe; nach Listenpreis sind das rund
+\AccCost~US-Dollar.}
+
+\newcommand{\ScaleFazit}{%
+Acht Agenten schrieben gleichzeitig über die HTTP-Schnittstelle \ScaleAgentStatements{}
+strukturierte Aussagen in einen Graphen; deterministische Füllaussagen brachten ihn auf
+\ScaleStatements{} Aussagen an \ScaleNodes{} Knoten. Die Lese-Latenz über \ScalePrompts{}
+verschiedene Fragen und Aufträge lag im Median bei \ScaleReadPfifty\,ms und im 95.~Perzentil
+bei \ScaleReadPninetyfive\,ms; das Ziel von höchstens 50\,ms ist damit erreicht. Das Schreiben
+einer Aussage brauchte im Median \ScaleWritePfifty\,ms, unter der vollen Last aller acht
+Schreiber im 95.~Perzentil \ScaleWritePninetyfive\,ms. Kein Knoten wurde als \code{unassigned}
+markiert.
+
+Am Ende waren \ScaleConflictsOpen{} Konflikte offen, das sind \ScaleConflicts{} je
+1000~Agentenaussagen; \ScaleConflictsSlot{} stammen aus der Slot-Prüfung, \ScaleConflictsChecker{}
+vom Prüfer. Die Zahl ist hoch, und sie hat zwei Ursachen. Die erste ist gewollt: Die Agenten
+erfinden unabhängig voneinander Regeln und Fakten und belegen dabei dieselben einwertigen Slots
+mit verschiedenen Werten; am größten Konflikt sind \ScaleLargest{} Aussagen beteiligt. Die
+zweite ist eine Grenze des Verfahrens. Eine Durchsicht von 30 zufällig gezogenen Konflikten
+ergab bei etwa der Hälfte echte Widersprüche (andere Testbefehle, Laufzeiten, Fristen,
+Abdeckungsgrenzen, einmal ein vom Prüfer gefundener Widerspruch zwischen zwei verschiedenen
+Aspekten). Die andere Hälfte sind verträgliche Aussagen, die sich einen einwertigen Slot
+teilen: zwei Facetten des Loggings, zwei Formulierungen desselben Zwecks. Der Wertvergleich
+kann das nicht unterscheiden. Einwertig sollte ein Aspekt deshalb nur sein, wenn je Knoten
+wirklich genau ein Wert gilt.
+
+Der erste Lauf dieses Tests zählte noch jedes Paar einzeln und kam so auf 190~Konflikte je
+1000~Aussagen: Vierzehn Werte auf einem Slot ergaben 87~Konflikte. Seither gehört alles, was um
+einen Slot konkurriert, zu einem einzigen Konflikt, den ein Mensch mit einer Entscheidung
+auflöst.
+
+Dieser Test hat keine bekannte Wahrheit. Die Stichproben von 50~Platzierungen und 30~Konflikten
+liegen im Repository. Durchgesehen hat sie bisher nur das Modell, das diesen Bericht geschrieben
+hat: Es hielt 49 der 50~Platzierungen für richtig und eine für fraglich (ein Teilknoten
+\glqq Constants\grqq, den ein Agent für eine Namensregel angelegt hat). Die vorgesehene Bewertung
+durch einen Menschen steht aus.}
+
+\newcommand{\GrenzenFazit}{%
+Die Messungen zeigen auch, wo das System an Grenzen stößt.
+
+\textbf{Extraktion.} Sie bleibt die Stelle, an der Fehler entstehen. Was das Modell nicht oder
+am falschen Aspekt vorschlägt, kann der Code nur noch ordnen, nicht retten; umgekehrt nimmt es
+Nebenbemerkungen mit, die niemand festhalten wollte. Dieselbe Äußerung kann in zwei Läufen
+verschieden eingeordnet werden.
+
+\textbf{Dubletten in anderer Sprache.} Auf einwertigen Slots entscheidet der Wertvergleich
+deterministisch. \glqq 2 spaces\grqq{} und \glqq 2 Leerzeichen\grqq{} gelten deshalb als zwei
+Werte und eröffnen einen Konflikt, statt als Dublette zusammenzufallen; so geschehen in der
+Abnahmewelt. Das ist die sichere Seite: Ein Mensch löst den Konflikt mit einem Befehl, und kein
+Widerspruch geht verloren.
+
+\textbf{Genauigkeit des Lesens.} Eine Frage, die einen Knoten nennt, bekommt neben der
+gesuchten Aussage oft weitere Aussagen desselben Knotens. Von zwanzig Eingaben ohne
+Projektbezug (\glqq danke, passt so\grqq, \glqq what is 17 times 23?\grqq) erhielt in der
+Entwicklungswelt keine eine Einspielung, in der Abnahmewelt eine: Die Frage nach einer \glqq
+hash map\grqq{} zog Aussagen über den Kartendienst Mapbox an. Die Tätigkeitsschätzung beruht auf
+Wörtern; eine Anweisung ohne jedes Signal gilt als Arbeit am Code, \glqq schreibe ein
+Haiku\grqq{} erhält deshalb einmal je Sitzung die Coderegeln.
+
+\textbf{Reichweite der Belege.} Der Nutzen ist mit zwei Agentenmodellen, zwanzig Regeln und
+Python-Aufgaben gemessen. Bei dieser Größe ist der Chatverlauf als Kontext ebenso wirksam; der
+Vorteil des Graphen liegt dort im Preis und in der Ordnung, nicht in der Regeltreue. Ob er bei
+sehr viel längeren Verläufen auch in der Regeltreue liegt, ist nicht gemessen. Die
+Vertex-Modellkennungen sind konfigurierbar, erprobt ist nur der Abo-Betrieb. Der Vektorindex
+ist exakt und für Zehntausende Aussagen gedacht, nicht für Millionen.}

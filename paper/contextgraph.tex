@@ -1,0 +1,586 @@
+% =====================================================================
+%  ContextGraph v1 - Technischer Bericht
+%  Layout nach dem Klausur-Muster (New Computer Modern, A4, TikZ-Graphstil),
+%  bewusst ohne Logo und Kopf-Felder.
+%  Bauen:  python3 make_numbers.py && tectonic contextgraph.tex
+% =====================================================================
+\documentclass[11pt,a4paper]{article}
+
+\usepackage{fontspec}
+\setmainfont{NewCM10-Regular.otf}[
+  BoldFont       = NewCM10-Bold.otf,
+  ItalicFont     = NewCM10-Italic.otf,
+  BoldItalicFont = NewCM10-BoldItalic.otf ]
+\setmonofont{NewCMMono10-Regular.otf}[Scale=0.9]
+\usepackage[ngerman]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage{array}
+\usepackage{enumerate}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,shapes.geometric}
+\usepackage[a4paper,left=2.5cm,right=2.5cm,top=2.2cm,bottom=2.2cm]{geometry}
+\usepackage{microtype}
+\usepackage{placeins}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.45em}
+\pagestyle{plain}
+\renewcommand{\arraystretch}{1.35}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\emergencystretch=1.5em
+
+\tikzset{
+  v/.style={circle,draw,minimum size=7mm,inner sep=0pt,font=\itshape},
+  el/.style={font=\small,inner sep=1.5pt,fill=white},
+  box/.style={draw,minimum height=8mm,inner sep=4pt,font=\small,align=center},
+}
+
+\makeatletter
+\renewcommand{\section}{\@startsection{section}{1}{0pt}{1.3em}{0.45em}{\normalfont\large\bfseries}}
+\renewcommand{\subsection}{\@startsection{subsection}{2}{0pt}{0.9em}{0.25em}{\normalfont\normalsize\bfseries}}
+\makeatother
+
+\newcommand{\code}[1]{\texttt{#1}}
+% One line of an injected block: monospaced, wrapped with a hanging indent.
+\newcommand{\zeile}[1]{{\ttfamily\footnotesize\raggedright\hangindent=1.2em\hangafter=1 #1\par}}
+\input{numbers}
+\input{fazit}
+
+\begin{document}
+
+\begin{center}
+  {\LARGE ContextGraph v1}\\[0.35cm]
+  {\large Ein strukturiertes, fokusgeführtes Projektgedächtnis für Claude Code}\\[0.45cm]
+  Technischer Bericht \quad$\cdot$\quad Stand: \Stand
+\end{center}
+\vspace{0.1cm}
+
+\textbf{Zusammenfassung.}
+Ein Agent arbeitet in einem Projekt nur so gut, wie er dessen Regeln, Entscheidungen und Fakten
+kennt. ContextGraph ist ein Plugin für Claude Code, das dieses Wissen als Graph speichert und
+jeder Eingabe genau den Teil mitgibt, der für sie zählt. Gelesen wird lokal, deterministisch und
+ohne Sprachmodell in wenigen Millisekunden. Beim Schreiben schlägt ein kleines Sprachmodell
+Aussagen lediglich vor; wo sie hingehören und ob sie etwas wiederholen, ablösen oder ihm
+widersprechen, entscheidet Code. Gemessen wurde auf drei Wegen. In einer Abnahmewelt mit
+bekannter Wahrheit, die an keiner Stelle zur Entwicklung herangezogen wurde, hängen
+\AccPlacement\,\% der Knoten am richtigen Elternknoten, die Slot-Zuordnung erreicht ein
+paarweises F1 von \AccSlot, \AccFindings\,\% der eingebauten Ablösungen und Widersprüche
+werden erkannt, und \AccQuestions\,\% der direkten Fragen erhalten die gesuchte Aussage. Sechs
+der sieben Abnahmeziele sind damit erreicht; verfehlt ist die Obergrenze für Fehlalarme
+(\AccFalse\,\% statt höchstens 5\,\%). In
+\ETasks{} Programmieraufgaben, ausgeführt als echte Claude-Code-Sitzungen, hält ein Agent ohne
+das Plugin \EOff\,\% der geltenden Projektregeln ein, mit dem Plugin \EOn\,\%. Der vollständige
+Chatverlauf als Kontext erreicht in einem Gedächtnis von \BenefitGraphStatements{} Aussagen
+dieselbe Regeltreue, braucht dafür aber rund \BLDumpTokens{} Token je Eingabe statt
+\BLGraphTokens.
+
+\section{Ausgangslage und Ziel}
+
+Was ein Team über sein Projekt weiß, steht selten an einem Ort: Konventionen werden nebenbei
+gesagt, Entscheidungen fallen im Gespräch, Zuständigkeiten ändern sich. Ein Agent erfährt
+davon nur, was in seinem Kontextfenster steht. Zwei naheliegende Auswege tragen nicht weit.
+Eine Notizdatei, die immer mitgegeben wird, wächst mit dem Projekt, kostet bei jeder Eingabe
+Token und überlässt es dem Modell, unter Hunderten Zeilen die zutreffenden zu finden und
+überholte von gültigen zu unterscheiden. Eine reine Ähnlichkeitssuche findet, was der Eingabe
+ähnelt, aber nicht, was für sie \emph{gilt}: Wer \glqq füge dem Importer eine Wiederholungslogik
+hinzu\grqq{} schreibt, erwähnt weder die Einrückung noch die verbotene Bibliothek.
+
+ContextGraph setzt deshalb auf Struktur. Jede Aussage hängt an einem Knoten (einer Komponente,
+einem Arbeitspaket, einer Person) und belegt dort einen \emph{Slot} aus Aspekt und Sicht, etwa
+\emph{Indentation} oder \emph{Status (Jira)}. Daraus folgen die drei Eigenschaften, auf die es
+ankommt: Regeln vererben sich entlang der Hierarchie zum Arbeitsort; eine speziellere Aussage
+überdeckt die allgemeinere; und eine neue Aussage auf demselben Slot ist erkennbar eine
+Wiederholung, eine Ablösung oder ein Widerspruch.
+
+Version~1 ist ein schlanker Neubau. Das Vorgängersystem diente als Quelle von Erfahrungen,
+nicht als Codebasis (Abschnitt~\ref{sec:lehren}).
+
+\section{Das Produkt in Kürze}
+
+Installiert wird das Plugin mit einer Zeile; ein Graph entsteht mit einer zweiten:
+
+\begin{verbatim}
+  /plugin install context-graph --marketplace FatAko/context-graph
+  /context-graph new meinprojekt
+\end{verbatim}
+
+Danach wird gearbeitet wie zuvor. Sagt jemand nebenbei \glqq im Importer rücken wir mit Tabs
+ein\grqq, landet das als Regel am Knoten \emph{Importer}. Erhält später eine Sitzung den Auftrag,
+dort etwas zu ändern, steht die Regel in ihrem Kontext, ohne dass jemand daran denken musste.
+Ein Repository bindet seine Sitzungen dauerhaft über eine Datei \code{.contextgraph.yaml}.
+Was ein Agent dann zu sehen bekommt, zeigt der folgende, gekürzte Block. Er stammt aus der
+Entwicklungswelt (Abschnitt~\ref{sec:welten}) und entstand in sechs Millisekunden zur Eingabe
+\glqq Write unit tests for the CSV Parser.\grqq:
+
+\begin{center}
+\fbox{\begin{minipage}{0.96\textwidth}\vspace{2pt}
+\zeile{CONTEXT GRAPH "dev": what this project has on record for this prompt. Rules and decisions are binding; a more specific scope overrides a broader one.}
+\zeile{\#\# Lumen Platform › Components › Importer › CSV Parser}
+\zeile{- [rule · Naming (Files)] Files in the CSV Parser component use kebab-case instead of lowercase without separators. (\#238 · Marek · extracted · 2026-12-01)}
+\zeile{\#\# Lumen Platform › Components › Importer}
+\zeile{- [rule · Test Convention] Tests in the Importer component are written with one behaviour per test. (\#76 · Lucia · extracted · 2026-12-01)}
+\zeile{- [decision · Command (Test)] The Importer's test command is tox instead of make test. (\#210 · Marek · extracted · 2026-12-01)}
+\zeile{\#\# Lumen Platform}
+\zeile{- [rule · Test Convention] Bei Lumen Platform sind Netzwerkzugriffe in Unit-Tests nicht erlaubt. (\#19 · Marek · extracted · 2026-12-01)}
+\zeile{- [rule · Test Framework] Across Lumen Platform, tests are written with unittest, and no other test framework may be used. (\#52 · Dana · extracted · 2026-12-01)}
+\zeile{\textrm{\emph{(19 weitere Zeilen)}}}
+\vspace{1pt}\end{minipage}}
+\end{center}
+
+Der Block ist nach Knotenpfad gruppiert, das Speziellste zuerst. Jede Zeile nennt Art, Aspekt
+und Herkunft (Nummer, Autor, Quelle, Datum). Der projektweite Testbefehl fehlt, weil der
+Importer ihn überschreibt. Aussagen in einem offenen Konflikt tragen eine Warnung, Vorschläge
+sind als solche markiert. Niemand hat in der Eingabe nach Regeln gefragt.
+
+\section{Grundprinzipien}
+
+\begin{enumerate}[(1)]
+\setlength{\itemsep}{0.1em}
+\item \textbf{Lesen ohne Sprachmodell.} Suche, Ranking und Formatierung laufen lokal und
+      deterministisch.
+\item \textbf{Das Modell schlägt vor, der Code entscheidet.} Platzierung, Validierung und
+      Konfliktregeln sind deterministisch und getestet.
+\item \textbf{Nichts wird gelöscht.} Aussagen wechseln nur den Status: \code{active},
+      \code{superseded}, \code{rejected}, \code{merged}.
+\item \textbf{Mensch schlägt Agent.} Kein Agent und keine Extraktion löst eine menschliche
+      Aussage ab; es entsteht ein Konflikt, den ein Mensch entscheidet.
+\item \textbf{Struktur explizit statt erraten.} Scaffold, Ontologie und Fokus legen fest, was
+      sonst Heuristiken erraten müssten.
+\item \textbf{Speicher hinter einer Schnittstelle.} Die Kernlogik kennt nur \code{GraphStore};
+      Version~1 implementiert sie mit SQLite.
+\item \textbf{Englische Schlüssel, freie Inhalte.} Dateien, Befehle und Code sind englisch
+      benannt; Aussagen dürfen in jeder Sprache sein.
+\end{enumerate}
+
+\section{Architektur}
+
+Claude Code spricht ausschließlich über HTTP mit einem lokalen Dienst, von dem es pro Rechner
+genau einen gibt (Abbildung~\ref{fig:architektur}). Hook, MCP-Server und Kommandozeile sind
+dünne Klienten in reiner Standardbibliothek; sie starten in Millisekunden unter jedem
+\code{python3} und starten den Dienst bei Bedarf. Nur der Dienst braucht eine eigene Umgebung,
+die \code{uv} beim ersten Start anlegt.
+
+\begin{figure}[h]
+\begin{center}
+\begin{tikzpicture}[>={Stealth[length=2.2mm]},line width=0.6pt,node distance=6mm]
+  \node[box,minimum width=10.6cm] (cc) {Claude Code:\quad Hooks\quad$\cdot$\quad Befehl \code{/context-graph}\quad$\cdot$\quad MCP-Werkzeuge \code{cg\_*}};
+  \node[box,minimum width=10.6cm,below=9mm of cc] (svc) {Lokaler Dienst (127.0.0.1):\quad Leseweg\quad$\cdot$\quad Schreibweg\quad$\cdot$\quad Prüfer};
+  \node[box,minimum width=10.6cm,below=of svc] (core) {Kernlogik:\quad Erkennung, Platzierung, Slot-Prüfung, Fokus, Ranking};
+  \node[box,minimum width=10.6cm,below=of core] (store) {\code{GraphStore}-Schnittstelle};
+  \node[box,minimum width=5.0cm,below=of store,xshift=-2.8cm] (sql) {SQLite: WAL, FTS5, Vektoren};
+  \node[box,minimum width=5.0cm,below=of store,xshift=2.8cm,dashed] (api) {entfernte API (später)};
+  \node[box,right=8mm of svc,minimum width=2.9cm] (llm) {\code{claude -p}\\Abo oder Vertex};
+  \node[box,anchor=north west,minimum width=2.9cm] (files) at ($(core.north east)+(8mm,0)$) {\code{scaffold.yaml}\\\code{ontology.yaml}\\\code{settings.yaml}\\\code{guide.md}};
+  \draw[<->] (cc)--(svc) node[midway,right=2pt,font=\small]{HTTP, JSON};
+  \draw[->] (svc)--(core);
+  \draw[->] (core)--(store);
+  \draw[->] ($(store.south)+(-2.8cm,0)$)--(sql.north);
+  \draw[->,dashed] ($(store.south)+(2.8cm,0)$)--(api.north);
+  \draw[->] (svc)--(llm);
+  \draw[->] (files.west|-core.east)--(core.east);
+\end{tikzpicture}
+\end{center}
+\caption{Aufbau. Nur Schreibweg und Prüfer rufen ein Sprachmodell auf; der Leseweg nie.}
+\label{fig:architektur}
+\end{figure}
+
+Der Dienst nimmt Anfragen nur von \code{127.0.0.1} an und lehnt alles ab, was einen
+\code{Origin}-Kopf trägt, nicht \code{application/json} ist oder einen fremden Hostnamen
+anspricht; eine Webseite kann ihn also nicht fernsteuern. Jeder Modellaufruf läuft als
+\code{claude -p} im abgesicherten Modus mit \code{CG\_INTERNAL=1}, damit die eigenen Hooks nicht
+rekursiv feuern. Weil der Dienst lange lebt und von irgendeiner Sitzung gestartet wurde, baut
+er die Umgebung für jeden Aufruf selbst: \code{vertex} erzwingt Vertex mit Projekt und Region,
+\code{subscription} entfernt alle Anbieter- und Schlüsselvariablen, \code{auto} übernimmt die
+Einstellung der aufrufenden Sitzung, die deren Hook mitliefert.
+
+\textbf{Speicher.} Der Store liefert und nimmt Domänenobjekte, nie Zeilen oder SQL. Vektoren
+werden außerhalb berechnet (lokales, mehrsprachiges Modell mit 384 Dimensionen) und zusammen
+mit ihrer Aussage in derselben Datenbank abgelegt; Volltextindex und Vektorindex enthalten nur
+aktive Aussagen und folgen jedem Statuswechsel sofort. Der Vektorindex ist exakt und liegt im
+Arbeitsspeicher: Das macht Ergebnisse reproduzierbar, erlaubt die Einschränkung einer Suche
+auf eine Kandidatenmenge ohne Umweg und genügt für den vorgesehenen Umfang. Das Modell wird
+beim allerersten Start im Hintergrund geladen; bis dahin liest der Dienst per Volltext, und
+keine Eingabe wartet darauf.
+
+\section{Was ein Mensch pflegt}
+
+Alles, was ein Mensch pflegt, liegt in YAML oder Markdown ohne absolute Pfade und ohne
+Datenbank-IDs und lässt sich über Git teilen. Zu jeder Datei gibt es ein JSON-Schema;
+unbekannte Felder sind Fehler, und jede Meldung nennt Datei, Zeile und Feld. Ist eine Datei
+ungültig, bleibt der zuletzt gültige Stand aktiv, auch über einen Neustart hinweg.
+
+\begin{center}
+\begin{tabular}{|l||L{11.3cm}|}
+\hline
+\code{scaffold.yaml} & wenige feste Ankerknoten; die \code{id} ist der stabile Schlüssel, der Name darf sich ändern\\ \hline
+\code{ontology.yaml} & Knotentypen (wo neue Knoten hingehören: \code{anchor}, \code{parents}, \code{id\_pattern}), Aspekte (\code{cardinality}, \code{views}, \code{applies\_to}, \code{protected}), Kanten, Lebenszyklus-Synonyme\\ \hline
+\code{settings.yaml} & Verhalten des Graphen: Mitschreiben, freie Aspekte, Fokusmodus, Obergrenzen der Einspielung\\ \hline
+\code{guide.md} & freie Prosa des Teams; geht unverändert in den Extraktions-Prompt\\ \hline
+\code{.contextgraph.yaml} & im Repository: bindet Sitzungen an einen Graphen, setzt den Fokus, verweist auf geteilte Dateien\\ \hline
+\end{tabular}
+\end{center}
+
+Ein Ausschnitt aus der mitgelieferten Vorlage \code{software} zeigt die Form:
+
+\begin{verbatim}
+  types:
+    component:
+      description: Part of the system with its own code - module, service, package ...
+      not_when: Third-party libraries and services are tools.
+      anchor: [components]
+      parents: [component, area]
+      examples: ["In the importer we always validate input with pydantic."]
+    adr:
+      description: Architecture decision record - a binding decision with its rationale.
+      anchor: [decisions]
+      id_pattern: "ADR-\\d{1,4}"
+\end{verbatim}
+
+Die Ontologie ist keine Dekoration. Ihre Prosa (\code{description}, \code{use\_when},
+\code{not\_when}, \code{examples}) liest das Extraktionsmodell; ihre Struktur erzwingt der
+Code. Ein Typ oder eine Scaffold-ID, an der Daten hängen, darf nicht verschwinden. Ändern sich
+die Platzierungsregeln, wird nichts automatisch umgehängt; \code{/context-graph validate}
+zeigt, welche Knoten nach den neuen Regeln woanders hingehörten, und
+\code{/context-graph ontology test} schickt jedes Beispiel durch die Extraktion und prüft den
+gewählten Typ.
+
+\section{Schreibweg}
+
+Jede Eingabe ab zwölf Zeichen wandert in eine Warteschlange. Ein Hintergrundfaden lässt ein
+kleines Modell daraus Aussagen vorschlagen. Der Prompt enthält die Typen mit ihrer Prosa, das
+Aspekt-Vokabular mit Sichten, den Leitfaden des Teams, den Fokus und die Knoten, die im Umfeld
+bereits existieren, samt ihrer jüngsten Werte. Das Modell liefert je Aussage Knoten, Typ (bei
+neuen Knoten), Aspekt, Wert, Art, Modalität, Tätigkeit, das Merkmal \code{revision} und einen
+vollständigen Satz. Zwei Dinge werden daran noch geradegerückt: Eine Äußerung setzt je Knoten
+und einwertigem Aspekt genau einen Wert, und eine behauptete Änderung muss einer zweiten
+Prüfung standhalten, die nur den Wortlaut sieht, nicht den Graphen
+(Abschnitt~\ref{sec:lehren}). Ab hier ist alles deterministisch.
+
+\textbf{Erkennen und platzieren.} Ein Knoten wird in dieser Reihenfolge erkannt: ID, Treffer
+auf ein \code{id\_pattern}, exakter Name, Alias. Erst wenn nichts passt, entsteht ein neuer
+Knoten, und zwar nach vier Regeln: Ein \code{scaffold\_only}-Typ wird abgelehnt. Nennt die
+Aussage einen bekannten Elternknoten, dessen Typ in \code{parents} steht, kommt der Knoten
+dorthin. Sonst kommt er unter einen Anker; bei mehreren gewinnt der dem Fokus nächste. Hat der
+Typ \code{parents}, landet der Knoten aber unter etwas anderem, wird er als \code{unassigned}
+markiert und kann später umgehängt werden.
+
+\textbf{Slot-Prüfung.} Die neue Aussage wird mit den aktiven Aussagen auf demselben Slot
+verglichen:
+
+\begin{center}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{|L{7.4cm}||L{7.0cm}|}
+\hline
+Vergleich (beide Aussagen \code{valid}) & Ergebnis\\ \hline
+gleicher Wert oder gleicher Lebenszyklus-Zustand & Dublette: die neue Aussage wird \code{merged}\\ \hline
+ein Wert ist Teilmenge des anderen & unklar: der Prüfer entscheidet\\ \hline
+anderer Wert, \code{single}, \code{revision: true} & Ablösung: die alte wird \code{superseded}\\ \hline
+anderer Wert, \code{single}, \code{revision: false} & Widerspruch: offener Konflikt\\ \hline
+anderer Wert, \code{multi} & kein Befund, beide bleiben\\ \hline
+gleicher Wert, entgegengesetzte Polarität & Ablösung oder Widerspruch, je nach \code{revision}\\ \hline
+\end{tabular}
+\end{center}
+
+Gespeichert wird immer der Rohwert; der Lebenszyklus-Zustand dient nur dem Vergleich. Eine
+Ablösung wird nur automatisch vollzogen, wenn keine nichtmenschliche Quelle eine menschliche
+Aussage ersetzt und die neue Aussage jünger ist; sonst entsteht ein Konflikt. Bei einem
+Widerspruch zwischen Mensch und Agent wird die Agenten-Aussage \code{rejected}. \code{single}
+bedeutet \emph{ein gültiger Wert}: Ein Vorschlag steht markiert neben einer Entscheidung, statt
+ihr zu widersprechen. Aus Aussagen mit Verweis-Aspekt (etwa \emph{Owner}) entstehen Kanten, die
+ihre Herkunft tragen und mit ihrer Aussage verschwinden.
+
+\textbf{Prüfer.} Der Hintergrundprüfer betrachtet nur neue Aussagen. Kandidaten sind unklare
+Paare auf demselben Slot und bis zu fünf semantisch ähnliche Aussagen (Kosinus ab 0{,}75),
+ausgenommen derselbe Aspekt auf Vor- oder Nachfahren, denn das ist eine gewollte
+Spezialisierung. Ein Modell ordnet jedes Paar ein. Ob eine Unverträglichkeit Ablösung oder
+Widerspruch ist, entscheidet allein das Merkmal \code{revision}; über Knotengrenzen hinweg wird
+nie automatisch ersetzt. Aspekte werden nie anhand von Ähnlichkeit zusammengelegt.
+
+\section{Fokus und Leseweg}\label{sec:leseweg}
+
+Der Fokus ist ein Startknoten pro Sitzung. Sein Teilgraph besteht aus der Kette nach oben, dem
+Teilbaum nach unten und den Knoten, die über eine Kante direkt verbunden sind
+(Abbildung~\ref{fig:fokus}). Er ist die Kandidatenmenge, nicht die Ausgabe.
+
+\begin{figure}[h]
+\begin{center}
+\begin{tikzpicture}[>={Stealth[length=2.4mm]},line width=0.8pt,x=1.25cm,y=1.0cm]
+  \node[v](G) at (3,4.6){G};
+  \node[v](P) at (3,3.5){P};
+  \node[v](I) at (1.6,2.4){I};   \node[v](D) at (4.6,2.4){D};  \node[v](T) at (6.2,2.4){T};
+  \node[v,line width=1.8pt](E) at (1.6,1.2){E};  \node[v](F) at (0,1.2){F};
+  \node[v](S) at (0.9,0){S};     \node[v](U) at (2.3,0){U};
+  \node[v](A) at (4.6,1.2){A};   \node[v](O) at (6.2,1.2){O};
+  \draw[line width=1.8pt] (G)--(P)--(I)--(E);
+  \draw (P)--(D) (P)--(T) (I)--(F) (D)--(A) (T)--(O);
+  \draw[line width=1.8pt] (E)--(S) (E)--(U);
+  \draw[->,dashed] (A)--(E) node[el,midway]{affects};
+  \draw[->,dashed] (U) to[bend right=18] node[el,midway]{owned by} (O);
+\end{tikzpicture}
+\end{center}
+\caption{Fokus auf dem Arbeitspaket $E$: Kette $E, I, P, G$ nach oben, Teilbaum $S, U$ nach
+unten, dazu $A$ und $O$ über je eine Kante. $F$, $D$ und $T$ gehören nicht dazu.}
+\label{fig:fokus}
+\end{figure}
+
+Bei jeder Eingabe laufen sechs Schritte ab, ohne Sprachmodell:
+
+\begin{enumerate}[1.]
+\setlength{\itemsep}{0.1em}
+\item \textbf{Erkennen:} genannte Knoten (IDs, Muster, Namen, Aliase) und Glossarbegriffe.
+\item \textbf{Kandidaten:} Fokus-Teilgraph, dazu genannte Knoten mit ihrer Kette nach oben
+      (Modus \code{soft}; bei \code{hard} bleibt alles außerhalb des Fokus unsichtbar).
+\item \textbf{Ranken:} Volltext- und Vektorränge werden per Reciprocal Rank Fusion verschmolzen
+      und mit der Evidenz skaliert; dazu kommen Boni und das Quellengewicht (siehe unten).
+      Einwertige Aussagen, die ein tieferer Knoten derselben Kette überdeckt, fallen weg.
+\item \textbf{Deduplizieren:} Was die Sitzung schon bekommen hat, kommt nicht erneut. Was sich
+      seither geändert hat, wird einmal als \code{CHANGED} gemeldet.
+\item \textbf{Schneiden:} höchstens \code{max\_statements}, nur oberhalb von
+      \code{min\_relevance}. Bleibt nichts übrig, wird nichts eingespielt.
+\item \textbf{Formatieren:} Blöcke \code{GLOSSARY}, \code{CONTEXT GRAPH}, \code{DOCUMENTS} und
+      \code{NOTE} für genannte Kennungen, die der Graph nicht kennt.
+\end{enumerate}
+
+\textbf{Relevanz.} Rangfusion allein liefert keine absolute Größe: Auch der beste Treffer zu
+einer belanglosen Eingabe steht auf Platz eins. Deshalb wird der fusionierte Rang
+$r(s)\in[0,1]$ mit der Evidenz $e(s)$ skaliert, dem größeren aus Kosinus-Ähnlichkeit und
+lexikalischer Deckung, linear abgebildet zwischen einer Untergrenze und voller Wirkung:
+\begin{align*}
+  \mathrm{rel}(s) &= w_{\mathrm{Quelle}}(s)\cdot\bigl(r(s)\cdot e(s) + b_{\mathrm{genannt}}(s)
+      + b_{\mathrm{Fokus}}(s) + b_{\mathrm{Tätigkeit}}(s)\bigr),\\[2pt]
+  e(s) &= \min\Bigl(1,\ \max\Bigl(0,\ \frac{\max(\cos(s),\,\mathrm{lex}(s))-0{,}35}{0{,}55-0{,}35}\Bigr)\Bigr).
+\end{align*}
+Das Quellengewicht ist $1{,}0$ für Menschen, $0{,}85$ für Agenten und $0{,}75$ für die
+Extraktion. Nennt die Eingabe Knoten, zählen reine Texttreffer auf unbeteiligten Knoten nur
+noch zu 30\,\%: Gefragt ist nach dem Genannten, nicht nach Ähnlichem.
+
+\textbf{Arbeitsaufträge.} Ein Auftrag nennt die Regeln nicht, die für ihn gelten. Der Leseweg
+schätzt daher aus dem Wortlaut, was getan werden soll (\emph{code}, \emph{test},
+\emph{versioning}, \emph{operations}, \emph{design}, \emph{organization}): Ein einleitendes Verb
+entscheidet, sonst zählen Wortstämme; eine Anweisung ohne jedes Signal gilt als Arbeit am
+Code. Regeln dieser Tätigkeit auf der Kette des Arbeitsorts erhalten den Bonus
+$b_{\mathrm{Tätigkeit}}$. Was nur mitgilt, erhält einen Anteil davon: Coderegeln beim Testen
+65\,\%, Architekturregeln beim Programmieren 70\,\%, allgemeine Regeln 65\,\%. Mit jedem
+Schritt nach oben nimmt der Bonus leicht ab, aber nie unter drei Viertel. Anteile, Untergrenze
+und Quellengewichte sind so gewählt, dass eine geltende Regel die Schwelle aus eigener Kraft
+nimmt, gleich aus welcher Quelle und in welcher Tiefe; ein Test hält diese Invariante fest.
+Die Boni für genannte Knoten und den Fokus gelten dagegen nur für Fragen; in einem Auftrag
+würden sie Fakten über den Arbeitsort vor die Regeln schieben, die dort gelten.
+
+\section{Einbindung in Claude Code}
+
+\begin{center}
+\begin{tabular}{|l||L{11.6cm}|}
+\hline
+\code{SessionStart} & bindet die Sitzung über \code{.contextgraph.yaml}, startet bei Bedarf den Dienst, nennt dem Agenten die Arbeitsregeln; nach \code{/clear} und nach einer Verdichtung des Kontexts wird das Sitzungsgedächtnis geleert, damit Regeln erneut ankommen\\ \hline
+\code{UserPromptSubmit} & führt \code{/context-graph}-Befehle aus; spielt sonst den Kontext ein und reiht die Eingabe zum Mitschreiben ein\\ \hline
+MCP-Werkzeuge & \code{cg\_search}, \code{cg\_neighborhood}, \code{cg\_remember}, \code{cg\_conflicts}, \code{cg\_resolve}, \code{cg\_forget}, \code{cg\_ontology}, \code{cg\_read\_document}, \code{cg\_write\_document}, \code{cg\_status}\\ \hline
+Befehle & \code{/context-graph} mit \code{new}, \code{focus}, \code{reload}, \code{validate}, \code{ontology [test]}, \code{unassigned}, \code{move}, \code{conflicts}, \code{status}, \code{unbind}\\ \hline
+\end{tabular}
+\end{center}
+
+Ein Hook darf eine Sitzung nie blockieren: Fehler enden in Schweigen oder, bei ausdrücklichen
+Befehlen, in einer kurzen Meldung. Sitzungen ohne Bindung kosten eine Dateiprüfung und starten
+keinen Dienst. \code{cg\_resolve} und \code{cg\_forget} sind ausdrücklichen Entscheidungen des
+Menschen vorbehalten. Die Kommandozeile \code{cg} bietet dieselben Funktionen außerhalb einer
+Sitzung und schreibt als Mensch.
+
+\section{Evaluation}
+
+\subsection{Offline-Tests}
+
+\NTests{} Tests laufen ohne Netz, ohne Sprachmodell und ohne Kosten in wenigen Sekunden. Ein
+Isolationswächter auf Interpreterebene bricht jeden Test ab, der das echte Heimverzeichnis
+berührt, eine Verbindung außerhalb von \code{localhost} öffnet oder \code{claude} startet. Die
+Klienten laufen dabei unter dem ältesten vorgesehenen Interpreter, der Store gegen eine
+Vertragssuite, die jede künftige Implementierung unverändert bestehen muss.
+
+\subsection{Synthetische Welten mit bekannter Wahrheit}\label{sec:welten}
+
+Ein Generator baut aus einem Seed ein fiktives Projekt: Scaffold, Ontologie und rund 250
+Aussagen in der Reihenfolge, in der ein Team sie machen würde, darunter absichtlich
+22~Dubletten, 18~Ablösungen, 16~Widersprüche, Erwähnungen ohne Elternknoten und Regeln, die in
+einer fokussierten Sitzung fallen, ohne den Knoten zu nennen. Dazu kommen 60~direkte Fragen und
+30~Arbeitsaufträge mit Soll-Antworten. Ein stärkeres Modell formuliert die Eingaben
+umgangssprachlich, zum Teil auf Deutsch; ein kleineres extrahiert, sieht also nie seine eigene
+Formulierung. Die Entwicklungswelt (\glqq Lumen\grqq) und die Abnahmewelt (\glqq Harbor\grqq)
+teilen kein Thema: Alle Typnamen, die Kennungsmuster und ein Drittel der Aspekte sind
+verschieden. Kalibriert wurde ausschließlich auf der Entwicklungswelt. Danach wurde der Stand
+eingefroren und die Abnahmewelt genau einmal gemessen. Jede Äußerung geht denselben Weg wie in
+einer echten Sitzung.
+
+\begin{center}
+\begin{tabular}{|L{6.7cm}||c|c|c|}
+\hline
+Messgröße & Ziel & Entwicklung & Abnahme\\ \hline
+Platzierung: richtiger Elternknoten & $\ge 95\,\%$ & \DevPlacement\,\% & \AccPlacement\,\%\\ \hline
+Slot-Zuordnung (paarweises F1) & $\ge 0{,}90$ & \DevSlot & \AccSlot\\ \hline
+Konflikte und Ablösungen erkannt & $\ge 90\,\%$ & \DevFindings\,\% & \AccFindings\,\%\\ \hline
+\quad Fehlalarme unter den Meldungen & $\le 5\,\%$ & \DevFalse\,\% & \AccFalse\,\%\\ \hline
+Soll-Aussage eingespielt (Fragen) & $\ge 95\,\%$ & \DevQuestions\,\% & \AccQuestions\,\%\\ \hline
+Soll-Regeln eingespielt (Aufträge) & $\ge 90\,\%$ & \DevOrders\,\% & \AccOrders\,\%\\ \hline
+Zeichen pro Eingabe, Median & $\le 3000$ & \DevChars & \AccChars\\ \hline
+Lese-Latenz p95 & $\le 50$\,ms & \DevLatency\,ms & \AccLatency\,ms\\ \hline
+\end{tabular}
+\end{center}
+
+\AbnahmeFazit
+
+\subsection{Nutzen für den Agenten}
+
+Ein Team nennt zwanzig Konventionen nebenbei, auf drei Ebenen (Projekt, Komponente,
+Teilkomponente), mit Überschreibungen und einer ausdrücklichen Änderung. Danach löst ein Agent
+\BenefitTasks{} Programmieraufgaben, in denen keine Regel vorkommt. Sein Code wird maschinell
+gegen die Regeln geprüft, die am Arbeitsort gelten: Einrückung, Namensschema, Kopfzeile,
+verbotene Module, Fehlerbehandlung, Typannotationen, Zeilenlänge, Testrahmen. Verglichen werden
+vier Bedingungen bei gleichem Agenten (Claude Haiku~5.5) und gleichem Arbeitsort: kein Kontext,
+der gesamte Chatverlauf, die Einspielung von ContextGraph über den Produktionspfad und ein
+Orakel mit genau den geltenden Regeln. Die zweite Messung fügt Graph und Chatverlauf
+\BenefitNoise{} Aussagen über andere Komponenten hinzu.
+
+\begin{center}
+\begin{tabular}{|l||c|c||c|c|}
+\hline
+ & \multicolumn{2}{c||}{nur die 20 Regeln} & \multicolumn{2}{c|}{mit \BenefitNoise{} weiteren Aussagen}\\ \hline
+Bedingung & Regeltreue [95\,\%-KI] & Token & Regeltreue [95\,\%-KI] & Token\\ \hline
+ohne Kontext & \BSNone\,\% \BSNoneCI & 0 & \BLNone\,\% \BLNoneCI & 0\\ \hline
+Chatverlauf & \BSDump\,\% \BSDumpCI & \BSDumpTokens & \BLDump\,\% \BLDumpCI & \BLDumpTokens\\ \hline
+ContextGraph & \textbf{\BSGraph\,\%} \BSGraphCI & \BSGraphTokens & \textbf{\BLGraph\,\%} \BLGraphCI & \BLGraphTokens\\ \hline
+Orakel & \BSOracle\,\% \BSOracleCI & \BSOracleTokens & \BLOracle\,\% \BLOracleCI & \BLOracleTokens\\ \hline
+\end{tabular}
+\end{center}
+
+Regeltreue ist der Anteil der geltenden Regeln, die der Code einhält; das Intervall stammt aus
+einem Bootstrap über die Aufgaben, die Tokenzahl ist aus der Zeichenzahl geschätzt. Drei Dinge
+sind abzulesen. Ohne Kontext hält der Agent nur ein, was ohnehin üblich ist. ContextGraph
+erreicht das Orakel, obwohl es die Regeln aus beiläufigen Sätzen selbst gewinnen, einordnen
+und zur Aufgabe wiederfinden muss. Und der Chatverlauf erreicht bei dieser Größe dasselbe: Ein
+aktuelles Modell findet zwanzig Regeln auch unter \BenefitGraphStatements{} Zeilen. Der
+Unterschied liegt im Preis. Der Chatverlauf kostet hier \BLDumpTokens{} Token je Eingabe und
+wächst mit jedem Satz, den das Team je gesagt hat; die Einspielung bleibt bei rund
+\BLGraphTokens{} Token, das sind \BLTokenShare\,\% davon, gleich wie groß das Gedächtnis wird.
+
+\subsection{Echte Sitzungen mit und ohne Plugin}
+
+Der Benchmark oben übergibt die Einspielung direkt an einen Modellaufruf. Die letzte Messung
+ändert nur noch das Plugin. Jede der \ETasks{} Aufgaben läuft als eigene, nicht interaktive
+Claude-Code-Sitzung: einmal in einem leeren Verzeichnis ohne Plugin, einmal in einem
+Repository, das den Graphen über \code{.contextgraph.yaml} bindet, mit geladenem Plugin. Hooks,
+Dienststart, Bindung, Fokus und Einspielung laufen dabei ab wie bei einem Nutzer. Der Dienst
+beantwortete genau \EPrompts{} Eingaben und spielte im Mittel \EInjectedMean{} Aussagen ein.
+
+\begin{figure}[!htb]
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=0.034cm,line width=0.6pt,font=\small]
+  \draw (0,0)--(14.2,0);
+  \draw (0,0)--(0,108);
+  \foreach \y in {0,25,50,75,100} \draw (2pt,\y)--(-2pt,\y) node[left]{\y};
+  \node[rotate=90,anchor=south] at (-0.95,50) {Regeltreue in \%};
+  \foreach \x/\h/\lab/\val/\shade in {
+      0.45/\BLNoneRaw/ohne Kontext/\BLNone/15,
+      2.65/\BLDumpRaw/Chatverlauf/\BLDump/15,
+      4.85/\BLGraphRaw/ContextGraph/\BLGraph/55,
+      7.05/\BLOracleRaw/Orakel/\BLOracle/15,
+      10.05/\EOffRaw/ohne Plugin/\EOff/15,
+      12.25/\EOnRaw/mit Plugin/\EOn/55} {
+    \draw[fill=black!\shade] (\x,0) rectangle ++(1.4,\h);
+    \node[above] at (\x+0.7,\h) {\val};
+    \node[below,font=\footnotesize] at (\x+0.7,0) {\lab};
+  }
+  \node[font=\footnotesize] at (4.45,-22) {Modellaufruf, \BenefitGraphStatements{} Aussagen im Gedächtnis};
+  \node[font=\footnotesize] at (11.85,-22) {echte Claude-Code-Sitzungen};
+  \draw[dashed] (9.25,-28)--(9.25,108);
+\end{tikzpicture}
+\end{center}
+\caption{Anteil der geltenden Projektregeln, die der Code des Agenten einhält; je
+\BenefitTasks{} Aufgaben.}
+\label{fig:nutzen}
+\end{figure}
+
+Ohne Plugin hält der Agent \EOff\,\% der geltenden Regeln ein (95\,\%-Intervall \EOffCI), mit
+Plugin \EOn\,\% (\EOnCI). Sämtliche Regeln einer Aufgabe erfüllt er ohne Plugin in
+\EOffAll\,\% der Fälle, mit Plugin in \EOnAll\,\%. Abbildung~\ref{fig:nutzen} stellt beide
+Messungen nebeneinander. Dass ContextGraph, Orakel und Plugin auf dieselbe Zahl kommen, ist
+kein Zufall der Rundung: In jeder dieser Bedingungen scheitern vier von 454 Einzelprüfungen,
+und zwar fast durchweg an denselben Stellen, etwa an der gewohnten Zeile
+\code{if \_\_name\_\_ == "\_\_main\_\_"} am Ende einer Testdatei. Das ist die Grenze des
+Agenten, nicht die des Kontexts. Mit einem stärkeren Agenten verschwindet sie: Claude
+Sonnet~5.5 hält in \ESTasks{} der Aufgaben ohne Plugin \ESOff\,\% der Regeln ein, mit Plugin
+\ESOn\,\%.
+
+\FloatBarrier
+\subsection{Skalierung}
+
+\ScaleFazit
+
+\section{Was das Altsystem lehrte und was die Kalibrierung ergab}\label{sec:lehren}
+
+Aus dem Vorgängersystem wurden Erfahrungen übernommen, nicht Code:
+
+\begin{itemize}
+\setlength{\itemsep}{0.1em}
+\item Der Isolationswächter wurde zuerst gebaut. Kein Test kann Produktivdaten berühren oder
+      Kosten auslösen.
+\item Aspekte werden nie über Vektorähnlichkeit zusammengelegt; das hatte dort gültige
+      Entscheidungen stillschweigend abgelöst.
+\item Gespeichert wird der Rohwert, verglichen der Lebenszyklus-Zustand. Die umgekehrte Praxis
+      hatte bei Statuswechseln beide Aussagen deaktiviert.
+\item Ob Ablösung oder Widerspruch, entscheidet das Merkmal \code{revision}, nicht das Modell.
+\item Boni für genannte Knoten und den Fokus gelten nur für Fragen.
+\item Die Bewertung spiegelt den Produktionspfad und hält eine Welt zurück, die die
+      Entwicklung nie gesehen hat.
+\end{itemize}
+
+Die Kalibrierung auf der Entwicklungswelt und der Nutzen-Benchmark haben den ersten Entwurf an
+acht Stellen verändert, und jede Änderung hat einen Befund hinter sich:
+
+\begin{itemize}
+\setlength{\itemsep}{0.1em}
+\item \code{max\_statements} steigt von 10 auf 24. An einem Arbeitsort gelten leicht
+      zwanzig Regeln zugleich; mit zehn kamen nur zwei Drittel an. Fragen erreichen die Grenze
+      selten, weil \code{min\_relevance} vorher schneidet.
+\item Die Tätigkeit wird aus Verben und Wortstämmen bestimmt. Die Ähnlichkeit zu Beispielsätzen,
+      wie sie das Altsystem nutzte, ordnete \glqq ok\grqq{} einer Tätigkeit zu und einen echten
+      Auftrag keiner.
+\item Die Evidenz zählt erst ab einem Kosinus von 0{,}35 und voll ab 0{,}55: Belanglose
+      Eingaben erreichten bis 0{,}39, echte Treffer im Median 0{,}70.
+\item Vektoren beschreiben den Satz allein. Knotenname und Aspekt im Vektor machten alle
+      Aussagen eines Slots einander ähnlich und trieben den Prüfer zu Fehlalarmen.
+\item Einwortnamen ordnender Scaffold-Knoten (\glqq Work\grqq, \glqq Team\grqq) zählen nur in
+      exakter Schreibweise; sonst nennt \glqq it works\grqq{} einen Knoten.
+\item Eine behauptete Änderung wird ein zweites Mal geprüft, ohne Blick auf den Graphen. Das
+      Extraktionsmodell sieht die bisherigen Werte und erklärte deshalb schlichte Feststellungen
+      zur Änderung; drei von sechzehn eingebauten Widersprüchen wurden so stillschweigend
+      ersetzt, statt als Konflikt zu erscheinen.
+\item Eine Sicht in anderer Schreibweise (\glqq Naming [Files]\grqq) wird als die deklarierte
+      Sicht verstanden. Vorher entstand daraus ein freier Aspekt, den keine speziellere Regel
+      überdecken konnte.
+\item Regeln, die nur mitgelten, lagen aus extrahierter Quelle und einige Ebenen über dem
+      Arbeitsort knapp unter der Schwelle. Anteile und Untergrenze sind seither als Invariante
+      festgelegt (Abschnitt~\ref{sec:leseweg}).
+\end{itemize}
+
+Zwei Änderungen sind jünger als die Abnahmemessung und in deren Zahlen nicht enthalten. Ein
+großgeschriebenes Typwort bleibt Teil des Namens: Ein Dienst namens \glqq Tracking Service\grqq{}
+hatte in der Abnahmewelt sein zweites Wort verloren, weil dort ein Typ \code{service} heißt.
+Und alles, was um einen Slot konkurriert, gehört zu einem Konflikt statt zu einem je Paar; das
+ergab der Skalierungstest. Die Entwicklungswelt liefert mit dem endgültigen Stand dieselben
+Ergebnisse wie zuvor. Die Abnahmewelt wurde nicht erneut gemessen, damit sie bleibt, was sie
+sein soll.
+
+\section{Grenzen und Ausblick}
+
+\GrenzenFazit
+
+Bewusst nicht Teil von Version~1 sind ein entfernter Graph mit Rechten und Synchronisation,
+Importer für Fremdsysteme, eine Visualisierung, ein Geheimnisfilter und bitemporale
+Gültigkeit. Vorbereitet sind sie durch die \code{GraphStore}-Schnittstelle, einen einzigen
+Schreibweg, in den sich ein Filter einhängen lässt, portable Dateien und einen Zeitstempel je
+Aussage.
+
+\textbf{Reproduzierbarkeit.} Quelltext, Tests, beide Welten und die Rohdaten aller Messungen
+liegen unter \code{github.com/FatAko/context-graph}. Die Zahlen dieses Berichts werden aus den
+Ergebnisdateien in \code{eval/results/} erzeugt; \code{eval/README.md} nennt den Befehl zu
+jeder Messung.
+
+\end{document}
