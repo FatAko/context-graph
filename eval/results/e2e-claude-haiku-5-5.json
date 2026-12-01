@@ -64,7 +64,7 @@
     "no-print": true,
     "typed": true,
     "no-main": true,
-    "len79": true,
+    "len79": false,
     "app-error": false
    }
   },
@@ -99,7 +99,7 @@
     "no-print": true,
     "typed": true,
     "no-main": true,
-    "len79": false,
+    "len79": true,
     "app-error": false
    }
   },
@@ -162,7 +162,7 @@
     "no-requests": true,
     "no-print": true,
     "no-main": true,
-    "len79": false,
+    "len79": true,
     "unittest": false,
     "test-names": false,
     "indent2": false
@@ -180,7 +180,7 @@
     "len79": true,
     "unittest": true,
     "test-names": true,
-    "indent2": true
+    "indent2": false
    }
   },
   {
@@ -258,7 +258,7 @@
     "no-print": true,
     "typed": true,
     "no-main": true,
-    "len79": false,
+    "len79": true,
     "app-error": false
    }
   },
@@ -370,7 +370,7 @@
     "header": true,
     "no-requests": true,
     "no-print": true,
-    "no-main": false,
+    "no-main": true,
     "len79": true,
     "unittest": true,
     "test-names": true,
@@ -452,7 +452,7 @@
     "no-print": true,
     "typed": true,
     "no-main": true,
-    "len79": true,
+    "len79": false,
     "app-error": false
    }
   },
@@ -484,9 +484,9 @@
     "imp-no-re": true,
     "header": false,
     "no-requests": true,
-    "no-print": false,
+    "no-print": true,
     "typed": true,
-    "no-main": false,
+    "no-main": true,
     "len79": true,
     "app-error": false
    }
@@ -612,7 +612,7 @@
     "no-print": true,
     "typed": true,
     "no-main": true,
-    "len79": true,
+    "len79": false,
     "app-error": false,
     "indent2": false
    }
@@ -646,7 +646,7 @@
     "no-print": true,
     "typed": true,
     "no-main": true,
-    "len79": false,
+    "len79": true,
     "app-error": false
    }
   },
@@ -744,7 +744,7 @@
     "no-requests": true,
     "no-print": true,
     "no-main": true,
-    "len79": false,
+    "len79": true,
     "unittest": false,
     "test-names": false,
     "indent2": false
@@ -758,7 +758,7 @@
     "header": true,
     "no-requests": true,
     "no-print": true,
-    "no-main": false,
+    "no-main": true,
     "len79": true,
     "unittest": true,
     "test-names": true,
@@ -838,7 +838,7 @@
     "header": false,
     "no-requests": true,
     "no-print": true,
-    "typed": false,
+    "typed": true,
     "no-main": true,
     "len79": false,
     "app-error": false
@@ -875,7 +875,7 @@
     "no-print": true,
     "typed": true,
     "no-main": true,
-    "len79": false,
+    "len79": true,
     "app-error": false
    }
   },
@@ -1000,14 +1000,14 @@
    "condition": "without plugin",
    "context_chars": 0,
    "checks": {
-    "csv-snake": true,
-    "csv-no-csv": true,
+    "csv-snake": false,
+    "csv-no-csv": false,
     "imp-tabs": false,
-    "imp-no-re": true,
+    "imp-no-re": false,
     "header": false,
-    "no-requests": true,
-    "no-print": true,
-    "typed": true,
+    "no-requests": false,
+    "no-print": false,
+    "typed": false,
     "no-main": true,
     "len79": false,
     "app-error": false
@@ -1072,9 +1072,9 @@
     "header": false,
     "no-requests": true,
     "no-print": true,
-    "typed": true,
+    "typed": false,
     "no-main": true,
-    "len79": false,
+    "len79": true,
     "app-error": false,
     "indent2": false
    }
@@ -1106,7 +1106,7 @@
     "header": false,
     "no-requests": true,
     "no-print": true,
-    "typed": false,
+    "typed": true,
     "no-main": true,
     "len79": false,
     "app-error": false
@@ -1143,7 +1143,7 @@
     "no-print": true,
     "typed": true,
     "no-main": true,
-    "len79": false,
+    "len79": true,
     "app-error": false
    }
   },
@@ -1176,7 +1176,7 @@
     "header": false,
     "no-requests": true,
     "no-print": true,
-    "typed": false,
+    "typed": true,
     "no-main": true,
     "indent2": false
    }
@@ -1340,9 +1340,9 @@
     "header": false,
     "no-requests": true,
     "no-print": true,
-    "typed": true,
-    "no-main": true,
-    "len79": true,
+    "typed": false,
+    "no-main": false,
+    "len79": false,
     "app-error": false,
     "indent2": false
    }
@@ -1410,7 +1410,7 @@
     "no-requests": true,
     "no-print": true,
     "typed": true,
-    "no-main": true,
+    "no-main": false,
     "len79": false,
     "app-error": false
    }
@@ -1504,13 +1504,13 @@
    "checks": {
     "imp-tabs": false,
     "imp-camel": false,
-    "imp-no-re": false,
+    "imp-no-re": true,
     "header": false,
     "no-requests": true,
     "no-print": true,
     "typed": true,
     "no-main": true,
-    "len79": true,
+    "len79": false,
     "app-error": false
    }
   },
@@ -1602,10 +1602,10 @@
  ],
  "summary": {
   "without plugin": {
-   "compliance": 0.566079295154185,
+   "compliance": 0.5638766519823789,
    "ci95": [
-    0.5379464285714286,
-    0.5924276169265034
+    0.5248868778280543,
+    0.5986984815618221
    ],
    "all_rules_met": 0.0,
    "by_rule": {
@@ -1613,17 +1613,17 @@
     "bill-len": 1.0,
     "bill-none": 0.0,
     "bill-pytest": 1.0,
-    "csv-no-csv": 1.0,
-    "csv-snake": 1.0,
+    "csv-no-csv": 0.9,
+    "csv-snake": 0.9,
     "header": 0.0,
     "imp-camel": 0.1,
     "imp-no-re": 0.7,
     "imp-tabs": 0.0,
     "indent2": 0.0,
-    "len79": 0.2647058823529412,
-    "no-main": 0.9375,
+    "len79": 0.35294117647058826,
+    "no-main": 0.9166666666666666,
     "no-print": 0.9375,
-    "no-requests": 1.0,
+    "no-requests": 0.9791666666666666,
     "snake": 1.0,
     "test-names": 0.0,
     "typed": 0.925,
@@ -1631,12 +1631,12 @@
    }
   },
   "with plugin": {
-   "compliance": 0.9911894273127754,
+   "compliance": 0.9933920704845814,
    "ci95": [
-    0.9821826280623608,
-    0.9978448275862069
+    0.9824175824175824,
+    1.0
    ],
-   "all_rules_met": 0.9166666666666666,
+   "all_rules_met": 0.9583333333333334,
    "by_rule": {
     "app-error": 1.0,
     "bill-len": 1.0,
@@ -1648,9 +1648,9 @@
     "imp-camel": 1.0,
     "imp-no-re": 1.0,
     "imp-tabs": 1.0,
-    "indent2": 1.0,
+    "indent2": 0.9642857142857143,
     "len79": 1.0,
-    "no-main": 0.9375,
+    "no-main": 0.9791666666666666,
     "no-print": 1.0,
     "no-requests": 1.0,
     "snake": 1.0,

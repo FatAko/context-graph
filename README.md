@@ -33,8 +33,8 @@ only difference is the plugin:
 
 | | rules followed | all rules of a task met |
 | --- | --- | --- |
-| without the plugin | 56.6 % | 0 % |
-| with the plugin | **99.1 %** | 92 % |
+| without the plugin | 56.4 % | 0 % |
+| with the plugin | **99.3 %** | 96 % |
 
 **Against the alternatives**, as a direct model call with 810 statements in memory: no context
 58.4 %, the whole chat log 99.1 % at about 13,700 tokens per prompt, ContextGraph 99.1 % at
