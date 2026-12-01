@@ -165,6 +165,8 @@ class Service:
             if latest is not None:
                 return latest
         session = self.sessions.get(session_id or "unknown")
+        if session.id.startswith("cli:"):
+            session.transient = True
         if cwd:
             session.cwd = cwd
         if routing is not None:
@@ -172,10 +174,27 @@ class Service:
         return session
 
     def bound(self, session_id: str, cwd: str = "") -> tuple[Session, Graph]:
+        """The bound session of a tool call and its graph.
+
+        A client may report a stale session id (after ``/clear`` the id changes while
+        the MCP server keeps running); then the latest bound session of the same
+        working directory is meant.
+        """
         session = self.session(session_id, cwd)
+        if not session.bound and cwd:
+            session = self.sessions.latest_in(cwd) or session
         if not session.bound:
             raise LookupError(NOT_BOUND)
         return session, self.graph(session.graph)
+
+    def cli_session(self, graph_name: str, author: str = "") -> Session:
+        """A session for the command line: bound to one graph, never persisted."""
+        session = self.sessions.get(f"cli:{graph_name}")
+        session.transient = True
+        session.author = author or session.author
+        if session.graph != graph_name:
+            self.bind(session, graph_name)
+        return session
 
     def bind(self, session: Session, name: str, *, repo: RepoFile | None = None) -> Graph:
         """Bind a session to a graph. Files are (re)loaded; invalid files keep the last valid state."""
@@ -191,7 +210,7 @@ class Service:
             session.graph = name
             session.bound_at = time.time()
             session.repo_file = str(repo.path) if repo else ""
-            session.choices = []
+            self.sessions.offer(session, [])
             self.set_focus(session, repo.focus if repo and repo.focus else None, save=False)
             self.sessions.save(session)
             return graph
@@ -297,25 +316,35 @@ class Service:
         self.counters["captured"] += 1
         return True
 
-    def remember(self, session: Session, graph: Graph, statement: str, fields: dict | None = None) -> list[WriteResult]:
-        """Write at once, as an agent. With ``aspect`` and ``value`` given nothing is asked of a
-        model; otherwise the statement is structured by the extraction model first."""
+    def remember(
+        self,
+        session: Session,
+        graph: Graph,
+        statement: str,
+        fields: dict | None = None,
+        *,
+        source: str = SOURCE_AGENT,
+    ) -> list[WriteResult]:
+        """Write at once - as an agent through ``cg_remember``, as a human from the command line.
+
+        With ``aspect`` and ``value`` given nothing is asked of a model; otherwise
+        the statement is structured by the extraction model first.
+        """
         statement = (statement or "").strip()
         if not statement:
             raise ValueError("cg_remember needs a statement.")
         fields = {k: v for k, v in (fields or {}).items() if v not in (None, "")}
         focus = session.focus or graph.default_focus()
+        author = "agent" if source == SOURCE_AGENT else (session.author or "user")
         if fields.get("aspect") and fields.get("value"):
             try:
                 proposals = [Proposal.from_raw({**fields, "text": statement})]
             except ProposalError as error:
                 raise ValueError(str(error)) from None
         else:
-            context = Context(focus=focus, scope=focus_scope(graph.store, focus), author="agent")
+            context = Context(focus=focus, scope=focus_scope(graph.store, focus), author=author)
             proposals = extract(graph, statement, context, self.llm, self.route_for(graph, session.routing)).proposals
-        results = [
-            graph.writer.write(p, source=SOURCE_AGENT, author="agent", session=session.id, focus=focus) for p in proposals
-        ]
+        results = [graph.writer.write(p, source=source, author=author, session=session.id, focus=focus) for p in proposals]
         for result in results:
             self.counters[f"written_{result.outcome}"] += 1
         return results

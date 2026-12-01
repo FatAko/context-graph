@@ -15,6 +15,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from .. import paths
 from ..config import ConfigError
+from ..constants import SOURCE_AGENT, SOURCE_HUMAN, SOURCES
 from ..llm import LlmError
 from ..loader import load_jsonl
 from ..store import StoreError
@@ -49,6 +50,7 @@ class Api:
             "/tool/read_document": self.tool_read_document,
             "/tool/write_document": self.tool_write_document,
             "/tool/status": self.tool_status,
+            "/remember": self.remember,
             "/load": self.load,
             "/drain": self.drain,
             "/shutdown": self.shutdown,
@@ -57,6 +59,9 @@ class Api:
     # --- sessions and hooks ----------------------------------------------------
 
     def _session(self, payload: dict):
+        """The session a request speaks for. The command line names a graph instead of a session."""
+        if payload.get("graph"):
+            return self.service.cli_session(str(payload["graph"]), str(payload.get("author") or ""))
         session = self.service.session(str(payload.get("session") or ""), str(payload.get("cwd") or ""), payload.get("routing"))
         if payload.get("author") and not session.author:
             session.author = str(payload["author"])[:60]
@@ -86,6 +91,9 @@ class Api:
     # --- tools -----------------------------------------------------------------
 
     def _bound(self, payload: dict):
+        if payload.get("graph"):
+            session = self._session(payload)
+            return session, self.service.graph(session.graph)
         return self.service.bound(str(payload.get("session") or ""), str(payload.get("cwd") or ""))
 
     def tool_search(self, payload: dict) -> dict:
@@ -99,10 +107,20 @@ class Api:
         return {"text": self.service.neighborhood(session, graph, str(arguments.get("node") or ""), arguments.get("depth") or 1)}
 
     def tool_remember(self, payload: dict) -> dict:
+        return self._remember(payload, SOURCE_AGENT)
+
+    def remember(self, payload: dict) -> dict:
+        """The command line writes as a human unless it says otherwise."""
+        source = str(payload.get("source") or SOURCE_HUMAN)
+        if source not in SOURCES:
+            raise ValueError(f"unknown source '{source}'")
+        return self._remember(payload, source)
+
+    def _remember(self, payload: dict, source: str) -> dict:
         session, graph = self._bound(payload)
         arguments = dict(payload.get("arguments") or {})
         statement = str(arguments.pop("statement", "") or "")
-        results = self.service.remember(session, graph, statement, arguments)
+        results = self.service.remember(session, graph, statement, arguments, source=source)
         if not results:
             return {"text": "Nothing stored: no durable rule, decision or fact was found in the statement."}
         return {"text": "\n".join(result.summary() for result in results), "results": [r.to_dict() for r in results]}
@@ -144,7 +162,7 @@ class Api:
     # --- administration ----------------------------------------------------------
 
     def load(self, payload: dict) -> dict:
-        graph = self.service.graph(str(payload.get("graph") or ""))
+        _, graph = self._bound(payload)
         return load_jsonl(graph, str(payload.get("path") or ""))
 
     def drain(self, payload: dict) -> dict:

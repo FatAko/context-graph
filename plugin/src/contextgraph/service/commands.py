@@ -100,7 +100,9 @@ def choose(service: Service, session: Session, text: str, cwd: str = "") -> str 
 
     Anything else withdraws the offer and is treated as a normal prompt (returns None).
     """
-    offered, session.choices = session.choices, []
+    offered = session.choices
+    if offered:
+        service.sessions.offer(session, [])
     answer = text.strip()
     if not offered or len(answer) > 100:
         return None
@@ -153,12 +155,12 @@ def _list_graphs(service: Service, session: Session) -> str:
     names = paths.list_graphs()
     available = ", ".join(templates.list_templates())
     if not names:
-        session.choices = []
+        service.sessions.offer(session, [])
         return (
             "There are no context graphs on this machine yet.\n"
             f"Create one with /context-graph new <name> [--template <t>] (templates: {available})."
         )
-    session.choices = names
+    service.sessions.offer(session, names)
     lines = ["Context graphs on this machine:"]
     for number, name in enumerate(names, 1):
         mark = "  (bound to this session)" if name == session.graph else ""

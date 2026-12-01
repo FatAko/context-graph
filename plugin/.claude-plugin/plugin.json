@@ -1,0 +1,9 @@
+{
+  "name": "context-graph",
+  "version": "1.0.0",
+  "description": "ContextGraph: a structured project memory for Claude Code. Rules, decisions and facts live in a graph; every prompt gets only the part that matters for it - without a model call, in milliseconds.",
+  "author": { "name": "Fatih Akoglan" },
+  "repository": "https://github.com/FatAko/context-graph",
+  "license": "MIT",
+  "keywords": ["memory", "context", "knowledge-graph", "rules", "decisions"]
+}

@@ -1,0 +1,220 @@
+#!/usr/bin/env python3
+"""cg - the ContextGraph command line. A thin client of the local service; standard library only.
+
+    cg status                        state of the service (starts nothing)
+    cg start | stop | restart        control the service
+    cg log [-n LINES]                tail of the service log
+    cg graphs                        list graphs
+    cg new NAME [--template T]       create a graph from a template
+
+    cg GRAPH status|reload|validate|ontology [test]|unassigned|conflicts
+    cg GRAPH focus ...               (per session only; shown for completeness)
+    cg GRAPH move NODE PARENT        re-hang a node
+    cg GRAPH search QUERY... [-k N]  search like the read path
+    cg GRAPH around NODE [--depth N] neighbourhood of a node
+    cg GRAPH remember TEXT [--node N --aspect A --value V --kind K --modality M --revision] [--as agent]
+                                     write a statement - as a human unless told otherwise
+    cg GRAPH resolve CONFLICT WINNER decide a conflict
+    cg GRAPH forget STATEMENT        reject a statement
+    cg GRAPH load PATH               load a .jsonl file or a folder of them
+    cg GRAPH doc read KEY [SECTION]
+    cg GRAPH doc write KEY FILE [--node N]
+    cg GRAPH check                   run the checker now and wait for it
+
+    cg statusline [--install]        show (or install) the status line setting for Claude Code
+"""
+
+from __future__ import annotations
+
+import argparse
+import getpass
+import json
+import os
+import shlex
+import signal
+import sys
+import time
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+
+from contextgraph import client, paths  # noqa: E402
+
+GRAPH_COMMANDS = ("status", "reload", "validate", "ontology", "unassigned", "conflicts", "focus", "move", "help")
+
+
+def fail(message):
+    sys.stderr.write(str(message).rstrip() + "\n")
+    return 1
+
+
+def call(path, payload=None, timeout=150.0, start=True):
+    """POST to the service, starting it first if needed."""
+    if start and client.service_status() is None and client.ensure_service(wait=90.0) is None:
+        raise client.ServiceError(
+            "The service did not start. The first start installs dependencies; see `cg log`."
+        )
+    return client.post(path, payload or {}, timeout=timeout)
+
+
+def stop_service():
+    try:
+        client.post("/shutdown", {}, timeout=2.0)
+    except client.ServiceError:
+        try:
+            os.kill(int(paths.pid_file().read_text().strip()), signal.SIGTERM)
+        except (OSError, ValueError):
+            return False
+    deadline = time.time() + 8
+    while time.time() < deadline and client.service_status(0.3) is not None:
+        time.sleep(0.2)
+    return True
+
+
+def statusline(install):
+    script = Path(__file__).resolve().parent / "cg-statusline.py"
+    setting = {"type": "command", "command": "python3 %s" % shlex.quote(str(script))}
+    settings_file = Path.home() / ".claude" / "settings.json"
+    if not install:
+        print("Add this to %s to show `cg: <graph> › <focus>` in Claude Code:\n" % settings_file)
+        print(json.dumps({"statusLine": setting}, indent=2))
+        print("\nOr run `cg statusline --install` (only if no status line is configured yet).")
+        return 0
+    try:
+        settings = json.loads(settings_file.read_text(encoding="utf-8")) if settings_file.is_file() else {}
+    except ValueError:
+        return fail("%s is not valid JSON; not touching it." % settings_file)
+    if settings.get("statusLine"):
+        return fail(
+            "A status line is already configured in %s; not replacing it. "
+            "See the comment in %s for how to combine both." % (settings_file, script)
+        )
+    backup = settings_file.with_suffix(".json.bak-contextgraph")
+    if settings_file.is_file():
+        backup.write_text(settings_file.read_text(encoding="utf-8"), encoding="utf-8")
+    settings["statusLine"] = setting
+    settings_file.parent.mkdir(parents=True, exist_ok=True)
+    settings_file.write_text(json.dumps(settings, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    print("Status line installed in %s (backup: %s). It shows up in new sessions." % (settings_file, backup.name))
+    return 0
+
+
+def graph_command(graph, words):
+    author = getpass.getuser()
+    base = {"graph": graph, "author": author, "cwd": os.getcwd()}
+    head, rest = words[0], words[1:]
+    if head == "search":
+        parser = argparse.ArgumentParser(prog="cg GRAPH search")
+        parser.add_argument("query", nargs="+")
+        parser.add_argument("-k", type=int, default=10)
+        args = parser.parse_args(rest)
+        answer = call("/tool/search", dict(base, arguments={"query": " ".join(args.query), "limit": args.k}))
+    elif head == "around":
+        parser = argparse.ArgumentParser(prog="cg GRAPH around")
+        parser.add_argument("node")
+        parser.add_argument("--depth", type=int, default=1)
+        args = parser.parse_args(rest)
+        answer = call("/tool/neighborhood", dict(base, arguments={"node": args.node, "depth": args.depth}))
+    elif head == "remember":
+        parser = argparse.ArgumentParser(prog="cg GRAPH remember")
+        parser.add_argument("statement")
+        for name in ("node", "type", "parent", "aspect", "value", "kind", "modality", "activity"):
+            parser.add_argument("--" + name)
+        parser.add_argument("--revision", action="store_true")
+        parser.add_argument("--as", dest="source", default="human", choices=("human", "agent"))
+        args = parser.parse_args(rest)
+        arguments = {k: v for k, v in vars(args).items() if k != "source" and v not in (None, False)}
+        answer = call("/remember", dict(base, arguments=arguments, source=args.source))
+    elif head == "resolve" and len(rest) == 2:
+        answer = call("/tool/resolve", dict(base, arguments={"conflict": rest[0], "winner": rest[1]}))
+    elif head == "forget" and len(rest) == 1:
+        answer = call("/tool/forget", dict(base, arguments={"statement": rest[0]}))
+    elif head == "load" and len(rest) == 1:
+        tally = call("/load", dict(base, path=str(Path(rest[0]).expanduser().resolve())), timeout=3600.0)
+        errors = tally.pop("errors", [])
+        print(", ".join("%s %s" % (value, key) for key, value in tally.items()))
+        for error in errors:
+            sys.stderr.write(error + "\n")
+        return 1 if errors else 0
+    elif head == "doc" and len(rest) >= 2 and rest[0] == "read":
+        answer = call("/tool/read_document", dict(base, arguments={"key": rest[1], "section": " ".join(rest[2:])}))
+    elif head == "doc" and len(rest) >= 3 and rest[0] == "write":
+        parser = argparse.ArgumentParser(prog="cg GRAPH doc write")
+        parser.add_argument("key")
+        parser.add_argument("file")
+        parser.add_argument("--node", default="")
+        args = parser.parse_args(rest[1:])
+        text = Path(args.file).expanduser().read_text(encoding="utf-8")
+        answer = call("/tool/write_document", dict(base, arguments={"key": args.key, "text": text, "node": args.node}))
+    elif head == "check":
+        answer = call("/drain", {"timeout": 1800, "check": True}, timeout=1900.0)
+        answer = {"text": "Queue empty, checks done." if answer.get("done") else "Still busy; try again."}
+    elif head in GRAPH_COMMANDS:
+        answer = call("/command", dict(base, arguments=" ".join(shlex.quote(w) for w in words)), timeout=600.0)
+    else:
+        return fail("Unknown command '%s'.\n\n%s" % (head, __doc__))
+    print(answer.get("text", ""))
+    return 0
+
+
+def main(argv):
+    if not argv or argv[0] in ("-h", "--help", "help"):
+        print(__doc__)
+        return 0
+    head, rest = argv[0], argv[1:]
+    try:
+        if head == "status":
+            status = client.service_status()
+            if status is None:
+                print("The ContextGraph service is not running (it starts on demand). Home: %s" % paths.home())
+                return 0
+            llm = status["llm"]
+            print("ContextGraph %s - pid %s, port %s, home %s" % (status["version"], status["pid"], status["port"], status["home"]))
+            print("Graphs: %s" % (", ".join(status["graphs"]) or "none"))
+            print("Open: %s; bound sessions: %s; queue: %s" % (", ".join(status["open_graphs"]) or "none", status["sessions_bound"], status["queue"]))
+            print("Embedding model: %s" % status["embedder"])
+            print("Model calls: %s (+%s cached), $%.4f" % (llm["calls"], llm["cache_hits"], llm["cost_usd"]))
+            if status.get("last_error"):
+                print("Last error: %s" % status["last_error"])
+            return 0
+        if head == "start":
+            status = client.ensure_service(wait=120.0)
+            print("Service running (pid %s)." % status["pid"] if status else "The service did not start; see `cg log`.")
+            return 0 if status else 1
+        if head == "stop":
+            print("Service stopped." if stop_service() else "The service was not running.")
+            return 0
+        if head == "restart":
+            stop_service()
+            status = client.ensure_service(wait=120.0)
+            print("Service running (pid %s)." % status["pid"] if status else "The service did not start; see `cg log`.")
+            return 0 if status else 1
+        if head == "log":
+            lines = int(rest[1]) if len(rest) == 2 and rest[0] == "-n" else 40
+            try:
+                print("\n".join(paths.log_file().read_text(encoding="utf-8", errors="replace").splitlines()[-lines:]))
+            except OSError:
+                print("No log yet at %s" % paths.log_file())
+            return 0
+        if head == "graphs":
+            print("\n".join(paths.list_graphs()) or "No graphs yet. Create one with `cg new NAME`.")
+            return 0
+        if head == "new":
+            arguments = " ".join(shlex.quote(w) for w in ["new"] + rest)
+            print(call("/command", {"session": "cli:new", "arguments": arguments, "author": getpass.getuser()})["text"])
+            return 0
+        if head == "statusline":
+            return statusline("--install" in rest)
+        if not rest:
+            return fail("Usage: cg %s COMMAND ...   (see `cg help`)" % head)
+        if head not in paths.list_graphs():
+            return fail("There is no graph '%s'. Existing: %s" % (head, ", ".join(paths.list_graphs()) or "none"))
+        return graph_command(head, rest)
+    except client.ServiceError as error:
+        return fail(error)
+    except (OSError, ValueError) as error:
+        return fail("%s: %s" % (type(error).__name__, error))
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

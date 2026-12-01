@@ -1,0 +1,11 @@
+{
+  "name": "contextgraph",
+  "owner": { "name": "Fatih Akoglan" },
+  "plugins": [
+    {
+      "name": "context-graph",
+      "source": "./plugin",
+      "description": "A structured, focus-aware project memory: rules, decisions and facts in a graph, injected per prompt without a model call."
+    }
+  ]
+}

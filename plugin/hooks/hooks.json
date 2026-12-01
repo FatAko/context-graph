@@ -1,0 +1,20 @@
+{
+  "description": "ContextGraph: bind sessions through .contextgraph.yaml, inject the relevant part of the graph into prompts, capture prompts for extraction.",
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume|clear|compact",
+        "hooks": [
+          { "type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/bin/cg-hook.py\" session-start", "timeout": 30 }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          { "type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/bin/cg-hook.py\" prompt", "timeout": 120 }
+        ]
+      }
+    ]
+  }
+}

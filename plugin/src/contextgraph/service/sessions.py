@@ -35,6 +35,8 @@ class Session:
     memory: SessionMemory = field(default_factory=SessionMemory)
     #: Graph names offered by a bare ``/context-graph``; the next prompt may pick one.
     choices: list[str] = field(default_factory=list)
+    #: Sessions of the command line are never persisted.
+    transient: bool = False
 
     @property
     def bound(self) -> bool:
@@ -70,6 +72,8 @@ class Sessions:
 
     def save(self, session: Session) -> None:
         """Persist the binding (or remove the file if the session is unbound)."""
+        if session.transient:
+            return
         path = paths.session_file(session.id)
         if not session.bound:
             path.unlink(missing_ok=True)
@@ -88,6 +92,19 @@ class Sessions:
         temporary = path.with_suffix(".tmp")
         temporary.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
         temporary.replace(path)
+
+    @staticmethod
+    def offer(session: Session, choices: list[str]) -> None:
+        """Remember (or withdraw) a choice of graphs; the marker tells the hook to forward the next prompt."""
+        session.choices = list(choices)
+        if session.transient:
+            return
+        marker = paths.pending_file(session.id)
+        if choices:
+            marker.parent.mkdir(parents=True, exist_ok=True)
+            marker.touch()
+        else:
+            marker.unlink(missing_ok=True)
 
     @staticmethod
     def _load(session_id: str) -> Session:

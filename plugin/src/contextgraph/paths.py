@@ -51,6 +51,11 @@ def session_file(session_id: str) -> Path:
     return sessions_dir() / f"{safe}.json"
 
 
+def pending_file(session_id: str) -> Path:
+    """Marker: the session was offered a choice of graphs; its next prompt may be the answer."""
+    return session_file(session_id).with_suffix(".pending")
+
+
 def run_dir() -> Path:
     return home() / "run"
 
