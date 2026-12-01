@@ -15,6 +15,7 @@ PYTHONPATH=../eval uv run python -m cgeval <command>
 | `pipeline NAME` | say every utterance to the service as a session would, then measure | Haiku |
 | `measure NAME` | measure an existing pipeline graph again | none |
 | `benefit [SCALE] [MODEL]` | agent benefit benchmark; `SCALE` = number of unrelated statements | Haiku (+ agent model) |
+| `e2e [TASKS] [MODEL]` | the same tasks in real Claude Code sessions, with and without the plugin | Haiku (+ agent model) |
 | `scale [AGENT] [TOTAL]` | parallel agents fill a graph; latency, unassigned share, conflicts, placement sample | Haiku |
 
 Model answers are cached under `.cache/`, so repeating a step is free and deterministic.
@@ -64,10 +65,17 @@ that never mention a rule; its code is checked by machine against the rules that
 the task happens. Four conditions: no context, the whole chat log, what ContextGraph injects
 (built and read through the production path), and an oracle with exactly the applicable rules.
 
+`e2e.py` changes nothing but the plugin: every task runs as its own non-interactive Claude
+Code session, once in an empty directory and once in a repository that binds the graph through
+`.contextgraph.yaml` with the plugin loaded. Hooks, service start, binding, focus and injection
+happen as they do for a user; the service's counters are stored with the result as evidence
+that every session of the second arm was served.
+
 ## Scale
 
 `scale.py`: eight agents write concurrently through the HTTP service; deterministic filler
-brings the graph to 10,500 statements. Reported: read latency, share of unassigned nodes,
+brings the graph to 10,500 statements (filler is mass and skips the checker). Reported: read
+latency, share of unassigned nodes,
 conflicts per 1,000 agent statements, and `results/scale-placements.md` - 50 placements for a
 human to judge. This test has no known truth and complements the worlds; it does not replace
 them.
