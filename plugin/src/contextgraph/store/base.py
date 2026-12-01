@@ -166,6 +166,10 @@ class GraphStore(ABC):
         """(number of active statements, in how many of them each normalized term occurs)."""
 
     @abstractmethod
+    def contains_phrase(self, phrase: str) -> bool:
+        """True if an active statement or a current document section contains these words in sequence."""
+
+    @abstractmethod
     def aspect_usage(self, *, free_only: bool = False) -> list[tuple[str, int, list[str]]]:
         """(aspect label, number of active statements, a few example values), most used first."""
 

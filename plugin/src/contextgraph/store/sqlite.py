@@ -827,6 +827,17 @@ class SQLiteStore(GraphStore):
                 )
             return total, found
 
+    def contains_phrase(self, phrase: str) -> bool:
+        words = tokens(phrase)
+        if not words:
+            return False
+        expression = '"' + " ".join(words) + '"'
+        with self._lock:
+            return any(
+                self._db.execute(f"SELECT 1 FROM {table} WHERE {table} MATCH ? LIMIT 1", (expression,)).fetchone()
+                for table in ("statement_fts", "section_fts")
+            )
+
     def aspect_usage(self, *, free_only: bool = False) -> list[tuple[str, int, list[str]]]:
         with self._lock:
             condition = "AND free_aspect=1" if free_only else ""

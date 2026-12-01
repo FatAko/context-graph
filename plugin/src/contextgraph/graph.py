@@ -10,7 +10,7 @@ import numpy as np
 from . import paths
 from .config import ConfigError, GlobalConfig, GraphFiles, Problem, RepoFile, load_graph_files
 from .constants import META_VECTORS_INCOMPLETE
-from .embedding import Embedder, EmbeddingUnavailable, section_text, statement_text
+from .embedding import Embedder, EmbeddingUnavailable, section_text
 from .focus import default_focus
 from .model import Node
 from .placement import Placer
@@ -166,8 +166,7 @@ class Graph:
             statements = [s for s in statements if s.id not in have]
         sections = [s for d in self.store.list_documents() for s in self.store.sections_of(d.key)]
         try:
-            names = {n.id: n.name for n in self.store.nodes()}
-            statement_vectors = self._embed([statement_text(names.get(s.node, ""), s.label, s.text) for s in statements])
+            statement_vectors = self._embed([s.text for s in statements])
             section_vectors = self._embed([section_text(s.title, s.heading, s.text) for s in sections])
         except EmbeddingUnavailable:
             return 0

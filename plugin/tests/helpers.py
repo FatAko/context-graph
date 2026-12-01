@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import json
 import textwrap
+from collections.abc import Callable
 from pathlib import Path
 
 from contextgraph import paths
+from contextgraph.llm import Llm
 
 SCAFFOLD = """
 version: 1
@@ -148,3 +151,26 @@ def edit(path: Path, old: str, new: str) -> None:
     text = path.read_text(encoding="utf-8")
     assert old in text, f"{old!r} not found in {path.name}"
     path.write_text(text.replace(old, new, 1), encoding="utf-8")
+
+
+class ScriptedLlm(Llm):
+    """An ``Llm`` whose CLI is replaced by a function ``answer(prompt, system) -> str``.
+
+    Everything else - caching, retries, JSON parsing - is the real code. Calls
+    are recorded as ``(command, prompt, environment)``.
+    """
+
+    def __init__(self, answer: Callable[[str, str], str], tmp_path: Path, **kwargs):
+        self.seen: list[tuple[list[str], str, dict[str, str]]] = []
+
+        def runner(command, prompt, environment, timeout):
+            self.seen.append((command, prompt, environment))
+            system = command[command.index("--system-prompt") + 1]
+            text = answer(prompt, system)
+            return 0, json.dumps({"type": "result", "is_error": False, "result": text, "total_cost_usd": 0.001}), ""
+
+        super().__init__(runner=runner, cache_dir=tmp_path / "llm-cache", sleep=lambda seconds: None, **kwargs)
+
+    @property
+    def prompts(self) -> list[str]:
+        return [prompt for _, prompt, _ in self.seen]

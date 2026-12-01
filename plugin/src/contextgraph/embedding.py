@@ -149,11 +149,6 @@ def get_embedder() -> Embedder:
     return FastEmbedder(choice or EMBEDDING_MODEL)
 
 
-def statement_text(node_name: str, label: str, text: str) -> str:
-    """What is embedded for a statement: its sentence plus where and under what it is filed."""
-    return f"{node_name} | {label}: {text}"
-
-
 def section_text(title: str, heading: str, text: str) -> str:
     """What is embedded for a document section."""
     head = " › ".join(part for part in (title, heading) if part)

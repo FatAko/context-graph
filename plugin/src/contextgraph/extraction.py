@@ -1,0 +1,224 @@
+"""Extraction: a model proposes statements, nothing more.
+
+The prompt carries what the model needs to propose well - the node types with
+their prose, the aspect vocabulary with views, the team's guide, the current
+focus and the nodes that already exist around it. What the model returns is
+parsed into :class:`Proposal` objects; from there on the deterministic write
+path decides.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from .config import Ontology
+from .constants import ACTIVITIES, CAPTURE_MAX_CHARS, KINDS
+from .focus import FocusScope
+from .graph import Graph
+from .llm import Llm, Route
+from .model import Node
+from .recognition import Recognizer
+from .text import shorten
+from .writer import Proposal, ProposalError
+
+MAX_KNOWN_NODES = 40
+MAX_CURRENT_VALUES = 30
+MAX_VALUES_PER_NODE = 8
+MAX_CHILDREN = 12
+
+_INTRO = """\
+You maintain a Context Graph: a structured project memory of rules, decisions and facts.
+From one UTTERANCE you extract the statements that should stay valid beyond this moment.
+
+A statement is
+- a rule, convention or preference for how to work ("write tests with pytest", "never use lodash"). An instruction
+  that establishes a convention IS a rule, even when it is phrased as a request;
+- a decision that was made;
+- a fact about the state of something: status, owner, deadline, technology in use, the meaning of a term.
+  State is a statement too: it stays valid until someone changes it.
+
+Not a statement: one-off work requests ("fix the bug in foo.py", "add a test for this"), questions, greetings,
+thanks, small talk, reasoning, guesses, and anything about the conversation itself. Most utterances contain no
+statement or exactly one. When in doubt, extract nothing.
+
+Each statement is a JSON object with these fields:
+- "node": what the statement is about. If it is one of the KNOWN NODES, use its id verbatim. Otherwise give the name
+  of the thing; if it has an identifier, put the identifier first ("S2.1A Order import"). If the utterance says where
+  a new thing belongs, give a path from coarse to fine (["I2", "S2.1A Order import"]). Use "" if the utterance names
+  nothing - the statement then belongs to the CURRENT FOCUS. Use "global" only if it explicitly applies everywhere.
+  The topic of a rule (tests, naming, commits) belongs in the aspect, never in the node.
+- "type": only if the node is not a KNOWN NODE: one of the NODE TYPES.
+- "aspect": the property being set. Choose from ASPECTS and copy the name verbatim. Where an aspect lists views you
+  may add one in parentheses ("Status (Jira)"). Only if no aspect fits, give a short new name without the value in it.
+- "value": the value, short and canonical ("4 spaces", "PostgreSQL 16", "Anna Schmidt", "done"). For aspects marked
+  "-> node", put the exact name or id of the other node. Several values of one aspect are separate statements.
+  If CURRENT VALUES shows the same value in another spelling, reuse that spelling.
+- "kind": {kinds}.
+- "modality": {modalities}. A proposal is NEVER a decision.
+- "activity": when the statement matters, one of:
+{activities}
+- "polarity": "+" normally; "-" only if the utterance negates or lifts exactly this value ("lodash is allowed again").
+- "revision": true if the utterance explicitly changes what held before ("from now on", "we switch to", "no longer",
+  "instead", "ab jetzt", "statt"). An update of current state (status, owner, deadline, priority) is always a
+  revision. Otherwise false: seeing a different earlier value does NOT make it a revision.
+- "text": one complete, self-contained sentence stating the fact and its subject, in the language of the utterance.
+  No pronouns that need the conversation to be understood.
+"""
+
+_OUTRO = "Respond ONLY with a JSON list of such objects. Respond with [] if the utterance contains no durable statement."
+
+
+def system_prompt(ontology: Ontology, guide: str = "") -> str:
+    """The stable part of the extraction prompt: instructions, vocabulary and the team's guide."""
+    intro = _INTRO.format(
+        kinds=", ".join(f'"{kind}"' for kind in KINDS),
+        modalities='"valid" (decided, observed or confirmed), "proposed" (suggested, not decided), "open" (explicitly unresolved)',
+        activities="\n".join(f"    {name}: {details[0]}" for name, details in ACTIVITIES.items()),
+    )
+    parts = [intro, "NODE TYPES\n" + _types(ontology), "ASPECTS\n" + _aspects(ontology)]
+    protected = [a.name for a in ontology.aspects.values() if a.protected]
+    if protected:
+        parts.append("Never emit statements for these aspects, humans maintain them: " + ", ".join(protected) + ".")
+    if guide.strip():
+        parts.append("GUIDE (how this team models things)\n" + guide.strip())
+    parts.append(_OUTRO)
+    return "\n\n".join(parts)
+
+
+def _types(ontology: Ontology) -> str:
+    lines = []
+    for definition in ontology.creatable_types:
+        line = f"- {definition.id}: {definition.description}"
+        if definition.parents:
+            line += f" Lives below: {', '.join(definition.parents)}."
+        if definition.id_pattern:
+            line += f" Identifier pattern: {definition.id_pattern}"
+        lines.append(line)
+        if definition.use_when:
+            lines.append(f"    Use when: {definition.use_when}")
+        if definition.not_when:
+            lines.append(f"    Not when: {definition.not_when}")
+        for example in definition.examples[:3]:
+            lines.append(f'    Example: "{example}"')
+    return "\n".join(lines) or "- (no type can be created)"
+
+
+def _aspects(ontology: Ontology) -> str:
+    lines = []
+    for aspect in ontology.aspects.values():
+        if aspect.protected:
+            continue
+        name = aspect.name + (f" [views: {', '.join(aspect.views)}]" if aspect.views else "")
+        value = f"-> node ({', '.join(aspect.target)})" if aspect.value_type == "reference" else aspect.value_type
+        scope = f"; for {', '.join(aspect.applies_to)}" if aspect.applies_to else ""
+        lines.append(f"- {name} - {aspect.cardinality}, {value}{scope}: {aspect.description}")
+    return "\n".join(lines) or "- (none defined; propose short aspect names)"
+
+
+@dataclass(frozen=True, slots=True)
+class Context:
+    """What the extraction needs to know about the session it works for."""
+
+    focus: str
+    scope: FocusScope
+    author: str = "user"
+
+
+def known_nodes(graph: Graph, text: str, context: Context) -> list[Node]:
+    """Nodes worth showing to the model: those the utterance names, the focus chain, the focus's surroundings."""
+    recognizer = Recognizer(graph.store, graph.ontology)
+    chosen: dict[str, Node] = {}
+
+    def add(node: Node | None) -> None:
+        if node is not None and node.parent is not None and len(chosen) < MAX_KNOWN_NODES:
+            chosen.setdefault(node.id, node)
+
+    mentioned = recognizer.recognize(text, context.scope).nodes
+    for node in mentioned:
+        add(node)
+    for node_id in context.scope.chain:
+        add(graph.store.get_node(node_id))
+    for node in mentioned:
+        for ancestor in graph.store.ancestors(node.id):
+            add(ancestor)
+    for node in graph.store.children(context.focus)[:MAX_CHILDREN]:
+        add(node)
+    for node in mentioned:
+        for child in graph.store.children(node.id)[:MAX_CHILDREN]:
+            add(child)
+    for node_id in sorted(context.scope.linked):
+        add(graph.store.get_node(node_id))
+    for node in graph.scaffold.nodes.values():
+        add(graph.store.get_node(node.id))
+    return list(chosen.values())
+
+
+def user_prompt(graph: Graph, text: str, context: Context) -> str:
+    """The changing part of the prompt: focus, known nodes, their current values, the utterance."""
+    nodes = known_nodes(graph, text, context)
+    focus = graph.store.get_node(context.focus)
+    lines = []
+    if focus is not None and focus.parent is not None:
+        lines.append(f"CURRENT FOCUS: {graph.path(focus.id)} (id: {focus.id}, type: {focus.type})")
+        lines.append("Attach each statement to the most specific node it is about; use the focus only if nothing more specific is named.")
+    else:
+        lines.append("CURRENT FOCUS: none")
+    lines.append("")
+    lines.append("KNOWN NODES (id | type | path)")
+    lines += [f"- {n.id} | {n.type} | {graph.path(n.id)}" + (f" (also: {', '.join(n.aliases[:3])})" if n.aliases else "") for n in nodes]
+    if not nodes:
+        lines.append("- (none)")
+    values = _current_values(graph, nodes, context)
+    if values:
+        lines.append("")
+        lines.append("CURRENT VALUES (node id · aspect: value)")
+        lines += values
+    lines.append("")
+    lines.append(f"UTTERANCE (by {context.author or 'user'}):")
+    lines.append(text[:CAPTURE_MAX_CHARS])
+    return "\n".join(lines)
+
+
+def _current_values(graph: Graph, nodes: list[Node], context: Context) -> list[str]:
+    """Recent values on the nodes at hand, most relevant node first, so the model reuses spellings."""
+    lines: list[str] = []
+    for node in nodes:
+        if node.scaffold and node.id not in context.scope.chain:
+            continue
+        recent = graph.store.statements_for([node.id])[-MAX_VALUES_PER_NODE:]
+        lines += [f"- {s.node} · {s.label}: {shorten(s.value, 60)}" for s in recent]
+        if len(lines) >= MAX_CURRENT_VALUES:
+            break
+    return lines[:MAX_CURRENT_VALUES]
+
+
+@dataclass(slots=True)
+class Extraction:
+    proposals: list[Proposal]
+    dropped: list[str]  # why a returned item could not become a proposal
+
+
+def extract(graph: Graph, text: str, context: Context, llm: Llm, route: Route) -> Extraction:
+    """Ask the extraction model for the statements in one utterance."""
+    answer = llm.ask_json(
+        user_prompt(graph, text, context),
+        system=system_prompt(graph.ontology, graph.files.guide),
+        model=route.extract_model,
+        environment=route.environment,
+    )
+    return parse_answer(answer)
+
+
+def parse_answer(answer: object) -> Extraction:
+    """Turn whatever the model returned into proposals; unusable items are dropped with a reason."""
+    if isinstance(answer, dict):
+        answer = answer.get("statements") if isinstance(answer.get("statements"), list) else [answer]
+    if not isinstance(answer, list):
+        return Extraction([], [f"expected a list, got {type(answer).__name__}"])
+    proposals, dropped = [], []
+    for item in answer:
+        try:
+            proposals.append(Proposal.from_raw(item))
+        except ProposalError as error:
+            dropped.append(str(error))
+    return Extraction(proposals, dropped)

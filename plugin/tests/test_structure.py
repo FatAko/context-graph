@@ -251,7 +251,7 @@ def test_ensure_vectors_fills_gaps_and_follows_model_changes(cg_home):
     graph = Graph.open("northstar", embedder=None, store=store)
     statement = say(graph, None, "Indentation", "2 spaces").statement
     embedder = HashEmbedder()
-    probe = embedder.embed(["Northstar Platform | Indentation: Indentation is 2 spaces."])[0]
+    probe = embedder.embed(["Indentation is 2 spaces."])[0]
     assert store.search_vector(probe) == []
     graph.embedder = embedder
     assert graph.ensure_vectors() == 1

@@ -32,7 +32,7 @@ from .constants import (
     STATUS_REJECTED,
     STATUS_SUPERSEDED,
 )
-from .embedding import Embedder, EmbeddingUnavailable, statement_text
+from .embedding import Embedder, EmbeddingUnavailable
 from .model import Conflict, Edge, Node, Statement, StatementDraft
 from .placement import NodeRef, Placer
 from .slots import Decision, decide, relate
@@ -273,13 +273,13 @@ class Writer:
         merged = next((d for d in decisions if d.action == "merge_new"), None)
         rejected = next((d for d in decisions if d.action == "reject_new"), None)
         if merged is not None:
-            statement = self._store(draft, node, status=STATUS_MERGED, replaced_by=merged.other)
+            statement = self._store(draft, status=STATUS_MERGED, replaced_by=merged.other)
             result.outcome, result.merged_into, result.reason = "merged", merged.other, merged.reason
         elif rejected is not None:
-            statement = self._store(draft, node, status=STATUS_REJECTED, replaced_by=rejected.other)
+            statement = self._store(draft, status=STATUS_REJECTED, replaced_by=rejected.other)
             result.outcome, result.reason = "rejected", f"contradicts #{rejected.other}: {rejected.reason}"
         else:
-            statement = self._store(draft, node)
+            statement = self._store(draft)
             self._apply(statement, decisions, result)
             if statement.modality == DEFAULT_MODALITY and slot.definition is not None and slot.definition.edge:
                 for target in targets:
@@ -292,11 +292,13 @@ class Writer:
         )
         return result
 
-    def _store(self, draft: StatementDraft, node: Node, *, status: str = STATUS_ACTIVE, replaced_by: int | None = None) -> Statement:
+    def _store(self, draft: StatementDraft, *, status: str = STATUS_ACTIVE, replaced_by: int | None = None) -> Statement:
+        # The vector is of the sentence alone. Node and aspect are matched structurally and
+        # lexically; putting them into the vector would make everything on a slot look alike.
         vector = None
         if self.embedder is not None:
             try:
-                vector = self.embedder.embed([statement_text(node.name, draft.label, draft.text)])[0]
+                vector = self.embedder.embed([draft.text])[0]
             except EmbeddingUnavailable:
                 # The statement stays findable by full text; the vector is filled in later.
                 self.store.set_meta(META_VECTORS_INCOMPLETE, "1")
