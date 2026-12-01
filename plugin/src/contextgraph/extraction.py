@@ -5,6 +5,10 @@ their prose, the aspect vocabulary with views, the team's guide, the current
 focus and the nodes that already exist around it. What the model returns is
 parsed into :class:`Proposal` objects; from there on the deterministic write
 path decides.
+
+Two things are put right before that: one utterance sets one value per
+single-valued slot, and a claimed change has to hold up when the wording is
+judged on its own, without the graph in view.
 """
 
 from __future__ import annotations
@@ -16,7 +20,7 @@ from .config.ontology import split_view
 from .constants import ACTIVITIES, CAPTURE_MAX_CHARS, KINDS
 from .focus import FocusScope
 from .graph import Graph
-from .llm import Llm, Route
+from .llm import Llm, LlmError, Route
 from .model import Node
 from .recognition import Recognizer
 from .text import norm, shorten
@@ -69,8 +73,20 @@ Each statement is a JSON object with these fields:
   "instead", "ab jetzt", "statt"). An update of current state (status, owner, deadline, priority) is always a
   revision. Otherwise false: seeing a different earlier value does NOT make it a revision.
 - "text": one complete, self-contained sentence stating the fact and its subject, in the language of the utterance.
-  No pronouns that need the conversation to be understood.
+  No pronouns that need the conversation to be understood. It says what the utterance says and nothing more:
+  never mention an earlier value that the utterance itself does not mention.
 """
+
+_REVISION_CHECK = """\
+You check one thing about a message: does its WORDING say that something changes?
+
+You get a MESSAGE and the STATEMENTS that were extracted from it. For each statement answer true if the message
+itself says that it replaces, switches, moves, renames, lifts or ends what held before ("from now on", "we are
+switching to", "no longer", "instead of", "has moved to", "ab jetzt", "statt", "nicht mehr"), or if the statement
+updates current state: a status, an owner, a deadline, a priority. Answer false if the message simply says how
+things are - even if you suspect that something else used to hold.
+
+Respond ONLY with a JSON list of true/false values, one per statement, in the same order."""
 
 _OUTRO = "Respond ONLY with a JSON list of such objects. Respond with [] if the utterance contains no durable statement."
 
@@ -217,7 +233,44 @@ def extract(graph: Graph, text: str, context: Context, llm: Llm, route: Route) -
     )
     extraction = parse_answer(answer)
     extraction.proposals = consolidate(extraction.proposals, graph.ontology)
+    extraction.proposals = confirm_revisions(extraction.proposals, text, graph.ontology, llm, route)
     return extraction
+
+
+def confirm_revisions(proposals: list[Proposal], text: str, ontology: Ontology, llm: Llm, route: Route) -> list[Proposal]:
+    """Whether an utterance announces a change is a matter of its wording alone.
+
+    The extraction model sees the current values and tends to call every different
+    value a change - which would silently replace what should become a conflict for
+    a human to decide. So every such claim is put to the model once more, this time
+    without the graph in view. Without a clear yes the claim does not stand: the
+    worst case is then a conflict, never a lost statement.
+    """
+    claimed = [index for index, proposal in enumerate(proposals) if proposal.revision and not _is_status(proposal, ontology)]
+    if not claimed:
+        return proposals
+    listing = "\n".join(f"{number}. {proposals[index].aspect}: {proposals[index].value}" for number, index in enumerate(claimed, 1))
+    try:
+        answer = llm.ask_json(
+            f"MESSAGE\n{text}\n\nSTATEMENTS\n{listing}",
+            system=_REVISION_CHECK,
+            model=route.extract_model,
+            environment=route.environment,
+        )
+    except LlmError:
+        answer = None
+    verdicts = answer if isinstance(answer, list) and len(answer) == len(claimed) else [False] * len(claimed)
+    confirmed = list(proposals)
+    for index, verdict in zip(claimed, verdicts, strict=True):
+        if verdict is not True:
+            confirmed[index] = replace(confirmed[index], revision=False)
+    return confirmed
+
+
+def _is_status(proposal: Proposal, ontology: Ontology) -> bool:
+    """A lifecycle status is current state by definition: its newest statement always replaces the older one."""
+    definition = ontology.aspect(split_view(proposal.aspect)[0])
+    return definition is not None and definition.value_type == "status"
 
 
 def consolidate(proposals: list[Proposal], ontology: Ontology) -> list[Proposal]:

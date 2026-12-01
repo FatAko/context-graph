@@ -217,6 +217,54 @@ def test_extract_and_write_end_to_end(world, tmp_path):
     assert [(e.type, e.target) for e in world.store.edges_of(["s2-3"])] == [("OWNED_BY", "ben")]
 
 
+def two_answers(extraction, check):
+    """A scripted model that tells the extraction call from the check of claimed changes.
+    ``check`` is the raw text of its second answer."""
+    return lambda prompt, system: check if "does its WORDING say" in system else json.dumps(extraction)
+
+
+CLAIMS = [
+    {"node": "S2.1A", "aspect": "Indentation", "value": "2 spaces", "kind": "rule", "revision": True, "text": "S2.1A uses 2 spaces."},
+    {"node": "S2.1A", "aspect": "Status (Jira)", "value": "Done", "kind": "fact", "revision": True, "text": "S2.1A is done in Jira."},
+    {"node": "S2.1A", "aspect": "Forbidden Library", "value": "moment", "kind": "rule", "text": "S2.1A must not use moment."},
+]
+
+
+def test_a_claimed_change_is_judged_again_without_the_graph_in_view(world, tmp_path):
+    rule = say(world, "S2.1A", "Indentation", "4 spaces", "The order import is indented with 4 spaces.", source="human").statement
+    llm = ScriptedLlm(two_answers(CLAIMS, "[false]"), tmp_path)
+    extraction = extract(world, "The order import uses 2 spaces and is done in Jira.", context_for(world), llm, ROUTE)
+    assert [p.revision for p in extraction.proposals] == [False, True, False]  # a status is state: always a change
+    _, prompt, _ = llm.seen[1]
+    assert prompt == "MESSAGE\nThe order import uses 2 spaces and is done in Jira.\n\nSTATEMENTS\n1. Indentation: 2 spaces"
+    # What should be a conflict stays a conflict instead of silently replacing the rule.
+    result = world.writer.write(extraction.proposals[0], source="human", focus=None, author="fatih")
+    assert result.outcome == "conflict" and world.store.get_statement(rule.id).active
+
+
+def test_a_confirmed_change_stands(world, tmp_path):
+    rule = say(world, "S2.1A", "Indentation", "4 spaces", "The order import is indented with 4 spaces.", source="human").statement
+    llm = ScriptedLlm(two_answers(CLAIMS, "[true]"), tmp_path)
+    extraction = extract(world, "From now on the order import uses 2 spaces.", context_for(world), llm, ROUTE)
+    assert [p.revision for p in extraction.proposals] == [True, True, False]
+    result = world.writer.write(extraction.proposals[0], source="human", focus=None, author="fatih")
+    assert result.outcome == "superseded" and world.store.get_statement(rule.id).status == "superseded"
+
+
+@pytest.mark.parametrize("check", ['["yes"]', "[true, true]", '{"changes": true}', '"true"', "[1]", "I would say so."])
+def test_a_change_needs_a_clear_yes(world, tmp_path, check):
+    llm = ScriptedLlm(two_answers(CLAIMS, check), tmp_path)
+    extraction = extract(world, "The order import uses 2 spaces.", context_for(world), llm, ROUTE)
+    assert [p.revision for p in extraction.proposals] == [False, True, False]
+    assert len(extraction.proposals) == 3  # nothing is lost over it
+
+
+def test_no_second_question_without_a_claimed_change(world, tmp_path):
+    llm = ScriptedLlm(two_answers(CLAIMS[1:], "[true]"), tmp_path)
+    extract(world, "The order import is done in Jira and must not use moment.", context_for(world), llm, ROUTE)
+    assert len(llm.seen) == 1
+
+
 # --- checker ---------------------------------------------------------------------------
 
 
