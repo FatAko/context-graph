@@ -49,9 +49,14 @@ def load_world(name: str) -> World:
     return World.load(path)
 
 
-def save_result(name: str, kind: str, result: dict) -> Path:
+def save_result(name: str, kind: str, result: dict, *, replace: bool = False) -> Path:
+    """Store a result. A recorded pipeline measurement is never overwritten by a later run:
+    that run is a control and is stored beside it."""
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     path = RESULTS_DIR / f"{name}-{kind}.json"
+    if kind == "pipeline" and path.is_file() and not replace:
+        path = RESULTS_DIR / f"{name}-control.json"
+        print(f"  {name}-pipeline.json is the recorded measurement and is kept; this run is stored as {path.name}")
     path.write_text(json.dumps(result, indent=1, ensure_ascii=False), encoding="utf-8")
     return path
 
@@ -148,8 +153,10 @@ def command_measure(name: str) -> dict:
         result = measures.measure(run)
     finally:
         run.close()
-    # What only the pipeline run itself knows is carried over from its result.
-    previous = RESULTS_DIR / f"{name}-pipeline.json"
+    # What only the pipeline run itself knows is carried over from the result of that run:
+    # the graph on disk belongs to the latest one, which is a control if a recorded one exists.
+    control = RESULTS_DIR / f"{name}-control.json"
+    previous = control if control.is_file() else RESULTS_DIR / f"{name}-pipeline.json"
     if previous.is_file():
         earlier = json.loads(previous.read_text(encoding="utf-8"))
         result.update({key: earlier[key] for key in ("build_seconds", "llm", "service_counters") if earlier.get(key) is not None})

@@ -88,6 +88,9 @@ frozen. Later changes were checked with control runs of the final code, stored a
 `results/acceptance-control.json` and `results/dev-control.json`. The control on the acceptance
 world is not a second acceptance - the world had been looked at by then.
 
+The commands keep it that way: once `NAME-pipeline.json` exists, `pipeline NAME` and
+`measure NAME` store what they measure as `NAME-control.json`.
+
 ## Scale
 
 `scale.py`: eight agents write concurrently through the HTTP service; deterministic filler
