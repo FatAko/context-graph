@@ -1,0 +1,164 @@
+"""Command line of the evaluation.
+
+    python -m cgeval world NAME        generate and formulate a world (stronger model), store it under eval/worlds/
+    python -m cgeval truth NAME        build the graph from structured truth (no model) and measure
+    python -m cgeval pipeline NAME     build the graph through the real write path (extraction model) and measure
+    python -m cgeval measure NAME      measure an existing pipeline graph again
+    python -m cgeval report            print the result tables as markdown
+
+Run from the plugin folder: ``PYTHONPATH=../eval uv run python -m cgeval ...``.
+Model answers are cached under eval/.cache, so repeating a step costs nothing.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+EVAL = Path(__file__).resolve().parent.parent
+WORLDS_DIR = EVAL / "worlds"
+RESULTS_DIR = EVAL / "results"
+WORK_DIR = EVAL / ".work"
+os.environ.setdefault("CG_LLM_CACHE", str(EVAL / ".cache" / "llm"))
+os.environ.setdefault("CG_MODEL_CACHE", str(Path.home() / ".cache" / "contextgraph" / "models"))
+
+from contextgraph.llm import Llm  # noqa: E402
+
+from . import measure as measures  # noqa: E402
+from .formulate import formulate  # noqa: E402
+from .pipeline import Run, open_run, run_pipeline, run_truth  # noqa: E402
+from .world import WORLDS, World, generate  # noqa: E402
+
+
+def load_world(name: str) -> World:
+    path = WORLDS_DIR / f"{name}.json"
+    if not path.is_file():
+        sys.exit(f"World '{name}' is not formulated yet. Run: python -m cgeval world {name}")
+    return World.load(path)
+
+
+def save_result(name: str, kind: str, result: dict) -> Path:
+    RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+    path = RESULTS_DIR / f"{name}-{kind}.json"
+    path.write_text(json.dumps(result, indent=1, ensure_ascii=False), encoding="utf-8")
+    return path
+
+
+def show(result: dict) -> None:
+    ok = measures.passed(result)
+    rows = [
+        ("placement: right parent", f"{result['placement']:.1%}", ">= 95 %", ok["placement"]),
+        ("slot assignment (pairwise F1)", f"{result['slot_f1']:.3f}", ">= 0.90", ok["slot_f1"]),
+        ("conflicts and supersessions detected", f"{result['findings_detected']:.1%} at {result['false_alarms']:.1%} false alarms", ">= 90 % at <= 5 %", ok["findings"]),
+        ("expected statement injected (questions)", f"{result['questions']:.1%}", ">= 95 %", ok["questions"]),
+        ("expected rules injected (work orders)", f"{result['work_orders']:.1%}", ">= 90 %", ok["work_orders"]),
+        ("read latency p95", f"{result['latency_p95_ms']:.1f} ms", "<= 50 ms", ok["latency"]),
+        ("injected characters, median", f"{result['chars_median']:.0f}", "<= 3000", ok["chars"]),
+    ]
+    width = max(len(row[0]) for row in rows)
+    print(f"\n{result['world']}: {result['statements']} statements")
+    for label, value, target, good in rows:
+        print(f"  {'ok ' if good else 'MISS'} {label.ljust(width)}  {value}   (target {target})")
+    extra = (
+        f"  extracted {result['extracted']:.1%}, node {result['node_correct']:.1%}, aspect {result['aspect_correct']:.1%}, "
+        f"value {result['value_correct']:.1%}; duplicates merged {result['duplicates_merged']:.1%}; "
+        f"noise prompts with injection {result['noise_prompts_with_injection']:.0%}; "
+        f"chars p95 {result['chars_p95']:.0f}, max {result['chars_max']}"
+    )
+    print(extra)
+
+
+def command_world(name: str) -> None:
+    theme, seed = WORLDS[name]
+    world = formulate(generate(name, theme, seed), Llm())
+    WORLDS_DIR.mkdir(parents=True, exist_ok=True)
+    world.save(WORLDS_DIR / f"{name}.json")
+    print(f"{name}: {len(world.statements)} utterances, {len(world.questions)} questions, {len(world.work_orders)} work orders")
+    for statement in world.statements[:6]:
+        print("  -", statement.utterance)
+
+
+def command_truth(name: str) -> dict:
+    world = load_world(name)
+    with tempfile.TemporaryDirectory(prefix="cg-eval-") as home:
+        run = run_truth(world, Path(home))
+        try:
+            result = measures.measure(run)
+        finally:
+            run.close()
+    show(result)
+    save_result(name, "truth", result)
+    return result
+
+
+def _pipeline_home(name: str) -> Path:
+    return WORK_DIR / name / "home"
+
+
+def command_pipeline(name: str) -> dict:
+    world = load_world(name)
+    home = _pipeline_home(name)
+    if home.exists():
+        shutil.rmtree(home)
+    home.mkdir(parents=True)
+    started = time.time()
+
+    def progress(done: int, total: int) -> None:
+        if done % 25 == 0 or done == total:
+            print(f"  {done}/{total} utterances, {time.time() - started:.0f} s", flush=True)
+
+    run = run_pipeline(world, home, progress=progress)
+    (home.parent / "produced.json").write_text(json.dumps(run.produced), encoding="utf-8")
+    try:
+        result = measures.measure(run)
+        result["llm"] = run.service.llm.statistics()
+        result["service_counters"] = dict(run.service.counters)
+    finally:
+        run.close()
+    show(result)
+    save_result(name, "pipeline", result)
+    return result
+
+
+def reopen(name: str) -> Run:
+    world = load_world(name)
+    home = _pipeline_home(name)
+    if not (home.parent / "produced.json").is_file():
+        sys.exit(f"No pipeline graph for '{name}'. Run: python -m cgeval pipeline {name}")
+    run = open_run(world, home)
+    run.produced = {int(k): v for k, v in json.loads((home.parent / "produced.json").read_text()).items()}
+    return run
+
+
+def command_measure(name: str) -> dict:
+    run = reopen(name)
+    try:
+        result = measures.measure(run)
+    finally:
+        run.close()
+    show(result)
+    save_result(name, "pipeline", result)
+    return result
+
+
+def main(argv: list[str]) -> int:
+    if len(argv) < 1 or argv[0] in ("-h", "--help"):
+        print(__doc__)
+        return 0
+    command, names = argv[0], argv[1:] or list(WORLDS)
+    handlers = {"world": command_world, "truth": command_truth, "pipeline": command_pipeline, "measure": command_measure}
+    if command not in handlers:
+        print(__doc__)
+        return 1
+    for name in names:
+        handlers[command](name)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

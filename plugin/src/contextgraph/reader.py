@@ -46,8 +46,8 @@ class Tuning:
 
     #: Evidence is the cosine similarity or the lexical coverage of a statement, whichever
     #: is higher. Below the floor it counts as none, from ``full_evidence`` on in full.
-    evidence_floor: float = 0.15
-    full_evidence: float = 0.45
+    evidence_floor: float = 0.35
+    full_evidence: float = 0.55
     #: Bonus for statements on a node the prompt names.
     mention: float = 0.30
     #: When the prompt names nodes, a mere text match on an unrelated node keeps only this
@@ -57,8 +57,9 @@ class Tuning:
     focus_node: float = 0.10
     focus_scope: float = 0.05
     #: Rules of the current activity on the chain of the place of work. High enough that an
-    #: applicable rule passes ``min_relevance`` on its own, whatever its source.
-    activity: float = 0.70
+    #: applicable rule passes ``min_relevance`` on its own, whatever its source, and ranks
+    #: with the best text matches.
+    activity: float = 1.0
     #: Facts get this share of the activity bonus; they describe, rules prescribe.
     activity_fact_share: float = 0.4
     #: Each step up the chain costs a rule this share of its activity bonus.
@@ -139,7 +140,7 @@ class Reader:
         self.store = graph.store
         self.tuning = tuning or Tuning()
         self.recognizer = Recognizer(graph.store, graph.ontology)
-        self.activities = ActivityEstimator(graph.embedder)
+        self.activities = ActivityEstimator()
 
     # --- entry point -------------------------------------------------------------
 
@@ -172,7 +173,7 @@ class Reader:
         named = self.recognizer.deepest([n for n in mentioned if n.type not in glossary_types])
 
         vector = self._embed(text, reading)
-        reading.intent = self.activities.estimate(text, vector)
+        reading.intent = self.activities.estimate(text, recognized.residual)
         candidates = self._candidate_nodes(scope, mentioned)
         expansion = self._expansion(terms, text)
 
@@ -313,11 +314,14 @@ class Reader:
                 "rank": rank_score,
                 "text": rank_score * tuning.evidence(max(semantic, lexical)),
             }
+            # Bonuses for the named node and the focus are for questions only: in a work order
+            # they would push facts about the place of work ahead of the rules that apply there.
             if statement.node in named_ids:
-                signals["mention"] = tuning.mention
+                if not intent.work_order:
+                    signals["mention"] = tuning.mention
             elif related is not None and statement.node not in related:
                 signals["text"] *= tuning.elsewhere
-            if explicit_focus and statement.node in scope:
+            if explicit_focus and statement.node in scope and not intent.work_order:
                 signals["focus"] = tuning.focus_node if statement.node == scope.focus else tuning.focus_scope
             steps = distance.get(statement.node)
             if steps is not None and intent.weights:
@@ -386,6 +390,9 @@ class Reader:
 
         Words that only name a recognized node are left out: being about the right
         node is rewarded separately and is no evidence for answering the question.
+        For statements on a named node, words the graph has never seen are left out
+        as well - there the question is anchored, and a foreign-language "aktuelle"
+        must not dilute the one word that names the aspect.
         """
         name_words = {word for node in named for name in (node.name, node.id, *node.aliases) for word in tokens(name)}
         words = [w for w in dict.fromkeys(content_tokens(text)) if w not in name_words]
@@ -393,13 +400,16 @@ class Reader:
             return {}
         total, frequency = self.store.term_statistics(words)
         weight = {w: math.log(1.0 + total / (frequency.get(w, 0) + 0.5)) for w in words}
-        norm_total = sum(weight.values())
+        everything = sum(weight.values())
+        known = sum(weight[w] for w in words if frequency.get(w))
+        named_ids = {node.id for node in named}
         coverage: dict[int, float] = {}
         for statement in statements:
             present = set(tokens(f"{statement.text} {statement.aspect} {statement.view} {statement.value}"))
-            share = sum(weight[w] for w in words if w in present) / norm_total
-            if share > 0:
-                coverage[statement.id] = share
+            matched = sum(weight[w] for w in words if w in present)
+            scale = known if statement.node in named_ids else everything
+            if matched > 0 and scale > 0:
+                coverage[statement.id] = min(1.0, matched / scale)
         return coverage
 
     # --- documents ---------------------------------------------------------------

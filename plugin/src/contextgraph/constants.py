@@ -47,48 +47,30 @@ SOURCE_WEIGHT: Final = {SOURCE_HUMAN: 1.0, SOURCE_AGENT: 0.85, SOURCE_EXTRACTION
 
 ACTIVITY_GENERAL: Final = "general"
 
-#: activity -> (description, word stems that signal it, example work orders).
-#: Stems and examples are bilingual on purpose: prompts arrive in any language.
-ACTIVITIES: Final[dict[str, tuple[str, tuple[str, ...], tuple[str, ...]]]] = {
+#: activity -> (description, word stems that signal it).
+#: Stems are bilingual on purpose: prompts arrive in any language.
+ACTIVITIES: Final[dict[str, tuple[str, tuple[str, ...]]]] = {
     "code": (
         "Writing and changing source code",
         (
             "implement", "program", "refactor", "function", "class", "method", "endpoint", "feature",
-            "bugfix", "code", "script", "module", "parser", "handler",
-            "implementier", "programmier", "refaktor", "funktion", "klasse", "methode", "endpunkt",
-            "baue", "einbau", "erweiter", "umbau", "skript", "modul",
-        ),
-        (
-            "Implement a new function", "Build a new class", "Refactor this module",
-            "Add an API endpoint", "Fix a bug in the code",
-            "Implementiere eine Funktion", "Baue eine neue Klasse", "Behebe den Fehler im Code",
+            "bugfix", "bug", "code", "retry", "exception",
+            "implementier", "programmier", "refaktor", "funktion", "klasse", "methode", "endpunkt", "fehler",
         ),
     ),
     "test": (
         "Writing and running tests",
         ("test", "coverage", "mock", "e2e", "assert", "fixture", "abdeckung"),
-        (
-            "Write unit tests for this", "Add test coverage", "Run the test suite",
-            "Schreibe Tests dafür", "Ergänze Unit-Tests", "Lass die Testsuite laufen",
-        ),
     ),
     "versioning": (
         "Commits, branches, reviews, and merges",
-        ("commit", "branch", "merge", "rebase", "pull request", "pull-request", "review", "push", "changelog"),
-        (
-            "Commit these changes", "Create a feature branch", "Open a pull request", "Merge into main",
-            "Committe die Änderungen", "Erstelle einen Branch", "Mach einen Pull Request auf",
-        ),
+        ("commit", "branch", "merge", "rebase", "pull request", "review", "push", "changelog", "cherry pick"),
     ),
     "operations": (
         "Deployment, operations, and monitoring",
         (
-            "deploy", "rollout", "release", "production", "pipeline", "monitor", "alert", "incident",
-            "ausroll", "produktiv", "produktion", "überwach", "ueberwach", "betrieb",
-        ),
-        (
-            "Deploy the new release", "Configure the CI pipeline", "Monitor the production service",
-            "Rolle die neue Version aus", "Überwache den Dienst",
+            "deploy", "rollout", "roll out", "release", "production", "pipeline", "monitor", "alert", "incident",
+            "ausroll", "ausgeroll", "produktiv", "produktion", "uberwach", "betrieb", "veroffentlich",
         ),
     ),
     "design": (
@@ -97,23 +79,15 @@ ACTIVITIES: Final[dict[str, tuple[str, tuple[str, ...], tuple[str, ...]]]] = {
             "architecture", "design", "data model", "concept", "schema", "technology",
             "architektur", "entwurf", "entwirf", "datenmodell", "konzept", "technologie",
         ),
-        (
-            "Which technology should we pick", "Design the system architecture", "Plan the data model",
-            "Welche Technik nehmen wir dafür", "Entwirf die Architektur", "Plane das Datenmodell",
-        ),
     ),
     "organization": (
         "Planning, ownership, schedules, and collaboration",
         (
             "owner", "responsible", "assignee", "deadline", "sprint", "priority", "meeting", "schedule",
-            "roadmap", "zuständig", "zustaendig", "frist", "termin", "priorität", "prioritaet",
-        ),
-        (
-            "Who owns this task", "When is the deadline", "What is the current status", "Plan the next sprint",
-            "Wer ist dafür zuständig", "Bis wann muss das fertig sein", "Plane den Sprint",
+            "roadmap", "zustandig", "frist", "termin", "prioritat",
         ),
     ),
-    ACTIVITY_GENERAL: ("Everything else", (), ()),
+    ACTIVITY_GENERAL: ("Everything else", ()),
 }
 ACTIVITY_NAMES: Final = tuple(ACTIVITIES)
 

@@ -22,8 +22,10 @@ _MAX_NGRAM = 5
 _MAX_TEXT_CHARS = 6000
 #: A name carried by more nodes than this says nothing on its own.
 _MAX_AMBIGUITY = 3
-#: Plural and case endings tolerated at the end of a mention ("Importers", "des Importers").
+#: Plural and case endings tolerated at the end of a mention ("Importers", "des Importers"),
+#: for names long enough that what remains is still a name and not another word.
 _ENDINGS = ("s", "es", "e", "n", "en")
+_MIN_STEM = 5
 
 
 @dataclass(frozen=True, slots=True)
@@ -39,6 +41,8 @@ class Recognized:
     mentions: tuple[Mention, ...]
     #: Identifiers in the text (per ``id_pattern`` or ticket-like) that the graph does not know.
     unknown: tuple[str, ...] = ()
+    #: The text without the words that name a node.
+    residual: str = ""
 
     @property
     def nodes(self) -> list[Node]:
@@ -79,7 +83,7 @@ class Recognizer:
             nodes = found.get(key)
             if not nodes or any(taken[start : start + length]):
                 continue
-            nodes = [n for n in nodes if self._plausible(n, key, literal)]
+            nodes = [n for n in nodes if self._plausible(n, key, literal, length)]
             if not nodes:
                 continue
             for index in range(start, start + length):
@@ -90,7 +94,8 @@ class Recognizer:
             for node in self._settle(nodes, scope, mentioned_ids):
                 mentions.append(Mention(node, start, length))
                 mentioned_ids.add(node.id)
-        return Recognized(tuple(mentions), tuple(unknown))
+        residual = " ".join(token for token, used in zip(raw, taken, strict=True) if not used)
+        return Recognized(tuple(mentions), tuple(unknown), residual)
 
     # --- identifiers -----------------------------------------------------------
 
@@ -139,15 +144,21 @@ class Recognizer:
                 candidates.append((" ".join(part), start, length, literal))
                 last = part[-1]
                 for ending in _ENDINGS:
-                    if last.endswith(ending) and len(last) - len(ending) >= 4:
+                    if last.endswith(ending) and len(last) - len(ending) >= _MIN_STEM:
                         stem = " ".join([*part[:-1], last[: -len(ending)]])
                         candidates.append((stem, start, length, literal))
         return candidates
 
-    @staticmethod
-    def _plausible(node: Node, key: str, literal: str) -> bool:
-        """Very short names must match exactly as written: "UI" is not "ui", "NSP" is not "nsp"."""
-        if len(key) > 3:
+    def _plausible(self, node: Node, key: str, literal: str, words: int) -> bool:
+        """Names that double as ordinary words must be written exactly as the node is called.
+
+        That holds for very short names ("UI" is not "ui") and for one-word names of
+        organizing scaffold nodes ("Work", "Team", "Tools"): a prompt saying "it works"
+        or "the team" does not name them.
+        """
+        definition = self.ontology.types.get(node.type)
+        organizer = node.scaffold and words == 1 and (definition is None or definition.scaffold_only)
+        if len(key) > 3 and not organizer:
             return True
         return any(literal == name for name in (node.name, *node.aliases)) or literal == node.id
 

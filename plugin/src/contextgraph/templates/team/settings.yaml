@@ -5,5 +5,5 @@ capture: true                    # true | false - extract durable statements fro
 free_aspects: allow_marked       # allow_marked | reject
 focus_mode: soft                 # soft | hard
 injection:
-  max_statements: 10
-  min_relevance: 0.35
+  max_statements: 24             # at most this many statements per prompt
+  min_relevance: 0.35            # below this nothing is injected

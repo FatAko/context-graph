@@ -216,8 +216,8 @@ def test_max_statements_and_min_relevance(world):
     assert len(everything.statements) > 3
     limited = read(world, "Implement the CSV parser.", focus="s2-1a", limit=2)
     assert shown(world, limited) == ["indent4", "lodash"]
-    strict = read(world, "Implement the CSV parser.", focus="s2-1a", min_relevance=0.69)
-    assert shown(world, strict) == ["indent4"]
+    strict = read(world, "Implement the CSV parser.", focus="s2-1a", min_relevance=0.95)
+    assert shown(world, strict) == ["indent4"]  # each step up the chain costs a rule a little
     relevances = [s.relevance for s in everything.statements]
     assert relevances == sorted(relevances, reverse=True) and all(0.0 <= r <= 1.0 for r in relevances)
 
@@ -403,24 +403,31 @@ def test_rank_fusion_is_normalized_over_the_lists_that_have_hits():
 
 def test_evidence_scale():
     tuning = Tuning()
-    assert tuning.evidence(0.1) == 0.0 and tuning.evidence(0.45) == 1.0 and tuning.evidence(0.9) == 1.0
-    assert tuning.evidence(0.30) == pytest.approx(0.5)
+    assert tuning.evidence(0.2) == 0.0 and tuning.evidence(0.55) == 1.0 and tuning.evidence(0.9) == 1.0
+    assert tuning.evidence(0.45) == pytest.approx(0.5)
 
 
 def test_activity_estimation():
-    estimator = ActivityEstimator(HashEmbedder())
-    code = estimator.estimate("Implement the retry logic for the importer.")
+    estimate = ActivityEstimator().estimate
+    code = estimate("Implement the retry logic for the importer.")
     assert code.work_order and not code.question and code.weights == {"code": 1.0}
     assert code.weight("code") == 1.0 and code.weight("general") == 0.5 and code.weight("test") == 0.0
-    question = estimator.estimate("Who is the owner of the importer?")
+    # An instruction that names no activity is work on code.
+    assert estimate("Add support for refresh tokens so clients can renew access.").weights == {"code": 1.0}
+    assert estimate("Please make the dashboard load faster.").weights == {"code": 1.0}
+    # The verb decides; nouns of other activities do not dilute it.
+    deploy = estimate("Deploy the Billing API to production and check that the public endpoints are reachable.")
+    assert deploy.work_order and deploy.weights == {"operations": 1.0}
+    commit = estimate("Create a new branch and commit the current changes with a descriptive message.")
+    assert commit.weights == {"versioning": 1.0}
+    # Tests are code too.
+    tests = estimate("Bitte schreibe Tests für den Parser.")
+    assert tests.work_order and tests.weights == {"test": 1.0, "code": 0.5}
+    # Questions keep their activity, with little weight; small talk has none.
+    question = estimate("Who is the owner of the importer?")
     assert question.question and not question.work_order and question.weights == {"organization": 0.3}
-    polite = estimator.estimate("Can you deploy the new release?")
-    assert polite.work_order and polite.weights == {"operations": 1.0}
-    german = estimator.estimate("Bitte schreibe Tests für den Parser.")
-    assert german.work_order and german.weights == {"code": 1.0, "test": 1.0}  # tests are code too
-    assert estimator.estimate("How are you today?").weights == {}
-    assert estimator.estimate("").weights == {}
-    vector = HashEmbedder().embed_one("Open a pull request please")
-    soft = estimator.estimate("Open a PR please", vector)
-    assert soft.strongest == "versioning"
-    assert ActivityEstimator(None).estimate("Do the needful").weights == {}
+    assert estimate("How do I deploy this?").weights == {"operations": 0.3}
+    for chatter in ("ok", "thanks, that looks good", "danke, passt so", "yes please continue", "tell me a joke", ""):
+        assert estimate(chatter).weights == {}, chatter
+    # Names of nodes are not evidence: pass the text without them.
+    assert estimate("Commit the changes of the Test Runner.", residual="Commit the changes of the").weights == {"versioning": 1.0}

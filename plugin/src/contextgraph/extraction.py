@@ -44,12 +44,16 @@ statement or exactly one. When in doubt, extract nothing.
 Each statement is a JSON object with these fields:
 - "node": what the statement is about. If it is one of the KNOWN NODES, use its id verbatim. Otherwise give the name
   of the thing; if it has an identifier, put the identifier first ("S2.1A Order import"). If the utterance says where
-  a new thing belongs, give a path from coarse to fine (["I2", "S2.1A Order import"]). Use "" if the utterance names
-  nothing - the statement then belongs to the CURRENT FOCUS. Use "global" only if it explicitly applies everywhere.
+  a new thing belongs, give a path from coarse to fine (["I2", "S2.1A Order import"]).
+  Use "" if the utterance names nothing: "here", "this one", "in this component" or a bare "we" all mean the
+  CURRENT FOCUS, and "" is how you say that. Never substitute a broader node (such as the whole project) for a
+  thing that was not named. Use "global" only if the utterance explicitly says it applies everywhere.
   The topic of a rule (tests, naming, commits) belongs in the aspect, never in the node.
 - "type": only if the node is not a KNOWN NODE: one of the NODE TYPES.
-- "aspect": the property being set. Choose from ASPECTS and copy the name verbatim. Where an aspect lists views you
-  may add one in parentheses ("Status (Jira)"). Only if no aspect fits, give a short new name without the value in it.
+- "aspect": the property being set. Choose from ASPECTS and copy the name verbatim; take the closest one even if
+  the utterance words it differently. Add a view in parentheses ("Status (Jira)") only if the utterance itself names
+  that view ("on the board", "in Jira") - otherwise use the plain name. Invent a new, short aspect name only if
+  truly none of the ASPECTS fits.
 - "value": the value, short and canonical ("4 spaces", "PostgreSQL 16", "Anna Schmidt", "done"). For aspects marked
   "-> node", put the exact name or id of the other node. Several values of one aspect are separate statements.
   If CURRENT VALUES shows the same value in another spelling, reuse that spelling.

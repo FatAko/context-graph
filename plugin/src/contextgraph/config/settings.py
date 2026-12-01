@@ -20,7 +20,10 @@ class Behavior:
     capture: bool = True
     free_aspects: str = "allow_marked"
     focus_mode: str = "soft"
-    max_statements: int = 10
+    #: Calibrated on the development world: a work order can have twenty rules that apply
+    #: at once, and all of them should arrive. Questions rarely get near this limit,
+    #: because ``min_relevance`` cuts first.
+    max_statements: int = 24
     min_relevance: float = 0.35
 
     def to_snapshot(self) -> dict:

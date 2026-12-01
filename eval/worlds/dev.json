@@ -1,0 +1,6435 @@
+{
+ "name": "dev",
+ "theme": "lumen",
+ "seed": 20261201,
+ "scaffold_yaml": "version: 1\nnodes:\n  - id: lumen-platform\n    name: Lumen Platform\n    type: project\n    aliases: [Lumen]\n    children:\n      - {id: components, name: Components, type: area}\n      - {id: work, name: Work, type: area}\n      - {id: team, name: Team, type: area}\n      - {id: decisions, name: Decisions, type: area}\n      - {id: glossary, name: Glossary, type: area}\n      - {id: tools, name: Tools, type: area}\n",
+ "ontology_yaml": "version: 1\n\ntypes:\n  project:\n    description: \"The project as a whole.\"\n    scaffold_only: true\n  area:\n    description: Organizing node of the scaffold.\n    scaffold_only: true\n  component:\n    description: \"Part of the system with its own code: a service, package or app.\"\n    anchor: [components]\n    parents: [component, area]\n  initiative:\n    description: \"Strategic block of work made of several epics.\"\n    anchor: [work]\n  epic:\n    description: \"Larger work package with an id like E-104; runs for weeks.\"\n    anchor: [work]\n    parents: [initiative]\n    id_pattern: \"E-\\\\d{3}\"\n  story:\n    description: \"Single ticket below an epic.\"\n    anchor: [work]\n    parents: [epic]\n  person:\n    description: \"A human working on the project.\"\n    anchor: [team]\n  adr:\n    description: \"Architecture decision record with an id like ADR-007.\"\n    anchor: [decisions]\n    id_pattern: \"ADR-\\\\d{3}\"\n  term:\n    description: \"Domain term or abbreviation with a meaning.\"\n    anchor: [glossary]\n    glossary: true\n  tool:\n    description: \"External library, service or tool.\"\n    anchor: [tools]\n\naspects:\n  Indentation:\n    description: \"Indentation style and width.\"\n    cardinality: single\n    applies_to: [project, component]\n  Naming:\n    description: \"Naming convention; the view says for what.\"\n    cardinality: single\n    views: [Functions, Files, Classes]\n    applies_to: [project, component]\n  Formatter:\n    description: \"Code formatter that must be used.\"\n    cardinality: single\n    applies_to: [project, component]\n  Linter:\n    description: \"Static checker that must pass.\"\n    cardinality: multi\n    applies_to: [project, component]\n  Line Length:\n    description: \"Maximum line length in characters.\"\n    cardinality: single\n    value_type: number\n    applies_to: [project, component]\n  Error Handling:\n    description: \"How errors are raised and handled.\"\n    cardinality: single\n    applies_to: [project, component]\n  Logging:\n    description: \"How the code logs.\"\n    cardinality: single\n    applies_to: [project, component]\n  Forbidden Library:\n    description: \"Library that must not be used.\"\n    cardinality: multi\n    applies_to: [project, component]\n  Preferred Library:\n    description: \"Library to use for its purpose.\"\n    cardinality: multi\n    applies_to: [project, component]\n  Architecture:\n    description: \"Structural rule about layers and dependencies.\"\n    cardinality: multi\n    applies_to: [project, component]\n  Test Framework:\n    description: \"Framework tests are written with.\"\n    cardinality: single\n    applies_to: [project, component]\n  Test Convention:\n    description: \"Rule for how tests are written.\"\n    cardinality: multi\n    applies_to: [project, component]\n  Commit Format:\n    description: \"Format of commit messages.\"\n    cardinality: single\n    applies_to: [project, component]\n  Branch Scheme:\n    description: \"How branches are named and used.\"\n    cardinality: single\n    applies_to: [project, component]\n  Review Policy:\n    description: \"Rule for code review and merging.\"\n    cardinality: multi\n    applies_to: [project, component]\n  Command:\n    description: \"Shell command for a routine job; the view says which.\"\n    cardinality: single\n    views: [Build, Test, Deploy]\n    applies_to: [project, component]\n  Release Process:\n    description: \"Rule for releasing and deploying.\"\n    cardinality: multi\n    applies_to: [project, component]\n  Runtime:\n    description: \"Runtime or language version.\"\n    cardinality: single\n    applies_to: [project, component]\n  Language:\n    description: \"Programming language used.\"\n    cardinality: multi\n    applies_to: [component]\n  Database:\n    description: \"Database system used.\"\n    cardinality: single\n    applies_to: [component]\n  Purpose:\n    description: \"What it is for, in one sentence.\"\n    cardinality: single\n    applies_to: [component, tool]\n  Known Issue:\n    description: \"Known problem or pitfall.\"\n    cardinality: multi\n    applies_to: [component, tool]\n  Owner:\n    description: \"Responsible person.\"\n    cardinality: single\n    value_type: reference\n    applies_to: [component, initiative, epic, story]\n    edge: OWNED_BY\n    target: [person]\n  Depends On:\n    description: \"What it needs in order to work or to be finished.\"\n    cardinality: multi\n    value_type: reference\n    applies_to: [component, epic]\n    edge: DEPENDS_ON\n    target: [component, epic]\n  Uses:\n    description: \"Tool it uses.\"\n    cardinality: multi\n    value_type: reference\n    applies_to: [component]\n    edge: USES\n    target: [tool]\n  Status:\n    description: \"Lifecycle state.\"\n    cardinality: single\n    value_type: status\n    views: [Board, Plan]\n    applies_to: [initiative, epic, story, adr]\n  Priority:\n    description: \"Priority or urgency.\"\n    cardinality: single\n    applies_to: [epic, story]\n  Deadline:\n    description: \"Date by which it must be done.\"\n    cardinality: single\n    value_type: date\n    applies_to: [initiative, epic]\n  Decision:\n    description: \"What was decided.\"\n    cardinality: multi\n    applies_to: [adr]\n  Rationale:\n    description: \"Why it was decided this way.\"\n    cardinality: multi\n    applies_to: [adr]\n  Affects:\n    description: \"What a decision affects.\"\n    cardinality: multi\n    value_type: reference\n    applies_to: [adr]\n    edge: AFFECTS\n    target: [component]\n  Role:\n    description: \"Role or speciality of a person.\"\n    cardinality: multi\n    applies_to: [person]\n  Definition:\n    description: \"Meaning of a term.\"\n    cardinality: multi\n    applies_to: [term]\n\nedges:\n  OWNED_BY: {description: \"is owned by\", reverse: \"owns\"}\n  DEPENDS_ON: {description: \"depends on\", reverse: \"is needed by\"}\n  USES: {description: \"uses\", reverse: \"is used by\"}\n  AFFECTS: {description: \"affects\", reverse: \"is affected by\"}\n\nlifecycle:\n  done: [finished, completed, closed, shipped]\n  in_progress: [started, underway, wip]\n",
+ "guide": "- A rule for the whole of Lumen Platform belongs to the project node; a rule for one component belongs to that component.\n- Work is planned as initiative > epic > story. Name the parent when something new is mentioned with it.\n- People are referred to by their full name where it is known.\n",
+ "nodes": {
+  "lumen-platform": {
+   "key": "lumen-platform",
+   "name": "Lumen Platform",
+   "role": "root",
+   "type": "project",
+   "parent": null,
+   "identifier": "",
+   "orphan": false
+  },
+  "importer": {
+   "key": "importer",
+   "name": "Importer",
+   "role": "unit",
+   "type": "component",
+   "parent": "lumen-platform",
+   "identifier": "",
+   "orphan": false
+  },
+  "billing-api": {
+   "key": "billing-api",
+   "name": "Billing API",
+   "role": "unit",
+   "type": "component",
+   "parent": "lumen-platform",
+   "identifier": "",
+   "orphan": false
+  },
+  "web-client": {
+   "key": "web-client",
+   "name": "Web Client",
+   "role": "unit",
+   "type": "component",
+   "parent": "lumen-platform",
+   "identifier": "",
+   "orphan": false
+  },
+  "scheduler": {
+   "key": "scheduler",
+   "name": "Scheduler",
+   "role": "unit",
+   "type": "component",
+   "parent": "lumen-platform",
+   "identifier": "",
+   "orphan": false
+  },
+  "auth-service": {
+   "key": "auth-service",
+   "name": "Auth Service",
+   "role": "unit",
+   "type": "component",
+   "parent": "lumen-platform",
+   "identifier": "",
+   "orphan": false
+  },
+  "report-engine": {
+   "key": "report-engine",
+   "name": "Report Engine",
+   "role": "unit",
+   "type": "component",
+   "parent": "lumen-platform",
+   "identifier": "",
+   "orphan": false
+  },
+  "csv-parser": {
+   "key": "csv-parser",
+   "name": "CSV Parser",
+   "role": "unit",
+   "type": "component",
+   "parent": "importer",
+   "identifier": "",
+   "orphan": false
+  },
+  "invoice-renderer": {
+   "key": "invoice-renderer",
+   "name": "Invoice Renderer",
+   "role": "unit",
+   "type": "component",
+   "parent": "billing-api",
+   "identifier": "",
+   "orphan": false
+  },
+  "token-cache": {
+   "key": "token-cache",
+   "name": "Token Cache",
+   "role": "unit",
+   "type": "component",
+   "parent": "auth-service",
+   "identifier": "",
+   "orphan": false
+  },
+  "dana-whitfield": {
+   "key": "dana-whitfield",
+   "name": "Dana Whitfield",
+   "role": "person",
+   "type": "person",
+   "parent": "lumen-platform",
+   "identifier": "",
+   "orphan": false
+  },
+  "marek-nowak": {
+   "key": "marek-nowak",
+   "name": "Marek Nowak",
+   "role": "person",
+   "type": "person",
+   "parent": "lumen-platform",
+   "identifier": "",
+   "orphan": false
+  },
+  "priya-raman": {
+   "key": "priya-raman",
+   "name": "Priya Raman",
+   "role": "person",
+   "type": "person",
+   "parent": "lumen-platform",
+   "identifier": "",
+   "orphan": false
+  },
+  "jonas-keller": {
+   "key": "jonas-keller",
+   "name": "Jonas Keller",
+   "role": "person",
+   "type": "person",
+   "parent": "lumen-platform",
+   "identifier": "",
+   "orphan": false
+  },
+  "lucia-ferrand": {
+   "key": "lucia-ferrand",
+   "name": "Lucia Ferrand",
+   "role": "person",
+   "type": "person",
+   "parent": "lumen-platform",
+   "identifier": "",
+   "orphan": false
+  },
+  "tobias-engel": {
+   "key": "tobias-engel",
+   "name": "Tobias Engel",
+   "role": "person",
+   "type": "person",
+   "parent": "lumen-platform",
+   "identifier": "",
+   "orphan": false
+  },
+  "kafka": {
+   "key": "kafka",
+   "name": "Kafka",
+   "role": "tool",
+   "type": "tool",
+   "parent": "lumen-platform",
+   "identifier": "",
+   "orphan": false
+  },
+  "redis": {
+   "key": "redis",
+   "name": "Redis",
+   "role": "tool",
+   "type": "tool",
+   "parent": "lumen-platform",
+   "identifier": "",
+   "orphan": false
+  },
+  "sentry": {
+   "key": "sentry",
+   "name": "Sentry",
+   "role": "tool",
+   "type": "tool",
+   "parent": "lumen-platform",
+   "identifier": "",
+   "orphan": false
+  },
+  "terraform": {
+   "key": "terraform",
+   "name": "Terraform",
+   "role": "tool",
+   "type": "tool",
+   "parent": "lumen-platform",
+   "identifier": "",
+   "orphan": false
+  },
+  "grafana": {
+   "key": "grafana",
+   "name": "Grafana",
+   "role": "tool",
+   "type": "tool",
+   "parent": "lumen-platform",
+   "identifier": "",
+   "orphan": false
+  },
+  "partner-onboarding": {
+   "key": "partner-onboarding",
+   "name": "Partner Onboarding",
+   "role": "work1",
+   "type": "initiative",
+   "parent": "lumen-platform",
+   "identifier": "",
+   "orphan": false
+  },
+  "self-service-billing": {
+   "key": "self-service-billing",
+   "name": "Self-Service Billing",
+   "role": "work1",
+   "type": "initiative",
+   "parent": "lumen-platform",
+   "identifier": "",
+   "orphan": false
+  },
+  "platform-hardening": {
+   "key": "platform-hardening",
+   "name": "Platform Hardening",
+   "role": "work1",
+   "type": "initiative",
+   "parent": "lumen-platform",
+   "identifier": "",
+   "orphan": false
+  },
+  "e-101": {
+   "key": "e-101",
+   "name": "E-101 Bulk upload",
+   "role": "work2",
+   "type": "epic",
+   "parent": "partner-onboarding",
+   "identifier": "E-101",
+   "orphan": false
+  },
+  "e-102": {
+   "key": "e-102",
+   "name": "E-102 Partner portal",
+   "role": "work2",
+   "type": "epic",
+   "parent": "self-service-billing",
+   "identifier": "E-102",
+   "orphan": false
+  },
+  "e-103": {
+   "key": "e-103",
+   "name": "E-103 Usage metering",
+   "role": "work2",
+   "type": "epic",
+   "parent": "platform-hardening",
+   "identifier": "E-103",
+   "orphan": false
+  },
+  "e-104": {
+   "key": "e-104",
+   "name": "E-104 Invoice export",
+   "role": "work2",
+   "type": "epic",
+   "parent": "partner-onboarding",
+   "identifier": "E-104",
+   "orphan": false
+  },
+  "e-105": {
+   "key": "e-105",
+   "name": "E-105 Secrets rotation",
+   "role": "work2",
+   "type": "epic",
+   "parent": null,
+   "identifier": "E-105",
+   "orphan": true
+  },
+  "e-106": {
+   "key": "e-106",
+   "name": "E-106 Rate limiting",
+   "role": "work2",
+   "type": "epic",
+   "parent": null,
+   "identifier": "E-106",
+   "orphan": true
+  },
+  "column-mapping-dialog": {
+   "key": "column-mapping-dialog",
+   "name": "Column mapping dialog",
+   "role": "work3",
+   "type": "story",
+   "parent": "e-101",
+   "identifier": "",
+   "orphan": false
+  },
+  "upload-progress-bar": {
+   "key": "upload-progress-bar",
+   "name": "Upload progress bar",
+   "role": "work3",
+   "type": "story",
+   "parent": "e-102",
+   "identifier": "",
+   "orphan": false
+  },
+  "portal-login-page": {
+   "key": "portal-login-page",
+   "name": "Portal login page",
+   "role": "work3",
+   "type": "story",
+   "parent": "e-103",
+   "identifier": "",
+   "orphan": false
+  },
+  "metering-backfill-job": {
+   "key": "metering-backfill-job",
+   "name": "Metering backfill job",
+   "role": "work3",
+   "type": "story",
+   "parent": "e-104",
+   "identifier": "",
+   "orphan": false
+  },
+  "invoice-pdf-layout": {
+   "key": "invoice-pdf-layout",
+   "name": "Invoice PDF layout",
+   "role": "work3",
+   "type": "story",
+   "parent": "e-101",
+   "identifier": "",
+   "orphan": false
+  },
+  "tax-line-items": {
+   "key": "tax-line-items",
+   "name": "Tax line items",
+   "role": "work3",
+   "type": "story",
+   "parent": "e-102",
+   "identifier": "",
+   "orphan": false
+  },
+  "rotate-signing-keys": {
+   "key": "rotate-signing-keys",
+   "name": "Rotate signing keys",
+   "role": "work3",
+   "type": "story",
+   "parent": null,
+   "identifier": "",
+   "orphan": true
+  },
+  "limit-per-api-key": {
+   "key": "limit-per-api-key",
+   "name": "Limit per API key",
+   "role": "work3",
+   "type": "story",
+   "parent": null,
+   "identifier": "",
+   "orphan": true
+  },
+  "adr-003": {
+   "key": "adr-003",
+   "name": "ADR-003 Service communication",
+   "role": "record",
+   "type": "adr",
+   "parent": "lumen-platform",
+   "identifier": "ADR-003",
+   "orphan": false
+  },
+  "adr-004": {
+   "key": "adr-004",
+   "name": "ADR-004 Event storage",
+   "role": "record",
+   "type": "adr",
+   "parent": "lumen-platform",
+   "identifier": "ADR-004",
+   "orphan": false
+  },
+  "adr-005": {
+   "key": "adr-005",
+   "name": "ADR-005 API versioning",
+   "role": "record",
+   "type": "adr",
+   "parent": "lumen-platform",
+   "identifier": "ADR-005",
+   "orphan": false
+  },
+  "adr-006": {
+   "key": "adr-006",
+   "name": "ADR-006 Feature flags",
+   "role": "record",
+   "type": "adr",
+   "parent": "lumen-platform",
+   "identifier": "ADR-006",
+   "orphan": false
+  },
+  "sla": {
+   "key": "sla",
+   "name": "SLA",
+   "role": "term",
+   "type": "term",
+   "parent": "lumen-platform",
+   "identifier": "",
+   "orphan": false
+  },
+  "tenant": {
+   "key": "tenant",
+   "name": "Tenant",
+   "role": "term",
+   "type": "term",
+   "parent": "lumen-platform",
+   "identifier": "",
+   "orphan": false
+  },
+  "dunning": {
+   "key": "dunning",
+   "name": "Dunning",
+   "role": "term",
+   "type": "term",
+   "parent": "lumen-platform",
+   "identifier": "",
+   "orphan": false
+  },
+  "backfill": {
+   "key": "backfill",
+   "name": "Backfill",
+   "role": "term",
+   "type": "term",
+   "parent": "lumen-platform",
+   "identifier": "",
+   "orphan": false
+  },
+  "idempotency-key": {
+   "key": "idempotency-key",
+   "name": "Idempotency key",
+   "role": "term",
+   "type": "term",
+   "parent": "lumen-platform",
+   "identifier": "",
+   "orphan": false
+  }
+ },
+ "statements": [
+  {
+   "id": 0,
+   "node": "sentry",
+   "aspect": "Purpose",
+   "value": "builds monthly reports",
+   "kind": "fact",
+   "activity": "general",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Marek",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Sentry is the tool we use to build our monthly reports."
+  },
+  {
+   "id": 1,
+   "node": "importer",
+   "aspect": "Database",
+   "value": "PostgreSQL 16",
+   "kind": "decision",
+   "activity": "design",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Dana",
+   "focus": null,
+   "implicit": false,
+   "introduce": true,
+   "target": null,
+   "utterance": "We decided the Importer, one of our components, runs on PostgreSQL 16."
+  },
+  {
+   "id": 2,
+   "node": "billing-api",
+   "aspect": "Known Issue",
+   "value": "times out on files larger than 2 GB",
+   "kind": "fact",
+   "activity": "general",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Lucia",
+   "focus": null,
+   "implicit": false,
+   "introduce": true,
+   "target": null,
+   "utterance": "Heads up: the Billing API component times out on files larger than 2 GB."
+  },
+  {
+   "id": 3,
+   "node": "report-engine",
+   "aspect": "Command (Test)",
+   "value": "tox",
+   "kind": "rule",
+   "activity": "operations",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Dana",
+   "focus": null,
+   "implicit": false,
+   "introduce": true,
+   "target": null,
+   "utterance": "Für die Report Engine (das ist eine Komponente) gilt: Tests laufen immer mit tox."
+  },
+  {
+   "id": 4,
+   "node": "self-service-billing",
+   "aspect": "Owner",
+   "value": "Tobias Engel",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Lucia",
+   "focus": null,
+   "implicit": false,
+   "introduce": true,
+   "target": null,
+   "utterance": "Tobias Engel is the owner of Self-Service Billing, that initiative we started."
+  },
+  {
+   "id": 5,
+   "node": "lumen-platform",
+   "aspect": "Release Process",
+   "value": "canary for 30 minutes before the full rollout",
+   "kind": "rule",
+   "activity": "operations",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Marek",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Across Lumen we always run a canary for 30 minutes before the full rollout, no exceptions."
+  },
+  {
+   "id": 6,
+   "node": "importer",
+   "aspect": "Purpose",
+   "value": "sends notifications to users",
+   "kind": "fact",
+   "activity": "general",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Lucia",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "The Importer sends notifications to users, just so you know."
+  },
+  {
+   "id": 7,
+   "node": "priya-raman",
+   "aspect": "Role",
+   "value": "backend lead",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Priya",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Priya Raman is our backend lead."
+  },
+  {
+   "id": 8,
+   "node": "billing-api",
+   "aspect": "Naming (Functions)",
+   "value": "camelCase",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Priya",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Billing API functions use camelCase, that's the rule."
+  },
+  {
+   "id": 9,
+   "node": "csv-parser",
+   "aspect": "Owner",
+   "value": "Jonas Keller",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Tobias",
+   "focus": null,
+   "implicit": false,
+   "introduce": true,
+   "target": null,
+   "utterance": "Jonas Keller owns the CSV Parser, which is a component of the Importer."
+  },
+  {
+   "id": 10,
+   "node": "adr-005",
+   "aspect": "Status",
+   "value": "open",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Tobias",
+   "focus": null,
+   "implicit": false,
+   "introduce": true,
+   "target": null,
+   "utterance": "FYI: ADR-005 API versioning, the ADR, is still open, nobody has signed off on it yet."
+  },
+  {
+   "id": 11,
+   "node": "adr-003",
+   "aspect": "Rationale",
+   "value": "it keeps contracts explicit",
+   "kind": "fact",
+   "activity": "design",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Dana",
+   "focus": null,
+   "implicit": false,
+   "introduce": true,
+   "target": null,
+   "utterance": "The reason behind ADR-003 Service communication (our ADR on that topic) is simple: it keeps contracts explicit."
+  },
+  {
+   "id": 12,
+   "node": "e-106",
+   "aspect": "Owner",
+   "value": "Tobias Engel",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Lucia",
+   "focus": null,
+   "implicit": false,
+   "introduce": true,
+   "target": null,
+   "utterance": "The epic E-106 Rate limiting is owned by Tobias Engel, so ping him with questions."
+  },
+  {
+   "id": 13,
+   "node": "scheduler",
+   "aspect": "Naming (Files)",
+   "value": "snake_case",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Lucia",
+   "focus": null,
+   "implicit": false,
+   "introduce": true,
+   "target": null,
+   "utterance": "Bei der Scheduler-Komponente benennen wir Dateien in snake_case, bitte daran halten."
+  },
+  {
+   "id": 14,
+   "node": "auth-service",
+   "aspect": "Purpose",
+   "value": "renders the customer dashboard",
+   "kind": "fact",
+   "activity": "general",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Marek",
+   "focus": null,
+   "implicit": false,
+   "introduce": true,
+   "target": null,
+   "utterance": "Quick note: the Auth Service component renders the customer dashboard."
+  },
+  {
+   "id": 15,
+   "node": "e-106",
+   "aspect": "Status (Board)",
+   "value": "in progress",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Tobias",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "E-106 Rate limiting is in progress on the board now."
+  },
+  {
+   "id": 16,
+   "node": "lumen-platform",
+   "aspect": "Test Convention",
+   "value": "fixtures live in conftest.py",
+   "kind": "rule",
+   "activity": "test",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Jonas",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Across Lumen Platform, test fixtures live in conftest.py, not scattered in the test files."
+  },
+  {
+   "id": 17,
+   "node": "lumen-platform",
+   "aspect": "Command (Test)",
+   "value": "just test",
+   "kind": "rule",
+   "activity": "operations",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Tobias",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Bei uns im ganzen Lumen Platform laufen die Tests mit `just test`."
+  },
+  {
+   "id": 18,
+   "node": "lumen-platform",
+   "aspect": "Test Convention",
+   "value": "no network access in unit tests",
+   "kind": "rule",
+   "activity": "test",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Marek",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Everywhere in Lumen Platform: no network access in unit tests, mock it instead."
+  },
+  {
+   "id": 19,
+   "node": "web-client",
+   "aspect": "Owner",
+   "value": "Jonas Keller",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Jonas",
+   "focus": null,
+   "implicit": false,
+   "introduce": true,
+   "target": null,
+   "utterance": "The Web Client component is owned by Jonas Keller, in case you need a reviewer."
+  },
+  {
+   "id": 20,
+   "node": "token-cache",
+   "aspect": "Purpose",
+   "value": "reconciles payments",
+   "kind": "fact",
+   "activity": "general",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Dana",
+   "focus": null,
+   "implicit": false,
+   "introduce": true,
+   "target": null,
+   "utterance": "FYI the Token Cache, a component of the Auth Service, reconciles payments."
+  },
+  {
+   "id": 21,
+   "node": "importer",
+   "aspect": "Linter",
+   "value": "pyright",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Tobias",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Der Importer muss durch pyright durchlaufen, sonst wird der Merge blockiert."
+  },
+  {
+   "id": 22,
+   "node": "billing-api",
+   "aspect": "Command (Deploy)",
+   "value": "just ship",
+   "kind": "rule",
+   "activity": "operations",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Marek",
+   "focus": "billing-api",
+   "implicit": true,
+   "introduce": false,
+   "target": null,
+   "utterance": "Deploys here go through `just ship`, nothing else."
+  },
+  {
+   "id": 23,
+   "node": "lumen-platform",
+   "aspect": "Architecture",
+   "value": "handlers never access the database directly",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Priya",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Across Lumen Platform, handlers never access the database directly. Always go through the layer below."
+  },
+  {
+   "id": 24,
+   "node": "web-client",
+   "aspect": "Indentation",
+   "value": "2 spaces",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Tobias",
+   "focus": "web-client",
+   "implicit": true,
+   "introduce": false,
+   "target": null,
+   "utterance": "We indent with 2 spaces in this one."
+  },
+  {
+   "id": 25,
+   "node": "web-client",
+   "aspect": "Branch Scheme",
+   "value": "trunk-based with short-lived branches",
+   "kind": "rule",
+   "activity": "versioning",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Priya",
+   "focus": "web-client",
+   "implicit": true,
+   "introduce": false,
+   "target": null,
+   "utterance": "We work trunk-based here, with short-lived branches only."
+  },
+  {
+   "id": 26,
+   "node": "token-cache",
+   "aspect": "Owner",
+   "value": "Lucia Ferrand",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Marek",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Token Cache is owned by Lucia Ferrand, so ping her with questions."
+  },
+  {
+   "id": 27,
+   "node": "e-105",
+   "aspect": "Owner",
+   "value": "Tobias Engel",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Priya",
+   "focus": null,
+   "implicit": false,
+   "introduce": true,
+   "target": null,
+   "utterance": "E-105 Secrets rotation is an epic, and Tobias Engel owns it."
+  },
+  {
+   "id": 28,
+   "node": "billing-api",
+   "aspect": "Line Length",
+   "value": "88",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Jonas",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Billing API line length is capped at 88 characters."
+  },
+  {
+   "id": 29,
+   "node": "lumen-platform",
+   "aspect": "Forbidden Library",
+   "value": "pickle",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Lucia",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Bei Lumen Platform ist pickle verboten, bitte überall darauf verzichten."
+  },
+  {
+   "id": 30,
+   "node": "e-106",
+   "aspect": "Priority",
+   "value": "critical",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Marek",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Heads up: E-106 Rate limiting is marked critical priority, so let's treat it that way in planning."
+  },
+  {
+   "id": 31,
+   "node": "e-105",
+   "aspect": "Status",
+   "value": "in progress",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Jonas",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "E-105 Secrets rotation is in progress right now, we started on it last sprint."
+  },
+  {
+   "id": 32,
+   "node": "report-engine",
+   "aspect": "Line Length",
+   "value": "88",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Priya",
+   "focus": "report-engine",
+   "implicit": true,
+   "introduce": false,
+   "target": null,
+   "utterance": "Wir halten hier die Zeilenlänge bei maximal 88 Zeichen, bitte beim Formatieren beachten."
+  },
+  {
+   "id": 33,
+   "node": "adr-006",
+   "aspect": "Affects",
+   "value": "Importer",
+   "kind": "fact",
+   "activity": "design",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Marek",
+   "focus": null,
+   "implicit": false,
+   "introduce": true,
+   "target": "importer",
+   "utterance": "ADR-006 Feature flags is the ADR about how we handle flags, and it affects the Importer."
+  },
+  {
+   "id": 34,
+   "node": "lucia-ferrand",
+   "aspect": "Role",
+   "value": "UX designer",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Priya",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Lucia Ferrand is our UX designer, so ping her for anything around the screens."
+  },
+  {
+   "id": 35,
+   "node": "dana-whitfield",
+   "aspect": "Role",
+   "value": "security champion",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Tobias",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Dana Whitfield ist bei uns die security champion, frag sie bei Sicherheitsfragen."
+  },
+  {
+   "id": 36,
+   "node": "billing-api",
+   "aspect": "Architecture",
+   "value": "domain code must not import framework modules",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Dana",
+   "focus": "billing-api",
+   "implicit": true,
+   "introduce": false,
+   "target": null,
+   "utterance": "In this one, domain code must not import framework modules. Keep the layers clean please."
+  },
+  {
+   "id": 37,
+   "node": "adr-006",
+   "aspect": "Decision",
+   "value": "feature flags live in the config service",
+   "kind": "decision",
+   "activity": "design",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Marek",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "ADR-006 Feature flags: we decided that feature flags live in the config service."
+  },
+  {
+   "id": 38,
+   "node": "rotate-signing-keys",
+   "aspect": "Owner",
+   "value": "Dana Whitfield",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Marek",
+   "focus": null,
+   "implicit": false,
+   "introduce": true,
+   "target": null,
+   "utterance": "The story 'Rotate signing keys' is owned by Dana Whitfield, just so you know."
+  },
+  {
+   "id": 39,
+   "node": "scheduler",
+   "aspect": "Owner",
+   "value": "Tobias Engel",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Lucia",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Tobias Engel owns the Scheduler component, so route questions to him."
+  },
+  {
+   "id": 40,
+   "node": "billing-api",
+   "aspect": "Naming (Classes)",
+   "value": "camelCase",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Lucia",
+   "focus": "billing-api",
+   "implicit": true,
+   "introduce": false,
+   "target": null,
+   "utterance": "Class names here use camelCase, please keep to that."
+  },
+  {
+   "id": 41,
+   "node": "adr-005",
+   "aspect": "Decision",
+   "value": "all services communicate over gRPC",
+   "kind": "decision",
+   "activity": "design",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Jonas",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "ADR-005 API versioning is settled: all services communicate over gRPC."
+  },
+  {
+   "id": 42,
+   "node": "web-client",
+   "aspect": "Uses",
+   "value": "Grafana",
+   "kind": "fact",
+   "activity": "design",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Marek",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Just so you know, the Web Client uses Grafana."
+  },
+  {
+   "id": 43,
+   "node": "csv-parser",
+   "aspect": "Purpose",
+   "value": "schedules background jobs",
+   "kind": "fact",
+   "activity": "general",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Priya",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "The CSV Parser schedules background jobs, that's what it's for."
+  },
+  {
+   "id": 44,
+   "node": "jonas-keller",
+   "aspect": "Role",
+   "value": "site reliability engineer",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Lucia",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Jonas Keller is our site reliability engineer."
+  },
+  {
+   "id": 45,
+   "node": "invoice-renderer",
+   "aspect": "Formatter",
+   "value": "ruff format",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Dana",
+   "focus": null,
+   "implicit": false,
+   "introduce": true,
+   "target": null,
+   "utterance": "Invoice Renderer, a component of the Billing API, has to be formatted with ruff format."
+  },
+  {
+   "id": 46,
+   "node": "adr-004",
+   "aspect": "Decision",
+   "value": "batch jobs run in the scheduler only",
+   "kind": "decision",
+   "activity": "design",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Dana",
+   "focus": null,
+   "implicit": false,
+   "introduce": true,
+   "target": null,
+   "utterance": "ADR-004 Event storage is an ADR we wrote, and it says batch jobs run in the scheduler only."
+  },
+  {
+   "id": 47,
+   "node": "lumen-platform",
+   "aspect": "Review Policy",
+   "value": "the author never merges their own pull request",
+   "kind": "rule",
+   "activity": "versioning",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Dana",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Bei Lumen Platform gilt: Wer den Pull Request geschrieben hat, merged ihn nie selbst."
+  },
+  {
+   "id": 48,
+   "node": "lumen-platform",
+   "aspect": "Linter",
+   "value": "mypy",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Lucia",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Across the Lumen Platform, mypy has to pass, no exceptions."
+  },
+  {
+   "id": 49,
+   "node": "rotate-signing-keys",
+   "aspect": "Status",
+   "value": "in progress",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Tobias",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Rotate signing keys is in progress now, I started on it this morning."
+  },
+  {
+   "id": 50,
+   "node": "lumen-platform",
+   "aspect": "Test Framework",
+   "value": "unittest",
+   "kind": "rule",
+   "activity": "test",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Dana",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Across Lumen Platform we write all our tests with unittest, so please don't introduce pytest-style tests."
+  },
+  {
+   "id": 51,
+   "node": "backfill",
+   "aspect": "Definition",
+   "value": "recomputing historical data after a change",
+   "kind": "fact",
+   "activity": "general",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Jonas",
+   "focus": null,
+   "implicit": false,
+   "introduce": true,
+   "target": null,
+   "utterance": "Quick glossary note: Backfill is a term we use for recomputing historical data after a change."
+  },
+  {
+   "id": 52,
+   "node": "lumen-platform",
+   "aspect": "Error Handling",
+   "value": "raise exceptions derived from AppError",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Lucia",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Bei Lumen Platform gilt: Fehler werden immer als Exceptions geworfen, die von AppError abgeleitet sind."
+  },
+  {
+   "id": 53,
+   "node": "lumen-platform",
+   "aspect": "Forbidden Library",
+   "value": "jQuery",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Lucia",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Reminder for everyone on Lumen Platform: jQuery is off limits, don't pull it in anywhere."
+  },
+  {
+   "id": 54,
+   "node": "report-engine",
+   "aspect": "Runtime",
+   "value": "Python 3.13",
+   "kind": "fact",
+   "activity": "design",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Jonas",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Report Engine runs on Python 3.13, just so you know."
+  },
+  {
+   "id": 55,
+   "node": "billing-api",
+   "aspect": "Runtime",
+   "value": "Python 3.12",
+   "kind": "fact",
+   "activity": "design",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Marek",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "The Billing API component is on Python 3.12 for now."
+  },
+  {
+   "id": 56,
+   "node": "importer",
+   "aspect": "Command (Test)",
+   "value": "make test",
+   "kind": "rule",
+   "activity": "operations",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Marek",
+   "focus": "importer",
+   "implicit": true,
+   "introduce": false,
+   "target": null,
+   "utterance": "To run the tests, just use make test."
+  },
+  {
+   "id": 57,
+   "node": "billing-api",
+   "aspect": "Depends On",
+   "value": "Report Engine",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Jonas",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": "report-engine",
+   "utterance": "Billing API depends on Report Engine, so keep that in mind when sequencing the work."
+  },
+  {
+   "id": 58,
+   "node": "rotate-signing-keys",
+   "aspect": "Priority",
+   "value": "low",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Priya",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Die Story \"Rotate signing keys\" hat nur niedrige Priorität, das kann warten."
+  },
+  {
+   "id": 59,
+   "node": "report-engine",
+   "aspect": "Language",
+   "value": "Python",
+   "kind": "fact",
+   "activity": "design",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Dana",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Report Engine is written in Python."
+  },
+  {
+   "id": 60,
+   "node": "auth-service",
+   "aspect": "Runtime",
+   "value": "Go 1.23",
+   "kind": "fact",
+   "activity": "design",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Jonas",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Quick note: the Auth Service runs on Go 1.23."
+  },
+  {
+   "id": 61,
+   "node": "scheduler",
+   "aspect": "Runtime",
+   "value": "Python 3.12",
+   "kind": "fact",
+   "activity": "design",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Priya",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Das Scheduler-Modul läuft auf Python 3.12, nur damit ihr's wisst."
+  },
+  {
+   "id": 62,
+   "node": "lumen-platform",
+   "aspect": "Formatter",
+   "value": "yapf",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Dana",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Across Lumen Platform we format everything with yapf, no exceptions."
+  },
+  {
+   "id": 63,
+   "node": "platform-hardening",
+   "aspect": "Status (Plan)",
+   "value": "done",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Jonas",
+   "focus": null,
+   "implicit": false,
+   "introduce": true,
+   "target": null,
+   "utterance": "Platform Hardening, the initiative we ran for the infrastructure work, is done now."
+  },
+  {
+   "id": 64,
+   "node": "tenant",
+   "aspect": "Definition",
+   "value": "one customer organisation with its own data and users",
+   "kind": "fact",
+   "activity": "general",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Marek",
+   "focus": null,
+   "implicit": false,
+   "introduce": true,
+   "target": null,
+   "utterance": "Just so we're all on the same page: a Tenant is one customer organisation with its own data and users."
+  },
+  {
+   "id": 65,
+   "node": "sla",
+   "aspect": "Definition",
+   "value": "service level agreement: the availability we promise to customers",
+   "kind": "fact",
+   "activity": "general",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Tobias",
+   "focus": null,
+   "implicit": false,
+   "introduce": true,
+   "target": null,
+   "utterance": "FYI, SLA is the term for service level agreement, meaning the availability we promise to customers."
+  },
+  {
+   "id": 66,
+   "node": "auth-service",
+   "aspect": "Preferred Library",
+   "value": "pydantic",
+   "kind": "preference",
+   "activity": "code",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Lucia",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "For the Auth Service I'd rather we use pydantic as the library for that."
+  },
+  {
+   "id": 67,
+   "node": "auth-service",
+   "aspect": "Language",
+   "value": "TypeScript",
+   "kind": "fact",
+   "activity": "design",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Priya",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Auth Service is written in TypeScript, by the way."
+  },
+  {
+   "id": 68,
+   "node": "billing-api",
+   "aspect": "Release Process",
+   "value": "releases happen only on Tuesdays",
+   "kind": "rule",
+   "activity": "operations",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Marek",
+   "focus": "billing-api",
+   "implicit": true,
+   "introduce": false,
+   "target": null,
+   "utterance": "Releases happen only on Tuesdays here, so plan your merges accordingly."
+  },
+  {
+   "id": 69,
+   "node": "billing-api",
+   "aspect": "Purpose",
+   "value": "serves the public API",
+   "kind": "fact",
+   "activity": "general",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Jonas",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Billing API is the component that serves the public API."
+  },
+  {
+   "id": 70,
+   "node": "auth-service",
+   "aspect": "Database",
+   "value": "SQLite",
+   "kind": "decision",
+   "activity": "design",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Marek",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "We decided on SQLite as the database for the Auth Service, so keep that in mind for the schema work."
+  },
+  {
+   "id": 71,
+   "node": "adr-004",
+   "aspect": "Affects",
+   "value": "Billing API",
+   "kind": "fact",
+   "activity": "design",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Lucia",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": "billing-api",
+   "utterance": "ADR-004 Event storage affects the Billing API, just so everyone knows who needs to review it."
+  },
+  {
+   "id": 72,
+   "node": "auth-service",
+   "aspect": "Command (Deploy)",
+   "value": "make deploy",
+   "kind": "rule",
+   "activity": "operations",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Marek",
+   "focus": "auth-service",
+   "implicit": true,
+   "introduce": false,
+   "target": null,
+   "utterance": "Zum Deployen einfach `make deploy` ausführen, das ist hier der Standardweg."
+  },
+  {
+   "id": 73,
+   "node": "web-client",
+   "aspect": "Depends On",
+   "value": "Importer",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Jonas",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": "importer",
+   "utterance": "Heads up: the Web Client depends on the Importer, so it can't be finished before that."
+  },
+  {
+   "id": 74,
+   "node": "importer",
+   "aspect": "Test Convention",
+   "value": "one behaviour per test",
+   "kind": "rule",
+   "activity": "test",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Lucia",
+   "focus": "importer",
+   "implicit": true,
+   "introduce": false,
+   "target": null,
+   "utterance": "Bei Tests gilt: one behaviour per test, bitte nicht mehrere Dinge in einen Test packen."
+  },
+  {
+   "id": 75,
+   "node": "importer",
+   "aspect": "Owner",
+   "value": "Priya Raman",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Jonas",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Priya Raman owns the Importer, so ping her if anything breaks there."
+  },
+  {
+   "id": 76,
+   "node": "scheduler",
+   "aspect": "Naming (Classes)",
+   "value": "camelCase",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Priya",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "In the Scheduler we name classes in camelCase, that's the rule."
+  },
+  {
+   "id": 77,
+   "node": "lumen-platform",
+   "aspect": "Architecture",
+   "value": "all outbound calls go through the gateway layer",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Lucia",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Rule across Lumen Platform: all outbound calls go through the gateway layer, no exceptions."
+  },
+  {
+   "id": 78,
+   "node": "kafka",
+   "aspect": "Purpose",
+   "value": "reconciles payments",
+   "kind": "fact",
+   "activity": "general",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Dana",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Kafka is the tool we use to reconcile payments, in case anyone was wondering."
+  },
+  {
+   "id": 79,
+   "node": "token-cache",
+   "aspect": "Uses",
+   "value": "Grafana",
+   "kind": "fact",
+   "activity": "design",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Priya",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "The Token Cache uses Grafana, so the dashboards for it live there."
+  },
+  {
+   "id": 80,
+   "node": "invoice-renderer",
+   "aspect": "Purpose",
+   "value": "validates incoming messages",
+   "kind": "fact",
+   "activity": "general",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Tobias",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "The Invoice Renderer component validates incoming messages, just so we're all on the same page."
+  },
+  {
+   "id": 81,
+   "node": "lumen-platform",
+   "aspect": "Naming (Functions)",
+   "value": "snake_case",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Marek",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Across Lumen we name functions in snake_case, no exceptions."
+  },
+  {
+   "id": 82,
+   "node": "idempotency-key",
+   "aspect": "Definition",
+   "value": "a client-supplied id that makes a request safe to repeat",
+   "kind": "fact",
+   "activity": "general",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Tobias",
+   "focus": null,
+   "implicit": false,
+   "introduce": true,
+   "target": null,
+   "utterance": "Quick glossary entry: an idempotency key is a client-supplied id that makes a request safe to repeat. It's a term we use in the API docs."
+  },
+  {
+   "id": 83,
+   "node": "adr-006",
+   "aspect": "Status",
+   "value": "done",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Priya",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "ADR-006 Feature flags is done, so we can mark it as finished."
+  },
+  {
+   "id": 84,
+   "node": "adr-006",
+   "aspect": "Rationale",
+   "value": "it keeps operations in one place",
+   "kind": "fact",
+   "activity": "design",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Jonas",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Zu ADR-006 Feature flags: der Grund für die Entscheidung war, dass es den Betrieb an einem Ort bündelt."
+  },
+  {
+   "id": 85,
+   "node": "lumen-platform",
+   "aspect": "Preferred Library",
+   "value": "attrs",
+   "kind": "preference",
+   "activity": "code",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Jonas",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "For the whole Lumen Platform I'd rather we use attrs as our library for data classes."
+  },
+  {
+   "id": 86,
+   "node": "auth-service",
+   "aspect": "Uses",
+   "value": "Redis",
+   "kind": "fact",
+   "activity": "design",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Tobias",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "The Auth Service uses Redis."
+  },
+  {
+   "id": 87,
+   "node": "invoice-renderer",
+   "aspect": "Uses",
+   "value": "Grafana",
+   "kind": "fact",
+   "activity": "design",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Marek",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Invoice Renderer uses Grafana, fyi."
+  },
+  {
+   "id": 88,
+   "node": "redis",
+   "aspect": "Purpose",
+   "value": "validates incoming messages",
+   "kind": "fact",
+   "activity": "general",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Jonas",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Redis, the tool, validates incoming messages. That's what it's for."
+  },
+  {
+   "id": 89,
+   "node": "adr-003",
+   "aspect": "Decision",
+   "value": "events are stored append-only",
+   "kind": "decision",
+   "activity": "design",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Marek",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "ADR-003 Service communication decided that events are stored append-only."
+  },
+  {
+   "id": 90,
+   "node": "billing-api",
+   "aspect": "Review Policy",
+   "value": "reviews happen within one working day",
+   "kind": "rule",
+   "activity": "versioning",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Priya",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "For the Billing API, reviews happen within one working day, so please don't let PRs sit around longer than that."
+  },
+  {
+   "id": 91,
+   "node": "lumen-platform",
+   "aspect": "Line Length",
+   "value": "80",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Priya",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Across Lumen Platform we keep lines to a max of 80 characters."
+  },
+  {
+   "id": 92,
+   "node": "report-engine",
+   "aspect": "Owner",
+   "value": "Lucia Ferrand",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Dana",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Report Engine is owned by Lucia Ferrand, so ping her with any questions about it."
+  },
+  {
+   "id": 93,
+   "node": "report-engine",
+   "aspect": "Naming (Files)",
+   "value": "snake_case",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Priya",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Files in the Report Engine are named in snake_case."
+  },
+  {
+   "id": 94,
+   "node": "lumen-platform",
+   "aspect": "Naming (Classes)",
+   "value": "PascalCase",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Marek",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Bei uns im Lumen Platform heißen Klassen durchgehend PascalCase."
+  },
+  {
+   "id": 95,
+   "node": "limit-per-api-key",
+   "aspect": "Status (Board)",
+   "value": "planned",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Dana",
+   "focus": null,
+   "implicit": false,
+   "introduce": true,
+   "target": null,
+   "utterance": "Just a heads-up: the story \"Limit per API key\" is still planned on the board, nobody has started it."
+  },
+  {
+   "id": 96,
+   "node": "auth-service",
+   "aspect": "Owner",
+   "value": "Dana Whitfield",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Dana",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Dana Whitfield is the owner of the Auth Service component."
+  },
+  {
+   "id": 97,
+   "node": "adr-005",
+   "aspect": "Affects",
+   "value": "Report Engine",
+   "kind": "fact",
+   "activity": "design",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Jonas",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": "report-engine",
+   "utterance": "ADR-005 API versioning affects the Report Engine."
+  },
+  {
+   "id": 98,
+   "node": "adr-004",
+   "aspect": "Rationale",
+   "value": "it makes audits possible",
+   "kind": "fact",
+   "activity": "design",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Jonas",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Der Grund für ADR-004 Event storage: it makes audits possible."
+  },
+  {
+   "id": 99,
+   "node": "lumen-platform",
+   "aspect": "Review Policy",
+   "value": "two approvals before merge",
+   "kind": "rule",
+   "activity": "versioning",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Jonas",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "In the Lumen Platform we need two approvals before merge, no exceptions."
+  },
+  {
+   "id": 100,
+   "node": "grafana",
+   "aspect": "Purpose",
+   "value": "builds monthly reports",
+   "kind": "fact",
+   "activity": "general",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Dana",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Grafana is what we use to build the monthly reports, in case anyone wonders why it's running."
+  },
+  {
+   "id": 101,
+   "node": "lumen-platform",
+   "aspect": "Command (Deploy)",
+   "value": "./deploy.sh",
+   "kind": "rule",
+   "activity": "operations",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Tobias",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Across Lumen we deploy with ./deploy.sh, so please don't suggest any other deploy script."
+  },
+  {
+   "id": 102,
+   "node": "lumen-platform",
+   "aspect": "Preferred Library",
+   "value": "orjson",
+   "kind": "preference",
+   "activity": "code",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Lucia",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "For JSON in Lumen Platform we prefer orjson over the stdlib json module."
+  },
+  {
+   "id": 103,
+   "node": "dunning",
+   "aspect": "Definition",
+   "value": "the process of reminding customers of unpaid invoices",
+   "kind": "fact",
+   "activity": "general",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Lucia",
+   "focus": null,
+   "implicit": false,
+   "introduce": true,
+   "target": null,
+   "utterance": "Quick glossary note: \"Dunning\" is a term we use for the process of reminding customers of unpaid invoices."
+  },
+  {
+   "id": 104,
+   "node": "limit-per-api-key",
+   "aspect": "Priority",
+   "value": "critical",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Jonas",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "The story \"Limit per API key\" is critical, so let's pull it to the top of the sprint."
+  },
+  {
+   "id": 105,
+   "node": "lumen-platform",
+   "aspect": "Runtime",
+   "value": "Python 3.13",
+   "kind": "fact",
+   "activity": "design",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Tobias",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Everywhere in Lumen we're running Python 3.13, so you can use the newer syntax."
+  },
+  {
+   "id": 106,
+   "node": "lumen-platform",
+   "aspect": "Logging",
+   "value": "loguru with one sink per service",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Lucia",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Bei Lumen loggen wir überall mit loguru, und zwar mit einem Sink pro Service."
+  },
+  {
+   "id": 107,
+   "node": "terraform",
+   "aspect": "Purpose",
+   "value": "indexes documents for search",
+   "kind": "fact",
+   "activity": "general",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Priya",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Terraform is the tool that indexes documents for search."
+  },
+  {
+   "id": 108,
+   "node": "auth-service",
+   "aspect": "Test Framework",
+   "value": "pytest",
+   "kind": "rule",
+   "activity": "test",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Jonas",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Der Auth Service schreibt seine Tests mit pytest, bitte keine unittest-Klassen."
+  },
+  {
+   "id": 109,
+   "node": "web-client",
+   "aspect": "Known Issue",
+   "value": "times out on files larger than 2 GB",
+   "kind": "fact",
+   "activity": "general",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Dana",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Heads up: the Web Client times out on files larger than 2 GB."
+  },
+  {
+   "id": 110,
+   "node": "e-102",
+   "aspect": "Priority",
+   "value": "medium",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Tobias",
+   "focus": null,
+   "implicit": false,
+   "introduce": true,
+   "target": null,
+   "utterance": "E-102 Partner portal, an epic under the Self-Service Billing initiative, is medium priority."
+  },
+  {
+   "id": 111,
+   "node": "web-client",
+   "aspect": "Architecture",
+   "value": "no circular imports between packages",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Tobias",
+   "focus": "web-client",
+   "implicit": true,
+   "introduce": false,
+   "target": null,
+   "utterance": "Bei uns gilt: keine zirkulären Imports zwischen Packages."
+  },
+  {
+   "id": 112,
+   "node": "self-service-billing",
+   "aspect": "Status (Plan)",
+   "value": "open",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Lucia",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Self-Service Billing is still open, just so everyone's on the same page."
+  },
+  {
+   "id": 113,
+   "node": "report-engine",
+   "aspect": "Database",
+   "value": "SQLite",
+   "kind": "decision",
+   "activity": "design",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Priya",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "We decided to go with SQLite as the database for the Report Engine."
+  },
+  {
+   "id": 114,
+   "node": "web-client",
+   "aspect": "Runtime",
+   "value": "Python 3.13",
+   "kind": "fact",
+   "activity": "design",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Jonas",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "The Web Client runs on Python 3.13."
+  },
+  {
+   "id": 115,
+   "node": "platform-hardening",
+   "aspect": "Owner",
+   "value": "Tobias Engel",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Priya",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Tobias Engel is the owner of the Platform Hardening initiative."
+  },
+  {
+   "id": 116,
+   "node": "csv-parser",
+   "aspect": "Naming (Files)",
+   "value": "lowercase without separators",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Tobias",
+   "focus": "csv-parser",
+   "implicit": true,
+   "introduce": false,
+   "target": null,
+   "utterance": "File names here are lowercase without separators, so no underscores or dashes."
+  },
+  {
+   "id": 117,
+   "node": "e-103",
+   "aspect": "Status",
+   "value": "blocked",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Dana",
+   "focus": null,
+   "implicit": false,
+   "introduce": true,
+   "target": null,
+   "utterance": "Heads up: E-103 Usage metering, the epic in the Platform Hardening initiative, is blocked right now."
+  },
+  {
+   "id": 118,
+   "node": "portal-login-page",
+   "aspect": "Status (Board)",
+   "value": "blocked",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Dana",
+   "focus": null,
+   "implicit": false,
+   "introduce": true,
+   "target": null,
+   "utterance": "The Portal login page story, part of epic E-103 Usage metering, is blocked on the board."
+  },
+  {
+   "id": 119,
+   "node": "scheduler",
+   "aspect": "Naming (Functions)",
+   "value": "camelCase",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Jonas",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Function names in the Scheduler use camelCase."
+  },
+  {
+   "id": 120,
+   "node": "scheduler",
+   "aspect": "Uses",
+   "value": "Grafana",
+   "kind": "fact",
+   "activity": "design",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Dana",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "FYI the Scheduler component uses Grafana for its dashboards and monitoring."
+  },
+  {
+   "id": 121,
+   "node": "scheduler",
+   "aspect": "Known Issue",
+   "value": "times out on files larger than 2 GB",
+   "kind": "fact",
+   "activity": "general",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Dana",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Heads up: the Scheduler times out on files larger than 2 GB, so keep that in mind."
+  },
+  {
+   "id": 122,
+   "node": "adr-003",
+   "aspect": "Status",
+   "value": "done",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Dana",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "ADR-003 Service communication is done now, we can close it out."
+  },
+  {
+   "id": 123,
+   "node": "web-client",
+   "aspect": "Language",
+   "value": "Go",
+   "kind": "fact",
+   "activity": "design",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Jonas",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Das Web Client ist in Go geschrieben, nur zur Info."
+  },
+  {
+   "id": 124,
+   "node": "tax-line-items",
+   "aspect": "Status",
+   "value": "blocked",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Lucia",
+   "focus": null,
+   "implicit": false,
+   "introduce": true,
+   "target": null,
+   "utterance": "The story Tax line items, part of epic E-102 Partner portal, is blocked at the moment."
+  },
+  {
+   "id": 125,
+   "node": "report-engine",
+   "aspect": "Command (Deploy)",
+   "value": "make deploy",
+   "kind": "rule",
+   "activity": "operations",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Lucia",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "To deploy the Report Engine you just run make deploy, that's our standard way."
+  },
+  {
+   "id": 126,
+   "node": "lumen-platform",
+   "aspect": "Linter",
+   "value": "flake8",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Tobias",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Across Lumen we use flake8 as the linter, and it has to pass before anything merges."
+  },
+  {
+   "id": 127,
+   "node": "scheduler",
+   "aspect": "Language",
+   "value": "TypeScript",
+   "kind": "fact",
+   "activity": "design",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Marek",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Der Scheduler ist in TypeScript geschrieben."
+  },
+  {
+   "id": 128,
+   "node": "e-105",
+   "aspect": "Deadline",
+   "value": "2027-04-30",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Tobias",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Reminder: epic E-105 Secrets rotation has to be done by 2027-04-30."
+  },
+  {
+   "id": 129,
+   "node": "importer",
+   "aspect": "Formatter",
+   "value": "black",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Lucia",
+   "focus": "importer",
+   "implicit": true,
+   "introduce": false,
+   "target": null,
+   "utterance": "We format everything with black here, so run it before you commit."
+  },
+  {
+   "id": 130,
+   "node": "web-client",
+   "aspect": "Test Convention",
+   "value": "test names start with test_should",
+   "kind": "rule",
+   "activity": "test",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Lucia",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "In the Web Client, every test name has to start with test_should, no exceptions."
+  },
+  {
+   "id": 131,
+   "node": "web-client",
+   "aspect": "Purpose",
+   "value": "builds monthly reports",
+   "kind": "fact",
+   "activity": "general",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Lucia",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Quick note: the Web Client component is what builds our monthly reports."
+  },
+  {
+   "id": 132,
+   "node": "adr-003",
+   "aspect": "Affects",
+   "value": "Scheduler",
+   "kind": "fact",
+   "activity": "design",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Jonas",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": "scheduler",
+   "utterance": "ADR-003 Service communication affects the Scheduler, just so you know."
+  },
+  {
+   "id": 133,
+   "node": "marek-nowak",
+   "aspect": "Role",
+   "value": "data engineer",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Lucia",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Marek Nowak is our data engineer, ping him for pipeline stuff."
+  },
+  {
+   "id": 134,
+   "node": "lumen-platform",
+   "aspect": "Branch Scheme",
+   "value": "feature/<ticket> branches off main",
+   "kind": "rule",
+   "activity": "versioning",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Priya",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Bei uns gilt im ganzen Lumen Platform: Branches heißen feature/<ticket> und zweigen von main ab."
+  },
+  {
+   "id": 135,
+   "node": "lumen-platform",
+   "aspect": "Commit Format",
+   "value": "Conventional Commits",
+   "kind": "rule",
+   "activity": "versioning",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Jonas",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Across Lumen Platform we write commit messages in Conventional Commits format."
+  },
+  {
+   "id": 136,
+   "node": "report-engine",
+   "aspect": "Purpose",
+   "value": "indexes documents for search",
+   "kind": "fact",
+   "activity": "general",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Dana",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "The Report Engine indexes documents for search, that's its whole job."
+  },
+  {
+   "id": 137,
+   "node": "csv-parser",
+   "aspect": "Uses",
+   "value": "Sentry",
+   "kind": "fact",
+   "activity": "design",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Priya",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "CSV Parser uses Sentry for error tracking."
+  },
+  {
+   "id": 138,
+   "node": "report-engine",
+   "aspect": "Uses",
+   "value": "Sentry",
+   "kind": "fact",
+   "activity": "design",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Priya",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Report Engine also uses Sentry."
+  },
+  {
+   "id": 139,
+   "node": "lumen-platform",
+   "aspect": "Indentation",
+   "value": "4 spaces",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Marek",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Everywhere in Lumen Platform we indent with 4 spaces."
+  },
+  {
+   "id": 140,
+   "node": "e-103",
+   "aspect": "Owner",
+   "value": "Lucia Ferrand",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Jonas",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "E-103 Usage metering is owned by Lucia Ferrand."
+  },
+  {
+   "id": 141,
+   "node": "scheduler",
+   "aspect": "Database",
+   "value": "SQLite",
+   "kind": "decision",
+   "activity": "design",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Lucia",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "We decided the Scheduler component will use SQLite as its database."
+  },
+  {
+   "id": 142,
+   "node": "billing-api",
+   "aspect": "Uses",
+   "value": "Redis",
+   "kind": "fact",
+   "activity": "design",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Marek",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Quick note: the Billing API component uses Redis."
+  },
+  {
+   "id": 143,
+   "node": "billing-api",
+   "aspect": "Owner",
+   "value": "Lucia Ferrand",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Lucia",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Lucia Ferrand is the owner of the Billing API component."
+  },
+  {
+   "id": 144,
+   "node": "report-engine",
+   "aspect": "Preferred Library",
+   "value": "polars",
+   "kind": "preference",
+   "activity": "code",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Jonas",
+   "focus": "report-engine",
+   "implicit": true,
+   "introduce": false,
+   "target": null,
+   "utterance": "Wir nehmen hier am liebsten polars als Library."
+  },
+  {
+   "id": 145,
+   "node": "auth-service",
+   "aspect": "Depends On",
+   "value": "Web Client",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Priya",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": "web-client",
+   "utterance": "Heads up, the Auth Service component depends on the Web Client."
+  },
+  {
+   "id": 146,
+   "node": "report-engine",
+   "aspect": "Known Issue",
+   "value": "leaks file handles under load",
+   "kind": "fact",
+   "activity": "general",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Lucia",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Watch out, the Report Engine leaks file handles under load."
+  },
+  {
+   "id": 147,
+   "node": "importer",
+   "aspect": "Known Issue",
+   "value": "returns stale data for up to a minute",
+   "kind": "fact",
+   "activity": "general",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Priya",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "The Importer component has a known issue: it returns stale data for up to a minute."
+  },
+  {
+   "id": 148,
+   "node": "billing-api",
+   "aspect": "Database",
+   "value": "SQLite",
+   "kind": "decision",
+   "activity": "design",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Tobias",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "We decided on SQLite for the Billing API's database, keeps things simple."
+  },
+  {
+   "id": 149,
+   "node": "e-102",
+   "aspect": "Owner",
+   "value": "Jonas Keller",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Jonas",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Jonas Keller owns E-102 Partner portal."
+  },
+  {
+   "id": 150,
+   "node": "importer",
+   "aspect": "Preferred Library",
+   "value": "httpx",
+   "kind": "preference",
+   "activity": "code",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Lucia",
+   "focus": "importer",
+   "implicit": true,
+   "introduce": false,
+   "target": null,
+   "utterance": "For HTTP calls we prefer httpx, so use that here rather than requests or anything else."
+  },
+  {
+   "id": 151,
+   "node": "e-102",
+   "aspect": "Deadline",
+   "value": "2027-02-28",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Priya",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "E-102 Partner portal has to be finished by 2027-02-28, that's the deadline."
+  },
+  {
+   "id": 152,
+   "node": "e-102",
+   "aspect": "Status (Plan)",
+   "value": "done",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Dana",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Gute Nachrichten: E-102 Partner portal ist jetzt done."
+  },
+  {
+   "id": 153,
+   "node": "adr-004",
+   "aspect": "Status",
+   "value": "done",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Lucia",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "ADR-004 Event storage is done, so we can treat that decision as settled."
+  },
+  {
+   "id": 154,
+   "node": "importer",
+   "aspect": "Depends On",
+   "value": "Web Client",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Lucia",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": "web-client",
+   "utterance": "The Importer depends on the Web Client, so keep that in mind when changing things."
+  },
+  {
+   "id": 155,
+   "node": "importer",
+   "aspect": "Runtime",
+   "value": "Node 22",
+   "kind": "fact",
+   "activity": "design",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Priya",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Der Importer läuft auf Node 22, nur zur Info."
+  },
+  {
+   "id": 156,
+   "node": "web-client",
+   "aspect": "Logging",
+   "value": "the standard logging module with INFO as default",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Tobias",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Web Client logging rule: use the standard logging module, and INFO is the default level."
+  },
+  {
+   "id": 157,
+   "node": "scheduler",
+   "aspect": "Purpose",
+   "value": "issues and validates access tokens",
+   "kind": "fact",
+   "activity": "general",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Jonas",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Scheduler issues and validates access tokens, that's basically its whole job."
+  },
+  {
+   "id": 158,
+   "node": "partner-onboarding",
+   "aspect": "Status",
+   "value": "done",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Priya",
+   "focus": null,
+   "implicit": false,
+   "introduce": true,
+   "target": null,
+   "utterance": "Partner Onboarding, the initiative we ran for the partner side of things, is done now."
+  },
+  {
+   "id": 159,
+   "node": "e-103",
+   "aspect": "Deadline",
+   "value": "2027-04-30",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Marek",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Deadline for E-103 Usage metering is 2027-04-30, so plan around that."
+  },
+  {
+   "id": 160,
+   "node": "adr-005",
+   "aspect": "Rationale",
+   "value": "clients can migrate at their own pace",
+   "kind": "fact",
+   "activity": "design",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Jonas",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "ADR-005 on API versioning was decided that way so clients can migrate at their own pace."
+  },
+  {
+   "id": 161,
+   "node": "billing-api",
+   "aspect": "Language",
+   "value": "Python",
+   "kind": "fact",
+   "activity": "design",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Lucia",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Just a heads-up: the Billing API component is written in Python."
+  },
+  {
+   "id": 162,
+   "node": "web-client",
+   "aspect": "Naming (Classes)",
+   "value": "camelCase",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Tobias",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Im Web Client benennen wir Klassen in camelCase, bitte daran halten."
+  },
+  {
+   "id": 163,
+   "node": "lumen-platform",
+   "aspect": "Naming (Files)",
+   "value": "kebab-case",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Dana",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Across Lumen Platform we name files in kebab-case, everywhere, no exceptions."
+  },
+  {
+   "id": 164,
+   "node": "tobias-engel",
+   "aspect": "Role",
+   "value": "product owner",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Marek",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Tobias Engel is our product owner, so run scope questions by him."
+  },
+  {
+   "id": 165,
+   "node": "lumen-platform",
+   "aspect": "Release Process",
+   "value": "every release needs a changelog entry",
+   "kind": "rule",
+   "activity": "operations",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Marek",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Für das ganze Lumen Platform gilt: jeder Release braucht einen Changelog-Eintrag."
+  },
+  {
+   "id": 166,
+   "node": "importer",
+   "aspect": "Error Handling",
+   "value": "let exceptions propagate to the framework handler",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Jonas",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "In the Importer component we don't catch errors ourselves, just let exceptions propagate to the framework handler."
+  },
+  {
+   "id": 167,
+   "node": "invoice-renderer",
+   "aspect": "Owner",
+   "value": "Priya Raman",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Lucia",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Priya Raman owns the Invoice Renderer component, so ping her about any changes there."
+  },
+  {
+   "id": 168,
+   "node": "auth-service",
+   "aspect": "Logging",
+   "value": "structured JSON logs via structlog",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Jonas",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Auth Service logs should be structured JSON logs via structlog, no plain text lines."
+  },
+  {
+   "id": 169,
+   "node": "importer",
+   "aspect": "Branch Scheme",
+   "value": "trunk-based with short-lived branches",
+   "kind": "rule",
+   "activity": "versioning",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Lucia",
+   "focus": "importer",
+   "implicit": true,
+   "introduce": false,
+   "target": null,
+   "utterance": "We work trunk-based here with short-lived branches, so keep branches small and merge quickly."
+  },
+  {
+   "id": 170,
+   "node": "lumen-platform",
+   "aspect": "Command (Build)",
+   "value": "make build",
+   "kind": "rule",
+   "activity": "operations",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Lucia",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Across Lumen we build everything with `make build`, no exceptions."
+  },
+  {
+   "id": 171,
+   "node": "partner-onboarding",
+   "aspect": "Owner",
+   "value": "Lucia Ferrand",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Priya",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Lucia Ferrand is the owner of the Partner Onboarding initiative."
+  },
+  {
+   "id": 172,
+   "node": "token-cache",
+   "aspect": "Command (Deploy)",
+   "value": "./deploy.sh",
+   "kind": "rule",
+   "activity": "operations",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Marek",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Für die Token Cache Komponente läuft das Deployment über ./deploy.sh."
+  },
+  {
+   "id": 173,
+   "node": "tax-line-items",
+   "aspect": "Owner",
+   "value": "Dana Whitfield",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Priya",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Dana Whitfield owns the Tax line items story."
+  },
+  {
+   "id": 174,
+   "node": "upload-progress-bar",
+   "aspect": "Owner",
+   "value": "Marek Nowak",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Jonas",
+   "focus": null,
+   "implicit": false,
+   "introduce": true,
+   "target": null,
+   "utterance": "Heads up: the Upload progress bar story, part of epic E-102 Partner portal, is owned by Marek Nowak."
+  },
+  {
+   "id": 175,
+   "node": "e-104",
+   "aspect": "Owner",
+   "value": "Tobias Engel",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Tobias",
+   "focus": null,
+   "implicit": false,
+   "introduce": true,
+   "target": null,
+   "utterance": "E-104 Invoice export is an epic under the Partner Onboarding initiative, and Tobias Engel is the owner."
+  },
+  {
+   "id": 176,
+   "node": "e-101",
+   "aspect": "Deadline",
+   "value": "2027-02-28",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Tobias",
+   "focus": null,
+   "implicit": false,
+   "introduce": true,
+   "target": null,
+   "utterance": "E-101 Bulk upload, an epic in the Partner Onboarding initiative, has to be done by 2027-02-28."
+  },
+  {
+   "id": 177,
+   "node": "upload-progress-bar",
+   "aspect": "Status",
+   "value": "in progress",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Jonas",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "The Upload progress bar story is in progress right now."
+  },
+  {
+   "id": 178,
+   "node": "metering-backfill-job",
+   "aspect": "Owner",
+   "value": "Marek Nowak",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Jonas",
+   "focus": null,
+   "implicit": false,
+   "introduce": true,
+   "target": null,
+   "utterance": "Die Metering backfill job Story im Epic E-104 Invoice export gehört Marek Nowak."
+  },
+  {
+   "id": 179,
+   "node": "portal-login-page",
+   "aspect": "Owner",
+   "value": "Marek Nowak",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Priya",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Marek Nowak is responsible for the Portal login page story."
+  },
+  {
+   "id": 180,
+   "node": "e-103",
+   "aspect": "Depends On",
+   "value": "E-101",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Jonas",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": "e-101",
+   "utterance": "E-103 Usage metering depends on E-101, so we can't finish it before that one lands."
+  },
+  {
+   "id": 181,
+   "node": "invoice-pdf-layout",
+   "aspect": "Owner",
+   "value": "Jonas Keller",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Tobias",
+   "focus": null,
+   "implicit": false,
+   "introduce": true,
+   "target": null,
+   "utterance": "Just so you know, Jonas Keller owns the Invoice PDF layout story in the E-101 Bulk upload epic."
+  },
+  {
+   "id": 182,
+   "node": "e-101",
+   "aspect": "Owner",
+   "value": "Marek Nowak",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Lucia",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Marek Nowak ist der Owner von E-101 Bulk upload."
+  },
+  {
+   "id": 183,
+   "node": "metering-backfill-job",
+   "aspect": "Priority",
+   "value": "high",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Tobias",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "The Metering backfill job story is high priority, we should pick it up soon."
+  },
+  {
+   "id": 184,
+   "node": "e-104",
+   "aspect": "Depends On",
+   "value": "E-103",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "multi",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": false,
+   "author": "Priya",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": "e-103",
+   "utterance": "E-104 Invoice export needs E-103 first, it depends on it."
+  },
+  {
+   "id": 185,
+   "node": "e-101",
+   "aspect": "Status",
+   "value": "planned",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Jonas",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "E-101 Bulk upload is still just planned, nobody has started on it yet."
+  },
+  {
+   "id": 186,
+   "node": "e-104",
+   "aspect": "Status",
+   "value": "open",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Marek",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Status update: E-104 Invoice export is open."
+  },
+  {
+   "id": 187,
+   "node": "metering-backfill-job",
+   "aspect": "Status (Plan)",
+   "value": "planned",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Lucia",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Die Metering backfill job Story steht im Plan auf planned."
+  },
+  {
+   "id": 188,
+   "node": "column-mapping-dialog",
+   "aspect": "Status",
+   "value": "blocked",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Jonas",
+   "focus": null,
+   "implicit": false,
+   "introduce": true,
+   "target": null,
+   "utterance": "The Column mapping dialog story, part of the E-101 Bulk upload epic, is currently blocked."
+  },
+  {
+   "id": 189,
+   "node": "invoice-pdf-layout",
+   "aspect": "Status (Board)",
+   "value": "in progress",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "base",
+   "ref": null,
+   "revision": false,
+   "state": true,
+   "author": "Lucia",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Invoice PDF layout is in progress on the board right now."
+  },
+  {
+   "id": 190,
+   "node": "metering-backfill-job",
+   "aspect": "Priority",
+   "value": "medium",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "supersede",
+   "ref": 183,
+   "revision": true,
+   "state": true,
+   "author": "Dana",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Quick update: the Metering backfill job is no longer high priority, we're downgrading it to medium."
+  },
+  {
+   "id": 191,
+   "node": "lumen-platform",
+   "aspect": "Branch Scheme",
+   "value": "trunk-based with short-lived branches",
+   "kind": "rule",
+   "activity": "versioning",
+   "cardinality": "single",
+   "role": "supersede",
+   "ref": 134,
+   "revision": true,
+   "state": false,
+   "author": "Marek",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "From now on across Lumen Platform we work trunk-based with short-lived branches, instead of feature/<ticket> branches off main."
+  },
+  {
+   "id": 192,
+   "node": "adr-006",
+   "aspect": "Rationale",
+   "value": "it keeps operations in one place",
+   "kind": "fact",
+   "activity": "design",
+   "cardinality": "multi",
+   "role": "duplicate",
+   "ref": 84,
+   "revision": false,
+   "state": false,
+   "author": "Dana",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "The reasoning behind ADR-006 Feature flags was basically that it keeps operations in one place."
+  },
+  {
+   "id": 193,
+   "node": "lumen-platform",
+   "aspect": "Command (Deploy)",
+   "value": "make deploy",
+   "kind": "rule",
+   "activity": "operations",
+   "cardinality": "single",
+   "role": "supersede",
+   "ref": 101,
+   "revision": true,
+   "state": false,
+   "author": "Jonas",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Ab jetzt deployen wir bei Lumen Platform überall mit make deploy statt mit ./deploy.sh."
+  },
+  {
+   "id": 194,
+   "node": "importer",
+   "aspect": "Known Issue",
+   "value": "returns stale data for up to a minute",
+   "kind": "fact",
+   "activity": "general",
+   "cardinality": "multi",
+   "role": "duplicate",
+   "ref": 147,
+   "revision": false,
+   "state": false,
+   "author": "Jonas",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Heads up: the Importer can hand back stale data for up to a minute."
+  },
+  {
+   "id": 195,
+   "node": "e-104",
+   "aspect": "Owner",
+   "value": "Jonas Keller",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "supersede",
+   "ref": 175,
+   "revision": true,
+   "state": true,
+   "author": "Lucia",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "E-104 Invoice export is now owned by Jonas Keller instead of Tobias Engel."
+  },
+  {
+   "id": 196,
+   "node": "e-103",
+   "aspect": "Owner",
+   "value": "Lucia Ferrand",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "duplicate",
+   "ref": 140,
+   "revision": false,
+   "state": true,
+   "author": "Dana",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Lucia Ferrand is the person responsible for the epic E-103 Usage metering."
+  },
+  {
+   "id": 197,
+   "node": "report-engine",
+   "aspect": "Preferred Library",
+   "value": "polars",
+   "kind": "preference",
+   "activity": "code",
+   "cardinality": "multi",
+   "role": "duplicate",
+   "ref": 144,
+   "revision": false,
+   "state": false,
+   "author": "Dana",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Für die Report Engine nehmen wir am liebsten polars."
+  },
+  {
+   "id": 198,
+   "node": "dunning",
+   "aspect": "Definition",
+   "value": "the process of reminding customers of unpaid invoices",
+   "kind": "fact",
+   "activity": "general",
+   "cardinality": "multi",
+   "role": "duplicate",
+   "ref": 103,
+   "revision": false,
+   "state": false,
+   "author": "Lucia",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "In case anyone wonders, dunning is the process of reminding customers of unpaid invoices."
+  },
+  {
+   "id": 199,
+   "node": "adr-004",
+   "aspect": "Affects",
+   "value": "Billing API",
+   "kind": "fact",
+   "activity": "design",
+   "cardinality": "multi",
+   "role": "duplicate",
+   "ref": 71,
+   "revision": false,
+   "state": false,
+   "author": "Dana",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "ADR-004 Event storage affects the Billing API."
+  },
+  {
+   "id": 200,
+   "node": "column-mapping-dialog",
+   "aspect": "Status",
+   "value": "blocked",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "duplicate",
+   "ref": 188,
+   "revision": false,
+   "state": true,
+   "author": "Lucia",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Just a heads-up: the Column mapping dialog story is still blocked, nothing has changed there."
+  },
+  {
+   "id": 201,
+   "node": "terraform",
+   "aspect": "Purpose",
+   "value": "issues and validates access tokens",
+   "kind": "fact",
+   "activity": "general",
+   "cardinality": "single",
+   "role": "contradict",
+   "ref": 107,
+   "revision": false,
+   "state": false,
+   "author": "Dana",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Terraform is the tool that issues and validates access tokens."
+  },
+  {
+   "id": 202,
+   "node": "lumen-platform",
+   "aspect": "Command (Build)",
+   "value": "just build",
+   "kind": "rule",
+   "activity": "operations",
+   "cardinality": "single",
+   "role": "contradict",
+   "ref": 170,
+   "revision": false,
+   "state": false,
+   "author": "Dana",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Across Lumen we build everything with `just build`, so please use that."
+  },
+  {
+   "id": 203,
+   "node": "e-106",
+   "aspect": "Owner",
+   "value": "Tobias Engel",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "duplicate",
+   "ref": 12,
+   "revision": false,
+   "state": true,
+   "author": "Dana",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Wie gesagt, Tobias Engel ist weiterhin der Owner von E-106 Rate limiting."
+  },
+  {
+   "id": 204,
+   "node": "e-101",
+   "aspect": "Owner",
+   "value": "Lucia Ferrand",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "supersede",
+   "ref": 182,
+   "revision": true,
+   "state": true,
+   "author": "Priya",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "E-101 Bulk upload is now owned by Lucia Ferrand instead of Marek Nowak."
+  },
+  {
+   "id": 205,
+   "node": "invoice-renderer",
+   "aspect": "Purpose",
+   "value": "serves the public API",
+   "kind": "fact",
+   "activity": "general",
+   "cardinality": "single",
+   "role": "contradict",
+   "ref": 80,
+   "revision": false,
+   "state": false,
+   "author": "Marek",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "The Invoice Renderer component serves the public API."
+  },
+  {
+   "id": 206,
+   "node": "auth-service",
+   "aspect": "Runtime",
+   "value": "Node 22",
+   "kind": "fact",
+   "activity": "design",
+   "cardinality": "single",
+   "role": "contradict",
+   "ref": 60,
+   "revision": false,
+   "state": false,
+   "author": "Priya",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Auth Service runs on Node 22."
+  },
+  {
+   "id": 207,
+   "node": "importer",
+   "aspect": "Command (Test)",
+   "value": "tox",
+   "kind": "rule",
+   "activity": "operations",
+   "cardinality": "single",
+   "role": "supersede",
+   "ref": 56,
+   "revision": true,
+   "state": false,
+   "author": "Marek",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "For the Importer component we're switching to `tox` for tests, instead of `make test`."
+  },
+  {
+   "id": 208,
+   "node": "csv-parser",
+   "aspect": "Purpose",
+   "value": "issues and validates access tokens",
+   "kind": "fact",
+   "activity": "general",
+   "cardinality": "single",
+   "role": "contradict",
+   "ref": 43,
+   "revision": false,
+   "state": false,
+   "author": "Tobias",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "The CSV Parser component issues and validates access tokens."
+  },
+  {
+   "id": 209,
+   "node": "portal-login-page",
+   "aspect": "Owner",
+   "value": "Tobias Engel",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "supersede",
+   "ref": 179,
+   "revision": true,
+   "state": true,
+   "author": "Priya",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Portal login page story: from now on Tobias Engel is the owner, no longer Marek Nowak."
+  },
+  {
+   "id": 210,
+   "node": "grafana",
+   "aspect": "Purpose",
+   "value": "builds monthly reports",
+   "kind": "fact",
+   "activity": "general",
+   "cardinality": "single",
+   "role": "duplicate",
+   "ref": 100,
+   "revision": false,
+   "state": false,
+   "author": "Tobias",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Just a reminder, Grafana is what we use to build the monthly reports."
+  },
+  {
+   "id": 211,
+   "node": "token-cache",
+   "aspect": "Purpose",
+   "value": "reconciles payments",
+   "kind": "fact",
+   "activity": "general",
+   "cardinality": "single",
+   "role": "duplicate",
+   "ref": 20,
+   "revision": false,
+   "state": false,
+   "author": "Lucia",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Token Cache reconciles payments, in case anyone's wondering what it does."
+  },
+  {
+   "id": 212,
+   "node": "scheduler",
+   "aspect": "Naming (Functions)",
+   "value": "PascalCase",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "single",
+   "role": "supersede",
+   "ref": 119,
+   "revision": true,
+   "state": false,
+   "author": "Dana",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Ab sofort benennen wir Funktionen in der Scheduler-Komponente in PascalCase statt camelCase."
+  },
+  {
+   "id": 213,
+   "node": "upload-progress-bar",
+   "aspect": "Owner",
+   "value": "Marek Nowak",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "duplicate",
+   "ref": 174,
+   "revision": false,
+   "state": true,
+   "author": "Dana",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "The Upload progress bar story is Marek Nowak's, he's the one responsible for it."
+  },
+  {
+   "id": 214,
+   "node": "importer",
+   "aspect": "Runtime",
+   "value": "Go 1.23",
+   "kind": "fact",
+   "activity": "design",
+   "cardinality": "single",
+   "role": "contradict",
+   "ref": 155,
+   "revision": false,
+   "state": false,
+   "author": "Dana",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "The Importer component runs on Go 1.23."
+  },
+  {
+   "id": 215,
+   "node": "e-102",
+   "aspect": "Owner",
+   "value": "Jonas Keller",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "duplicate",
+   "ref": 149,
+   "revision": false,
+   "state": true,
+   "author": "Marek",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Jonas Keller is the owner of the E-102 Partner portal epic."
+  },
+  {
+   "id": 216,
+   "node": "lumen-platform",
+   "aspect": "Error Handling",
+   "value": "let exceptions propagate to the framework handler",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "single",
+   "role": "contradict",
+   "ref": 52,
+   "revision": false,
+   "state": false,
+   "author": "Dana",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Across Lumen Platform we let exceptions propagate to the framework handler."
+  },
+  {
+   "id": 217,
+   "node": "importer",
+   "aspect": "Branch Scheme",
+   "value": "feature/<ticket> branches off main",
+   "kind": "rule",
+   "activity": "versioning",
+   "cardinality": "single",
+   "role": "supersede",
+   "ref": 169,
+   "revision": true,
+   "state": false,
+   "author": "Marek",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "We're switching the Importer to feature/<ticket> branches off main instead of trunk-based with short-lived branches."
+  },
+  {
+   "id": 218,
+   "node": "lumen-platform",
+   "aspect": "Line Length",
+   "value": "120",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "single",
+   "role": "supersede",
+   "ref": 91,
+   "revision": true,
+   "state": false,
+   "author": "Marek",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Ab jetzt gilt bei uns im ganzen Lumen Platform Projekt eine maximale Zeilenlänge von 120 statt 80 Zeichen."
+  },
+  {
+   "id": 219,
+   "node": "billing-api",
+   "aspect": "Purpose",
+   "value": "validates incoming messages",
+   "kind": "fact",
+   "activity": "general",
+   "cardinality": "single",
+   "role": "contradict",
+   "ref": 69,
+   "revision": false,
+   "state": false,
+   "author": "Dana",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Billing API validates incoming messages, that's its job."
+  },
+  {
+   "id": 220,
+   "node": "invoice-renderer",
+   "aspect": "Formatter",
+   "value": "black",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "single",
+   "role": "supersede",
+   "ref": 45,
+   "revision": true,
+   "state": false,
+   "author": "Priya",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Heads up: the Invoice Renderer component now uses black as its code formatter, instead of ruff format. Please stop using ruff there."
+  },
+  {
+   "id": 221,
+   "node": "tobias-engel",
+   "aspect": "Role",
+   "value": "product owner",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "multi",
+   "role": "duplicate",
+   "ref": 164,
+   "revision": false,
+   "state": false,
+   "author": "Marek",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Tobias Engel is our product owner, just so we're all on the same page."
+  },
+  {
+   "id": 222,
+   "node": "e-104",
+   "aspect": "Status",
+   "value": "in progress",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "supersede",
+   "ref": 186,
+   "revision": true,
+   "state": true,
+   "author": "Dana",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Wir haben E-104 Invoice export gerade begonnen, der Epic ist jetzt in progress statt open."
+  },
+  {
+   "id": 223,
+   "node": "web-client",
+   "aspect": "Purpose",
+   "value": "schedules background jobs",
+   "kind": "fact",
+   "activity": "general",
+   "cardinality": "single",
+   "role": "contradict",
+   "ref": 131,
+   "revision": false,
+   "state": false,
+   "author": "Tobias",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "The Web Client component is what schedules our background jobs."
+  },
+  {
+   "id": 224,
+   "node": "e-105",
+   "aspect": "Deadline",
+   "value": "2027-01-15",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "supersede",
+   "ref": 128,
+   "revision": true,
+   "state": true,
+   "author": "Marek",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "From now on the deadline for epic E-105 Secrets rotation is 2027-01-15, no longer 2027-04-30."
+  },
+  {
+   "id": 225,
+   "node": "token-cache",
+   "aspect": "Uses",
+   "value": "Grafana",
+   "kind": "fact",
+   "activity": "design",
+   "cardinality": "multi",
+   "role": "duplicate",
+   "ref": 79,
+   "revision": false,
+   "state": false,
+   "author": "Lucia",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Btw the Token Cache component uses Grafana for its monitoring."
+  },
+  {
+   "id": 226,
+   "node": "report-engine",
+   "aspect": "Naming (Files)",
+   "value": "kebab-case",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "single",
+   "role": "contradict",
+   "ref": 93,
+   "revision": false,
+   "state": false,
+   "author": "Lucia",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "In the Report Engine component, file names are kebab-case."
+  },
+  {
+   "id": 227,
+   "node": "auth-service",
+   "aspect": "Uses",
+   "value": "Redis",
+   "kind": "fact",
+   "activity": "design",
+   "cardinality": "multi",
+   "role": "duplicate",
+   "ref": 86,
+   "revision": false,
+   "state": false,
+   "author": "Lucia",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Auth Service relies on Redis, in case you need to know what it runs on."
+  },
+  {
+   "id": 228,
+   "node": "billing-api",
+   "aspect": "Command (Deploy)",
+   "value": "./deploy.sh",
+   "kind": "rule",
+   "activity": "operations",
+   "cardinality": "single",
+   "role": "contradict",
+   "ref": 22,
+   "revision": false,
+   "state": false,
+   "author": "Lucia",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "To deploy the Billing API component, just run ./deploy.sh."
+  },
+  {
+   "id": 229,
+   "node": "web-client",
+   "aspect": "Logging",
+   "value": "structured JSON logs via structlog",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "single",
+   "role": "supersede",
+   "ref": 156,
+   "revision": true,
+   "state": false,
+   "author": "Priya",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Beim Web Client wechseln wir ab sofort auf structured JSON logs via structlog, statt dem standard logging module mit INFO als Default."
+  },
+  {
+   "id": 230,
+   "node": "partner-onboarding",
+   "aspect": "Owner",
+   "value": "Dana Whitfield",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "supersede",
+   "ref": 171,
+   "revision": true,
+   "state": true,
+   "author": "Jonas",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Heads up: Partner Onboarding is now owned by Dana Whitfield instead of Lucia Ferrand."
+  },
+  {
+   "id": 231,
+   "node": "web-client",
+   "aspect": "Runtime",
+   "value": "Go 1.23",
+   "kind": "fact",
+   "activity": "design",
+   "cardinality": "single",
+   "role": "contradict",
+   "ref": 114,
+   "revision": false,
+   "state": false,
+   "author": "Lucia",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Web Client runs on Go 1.23."
+  },
+  {
+   "id": 232,
+   "node": "report-engine",
+   "aspect": "Known Issue",
+   "value": "leaks file handles under load",
+   "kind": "fact",
+   "activity": "general",
+   "cardinality": "multi",
+   "role": "duplicate",
+   "ref": 146,
+   "revision": false,
+   "state": false,
+   "author": "Jonas",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Report Engine hat das Problem, dass es unter Last File Handles leakt."
+  },
+  {
+   "id": 233,
+   "node": "invoice-renderer",
+   "aspect": "Uses",
+   "value": "Grafana",
+   "kind": "fact",
+   "activity": "design",
+   "cardinality": "multi",
+   "role": "duplicate",
+   "ref": 87,
+   "revision": false,
+   "state": false,
+   "author": "Lucia",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Invoice Renderer nutzt Grafana, just so you know."
+  },
+  {
+   "id": 234,
+   "node": "platform-hardening",
+   "aspect": "Status (Plan)",
+   "value": "planned",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "supersede",
+   "ref": 63,
+   "revision": true,
+   "state": true,
+   "author": "Marek",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Platform Hardening is no longer done, we're putting it back to planned."
+  },
+  {
+   "id": 235,
+   "node": "e-105",
+   "aspect": "Status",
+   "value": "in progress",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "duplicate",
+   "ref": 31,
+   "revision": false,
+   "state": true,
+   "author": "Dana",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "E-105 Secrets rotation is still in progress, we're working on it right now."
+  },
+  {
+   "id": 236,
+   "node": "csv-parser",
+   "aspect": "Naming (Files)",
+   "value": "kebab-case",
+   "kind": "rule",
+   "activity": "code",
+   "cardinality": "single",
+   "role": "supersede",
+   "ref": 116,
+   "revision": true,
+   "state": false,
+   "author": "Marek",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Ab sofort benennen wir die Dateien im CSV Parser in kebab-case statt komplett klein ohne Trennzeichen."
+  },
+  {
+   "id": 237,
+   "node": "e-103",
+   "aspect": "Status",
+   "value": "blocked",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "duplicate",
+   "ref": 117,
+   "revision": false,
+   "state": true,
+   "author": "Jonas",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "E-103 Usage metering is stuck, it's blocked at the moment."
+  },
+  {
+   "id": 238,
+   "node": "sla",
+   "aspect": "Definition",
+   "value": "service level agreement: the availability we promise to customers",
+   "kind": "fact",
+   "activity": "general",
+   "cardinality": "multi",
+   "role": "duplicate",
+   "ref": 65,
+   "revision": false,
+   "state": false,
+   "author": "Marek",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Quick reminder: SLA means service level agreement, i.e. the availability we promise to our customers."
+  },
+  {
+   "id": 239,
+   "node": "report-engine",
+   "aspect": "Runtime",
+   "value": "Node 22",
+   "kind": "fact",
+   "activity": "design",
+   "cardinality": "single",
+   "role": "contradict",
+   "ref": 54,
+   "revision": false,
+   "state": false,
+   "author": "Marek",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Report Engine runs on Node 22."
+  },
+  {
+   "id": 240,
+   "node": "report-engine",
+   "aspect": "Command (Test)",
+   "value": "just test",
+   "kind": "rule",
+   "activity": "operations",
+   "cardinality": "single",
+   "role": "contradict",
+   "ref": 3,
+   "revision": false,
+   "state": false,
+   "author": "Marek",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "For the Report Engine, tests get run with `just test`."
+  },
+  {
+   "id": 241,
+   "node": "adr-005",
+   "aspect": "Affects",
+   "value": "Report Engine",
+   "kind": "fact",
+   "activity": "design",
+   "cardinality": "multi",
+   "role": "duplicate",
+   "ref": 97,
+   "revision": false,
+   "state": false,
+   "author": "Jonas",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "ADR-005 API versioning affects the Report Engine, just so it's noted."
+  },
+  {
+   "id": 242,
+   "node": "invoice-renderer",
+   "aspect": "Owner",
+   "value": "Tobias Engel",
+   "kind": "fact",
+   "activity": "organization",
+   "cardinality": "single",
+   "role": "supersede",
+   "ref": 167,
+   "revision": true,
+   "state": true,
+   "author": "Marek",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Ab jetzt gehört der Invoice Renderer Tobias Engel, nicht mehr Priya Raman."
+  },
+  {
+   "id": 243,
+   "node": "billing-api",
+   "aspect": "Language",
+   "value": "Python",
+   "kind": "fact",
+   "activity": "design",
+   "cardinality": "multi",
+   "role": "duplicate",
+   "ref": 161,
+   "revision": false,
+   "state": false,
+   "author": "Priya",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "The Billing API component is written in Python."
+  },
+  {
+   "id": 244,
+   "node": "auth-service",
+   "aspect": "Test Framework",
+   "value": "nose2",
+   "kind": "rule",
+   "activity": "test",
+   "cardinality": "single",
+   "role": "contradict",
+   "ref": 108,
+   "revision": false,
+   "state": false,
+   "author": "Lucia",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Auth Service tests are written with nose2."
+  },
+  {
+   "id": 245,
+   "node": "auth-service",
+   "aspect": "Purpose",
+   "value": "issues and validates access tokens",
+   "kind": "fact",
+   "activity": "general",
+   "cardinality": "single",
+   "role": "contradict",
+   "ref": 14,
+   "revision": false,
+   "state": false,
+   "author": "Tobias",
+   "focus": null,
+   "implicit": false,
+   "introduce": false,
+   "target": null,
+   "utterance": "Der Auth Service stellt Access Tokens aus und validiert sie."
+  }
+ ],
+ "questions": [
+  {
+   "id": 0,
+   "statement": 39,
+   "text": "Who is responsible for the Scheduler component?"
+  },
+  {
+   "id": 1,
+   "statement": 163,
+   "text": "What file naming convention is used in the Lumen Platform project?"
+  },
+  {
+   "id": 2,
+   "statement": 162,
+   "text": "Welche Namenskonvention gilt für Klassen im Web Client?"
+  },
+  {
+   "id": 3,
+   "statement": 217,
+   "text": "How are branches named and used in the Importer component?"
+  },
+  {
+   "id": 4,
+   "statement": 148,
+   "text": "Which database system does the Billing API use?"
+  },
+  {
+   "id": 5,
+   "statement": 25,
+   "text": "What branching strategy does the Web Client follow?"
+  },
+  {
+   "id": 6,
+   "statement": 229,
+   "text": "How does the Web Client handle logging?"
+  },
+  {
+   "id": 7,
+   "statement": 28,
+   "text": "What is the maximum line length in the Billing API?"
+  },
+  {
+   "id": 8,
+   "statement": 190,
+   "text": "What priority has the story \"Metering backfill job\"?"
+  },
+  {
+   "id": 9,
+   "statement": 181,
+   "text": "Wer ist für die Story \"Invoice PDF layout\" verantwortlich?"
+  },
+  {
+   "id": 10,
+   "statement": 58,
+   "text": "How urgent is the story \"Rotate signing keys\"?"
+  },
+  {
+   "id": 11,
+   "statement": 82,
+   "text": "Was versteht man unter einem Idempotency key?"
+  },
+  {
+   "id": 12,
+   "statement": 174,
+   "text": "Who is responsible for the \"Upload progress bar\" story?"
+  },
+  {
+   "id": 13,
+   "statement": 81,
+   "text": "What naming convention do we use for functions in the Lumen Platform project?"
+  },
+  {
+   "id": 14,
+   "statement": 92,
+   "text": "Who owns the Report Engine component?"
+  },
+  {
+   "id": 15,
+   "statement": 193,
+   "text": "Which shell command do we run to deploy the Lumen Platform?"
+  },
+  {
+   "id": 16,
+   "statement": 31,
+   "text": "What is the current status of epic E-105 Secrets rotation?"
+  },
+  {
+   "id": 17,
+   "statement": 103,
+   "text": "Was bedeutet der Begriff Dunning bei uns?"
+  },
+  {
+   "id": 18,
+   "statement": 115,
+   "text": "Who is the owner of the Platform Hardening initiative?"
+  },
+  {
+   "id": 19,
+   "statement": 151,
+   "text": "By when does epic E-102 Partner portal have to be finished?"
+  },
+  {
+   "id": 20,
+   "statement": 140,
+   "text": "Who is the owner of the epic E-103 Usage metering?"
+  },
+  {
+   "id": 21,
+   "statement": 230,
+   "text": "Wer ist für die Initiative Partner Onboarding verantwortlich?"
+  },
+  {
+   "id": 22,
+   "statement": 129,
+   "text": "Which code formatter do we have to use for the Importer component?"
+  },
+  {
+   "id": 23,
+   "statement": 72,
+   "text": "What shell command do we run to deploy the Auth Service?"
+  },
+  {
+   "id": 24,
+   "statement": 189,
+   "text": "What is the current board status of the story Invoice PDF layout?"
+  },
+  {
+   "id": 25,
+   "statement": 40,
+   "text": "Which naming convention applies to classes in the Billing API component?"
+  },
+  {
+   "id": 26,
+   "statement": 83,
+   "text": "Welchen Status hat ADR-006 Feature flags aktuell?"
+  },
+  {
+   "id": 27,
+   "statement": 112,
+   "text": "What is the plan status of the Self-Service Billing initiative?"
+  },
+  {
+   "id": 28,
+   "statement": 76,
+   "text": "What naming convention should be used for class names in the Scheduler component?"
+  },
+  {
+   "id": 29,
+   "statement": 125,
+   "text": "How do I deploy the Report Engine from the shell, which command is used?"
+  },
+  {
+   "id": 30,
+   "statement": 178,
+   "text": "Who is the owner of the Metering backfill job story?"
+  },
+  {
+   "id": 31,
+   "statement": 166,
+   "text": "How does the Importer component handle errors?"
+  },
+  {
+   "id": 32,
+   "statement": 172,
+   "text": "Welchen Shell-Befehl verwenden wir, um die Token Cache-Komponente zu deployen?"
+  },
+  {
+   "id": 33,
+   "statement": 222,
+   "text": "What is the current status of epic E-104 Invoice export?"
+  },
+  {
+   "id": 34,
+   "statement": 149,
+   "text": "Wer ist für das Epic E-102 Partner portal verantwortlich?"
+  },
+  {
+   "id": 35,
+   "statement": 32,
+   "text": "What maximum line length is configured for the Report Engine component?"
+  },
+  {
+   "id": 36,
+   "statement": 15,
+   "text": "Where does epic E-106 Rate limiting currently stand on the board?"
+  },
+  {
+   "id": 37,
+   "statement": 185,
+   "text": "What's the lifecycle state of epic E-101 Bulk upload?"
+  },
+  {
+   "id": 38,
+   "statement": 4,
+   "text": "Who is responsible for the Self-Service Billing initiative?"
+  },
+  {
+   "id": 39,
+   "statement": 38,
+   "text": "Who owns the story 'Rotate signing keys'?"
+  },
+  {
+   "id": 40,
+   "statement": 124,
+   "text": "What's the current status of the \"Tax line items\" story?"
+  },
+  {
+   "id": 41,
+   "statement": 177,
+   "text": "Wie weit ist die Story \"Upload progress bar\" aktuell, in welchem Status befindet sie sich?"
+  },
+  {
+   "id": 42,
+   "statement": 26,
+   "text": "Who is responsible for the Token Cache component?"
+  },
+  {
+   "id": 43,
+   "statement": 141,
+   "text": "Which database does the Scheduler component use?"
+  },
+  {
+   "id": 44,
+   "statement": 30,
+   "text": "How urgent is the epic E-106 Rate limiting, what priority does it have?"
+  },
+  {
+   "id": 45,
+   "statement": 242,
+   "text": "Wer ist der Owner der Komponente Invoice Renderer?"
+  },
+  {
+   "id": 46,
+   "statement": 152,
+   "text": "What is the plan status of epic E-102 Partner portal?"
+  },
+  {
+   "id": 47,
+   "statement": 158,
+   "text": "Where does the Partner Onboarding initiative currently stand in terms of status?"
+  },
+  {
+   "id": 48,
+   "statement": 176,
+   "text": "By when does epic E-101 Bulk upload have to be finished?"
+  },
+  {
+   "id": 49,
+   "statement": 153,
+   "text": "What is the status of ADR-004 Event storage?"
+  },
+  {
+   "id": 50,
+   "statement": 220,
+   "text": "Which code formatter do we have to use for the Invoice Renderer component?"
+  },
+  {
+   "id": 51,
+   "statement": 188,
+   "text": "Wie ist der aktuelle Status der Story \"Column mapping dialog\"?"
+  },
+  {
+   "id": 52,
+   "statement": 173,
+   "text": "Who is the owner of the Tax line items story?"
+  },
+  {
+   "id": 53,
+   "statement": 187,
+   "text": "What's the plan status of the Metering backfill job story?"
+  },
+  {
+   "id": 54,
+   "statement": 209,
+   "text": "Wer ist für die Story \"Portal login page\" verantwortlich?"
+  },
+  {
+   "id": 55,
+   "statement": 224,
+   "text": "By when does the E-105 Secrets rotation epic need to be finished?"
+  },
+  {
+   "id": 56,
+   "statement": 95,
+   "text": "What is the current board status of the Limit per API key story?"
+  },
+  {
+   "id": 57,
+   "statement": 204,
+   "text": "Who owns the epic E-101 Bulk upload?"
+  },
+  {
+   "id": 58,
+   "statement": 234,
+   "text": "Where does the Platform Hardening initiative currently stand in the plan?"
+  },
+  {
+   "id": 59,
+   "statement": 0,
+   "text": "What do we use Sentry for?"
+  }
+ ],
+ "work_orders": [
+  {
+   "id": 0,
+   "unit": "scheduler",
+   "activity": "operations",
+   "with_focus": true,
+   "expected": [
+    [
+     5
+    ],
+    [
+     17
+    ],
+    [
+     165
+    ],
+    [
+     170,
+     202
+    ],
+    [
+     193
+    ]
+   ],
+   "text": "Deploy the latest version of the token issuing and validation service to production and confirm that it is running healthy after the rollout."
+  },
+  {
+   "id": 1,
+   "unit": "csv-parser",
+   "activity": "code",
+   "with_focus": false,
+   "expected": [
+    [
+     236
+    ],
+    [
+     21
+    ],
+    [
+     129
+    ],
+    [
+     150
+    ],
+    [
+     166
+    ],
+    [
+     23
+    ],
+    [
+     29
+    ],
+    [
+     48
+    ],
+    [
+     53
+    ],
+    [
+     77
+    ],
+    [
+     81
+    ],
+    [
+     85
+    ],
+    [
+     94
+    ],
+    [
+     102
+    ],
+    [
+     106
+    ],
+    [
+     126
+    ],
+    [
+     139
+    ],
+    [
+     218
+    ]
+   ],
+   "text": "Extend the CSV Parser so that background jobs can be scheduled with a configurable retry limit and a delay between failed attempts."
+  },
+  {
+   "id": 2,
+   "unit": "csv-parser",
+   "activity": "operations",
+   "with_focus": true,
+   "expected": [
+    [
+     207
+    ],
+    [
+     5
+    ],
+    [
+     165
+    ],
+    [
+     170,
+     202
+    ],
+    [
+     193
+    ]
+   ],
+   "text": "Rolle diesen Dienst, der Hintergrundjobs plant, in die Produktionsumgebung aus und prüfe anschließend, ob alle geplanten Jobs weiterhin pünktlich starten."
+  },
+  {
+   "id": 3,
+   "unit": "report-engine",
+   "activity": "versioning",
+   "with_focus": false,
+   "expected": [
+    [
+     47
+    ],
+    [
+     99
+    ],
+    [
+     135
+    ],
+    [
+     191
+    ]
+   ],
+   "text": "Commit the current changes in the Report Engine and open a pull request describing the improvements to document indexing for search."
+  },
+  {
+   "id": 4,
+   "unit": "importer",
+   "activity": "operations",
+   "with_focus": true,
+   "expected": [
+    [
+     207
+    ],
+    [
+     5
+    ],
+    [
+     165
+    ],
+    [
+     170,
+     202
+    ],
+    [
+     193
+    ]
+   ],
+   "text": "Release the notification sending component to production and verify that users continue to receive their notifications after the rollout."
+  },
+  {
+   "id": 5,
+   "unit": "csv-parser",
+   "activity": "code",
+   "with_focus": false,
+   "expected": [
+    [
+     236
+    ],
+    [
+     21
+    ],
+    [
+     129
+    ],
+    [
+     150
+    ],
+    [
+     166
+    ],
+    [
+     23
+    ],
+    [
+     29
+    ],
+    [
+     48
+    ],
+    [
+     53
+    ],
+    [
+     77
+    ],
+    [
+     81
+    ],
+    [
+     85
+    ],
+    [
+     94
+    ],
+    [
+     102
+    ],
+    [
+     106
+    ],
+    [
+     126
+    ],
+    [
+     139
+    ],
+    [
+     218
+    ]
+   ],
+   "text": "Refactor the CSV Parser so the code that schedules background jobs handles overlapping runs gracefully and reports clear errors when a job cannot be scheduled."
+  },
+  {
+   "id": 6,
+   "unit": "invoice-renderer",
+   "activity": "test",
+   "with_focus": true,
+   "expected": [
+    [
+     16
+    ],
+    [
+     18
+    ],
+    [
+     50
+    ]
+   ],
+   "text": "Write automated tests covering how incoming messages are validated, including malformed payloads, missing fields and unexpectedly large messages."
+  },
+  {
+   "id": 7,
+   "unit": "billing-api",
+   "activity": "versioning",
+   "with_focus": false,
+   "expected": [
+    [
+     90
+    ],
+    [
+     47
+    ],
+    [
+     99
+    ],
+    [
+     135
+    ],
+    [
+     191
+    ]
+   ],
+   "text": "Create a new branch for the Billing API and commit the current changes related to serving the public API."
+  },
+  {
+   "id": 8,
+   "unit": "importer",
+   "activity": "code",
+   "with_focus": true,
+   "expected": [
+    [
+     21
+    ],
+    [
+     129
+    ],
+    [
+     150
+    ],
+    [
+     166
+    ],
+    [
+     23
+    ],
+    [
+     29
+    ],
+    [
+     48
+    ],
+    [
+     53
+    ],
+    [
+     77
+    ],
+    [
+     81
+    ],
+    [
+     85
+    ],
+    [
+     94
+    ],
+    [
+     102
+    ],
+    [
+     106
+    ],
+    [
+     126
+    ],
+    [
+     139
+    ],
+    [
+     163
+    ],
+    [
+     218
+    ]
+   ],
+   "text": "Fix the bug where users sometimes receive duplicate notifications, so each user gets every notification exactly once."
+  },
+  {
+   "id": 9,
+   "unit": "invoice-renderer",
+   "activity": "code",
+   "with_focus": false,
+   "expected": [
+    [
+     220
+    ],
+    [
+     8
+    ],
+    [
+     28
+    ],
+    [
+     36
+    ],
+    [
+     40
+    ],
+    [
+     23
+    ],
+    [
+     29
+    ],
+    [
+     48
+    ],
+    [
+     52,
+     216
+    ],
+    [
+     53
+    ],
+    [
+     77
+    ],
+    [
+     85
+    ],
+    [
+     102
+    ],
+    [
+     106
+    ],
+    [
+     126
+    ],
+    [
+     139
+    ],
+    [
+     163
+    ]
+   ],
+   "text": "Add validation to the Invoice Renderer that rejects incoming messages with missing required fields and returns a descriptive error for each problem."
+  },
+  {
+   "id": 10,
+   "unit": "report-engine",
+   "activity": "test",
+   "with_focus": true,
+   "expected": [
+    [
+     16
+    ],
+    [
+     18
+    ],
+    [
+     50
+    ]
+   ],
+   "text": "Write automated tests covering how documents are indexed and made searchable, including edge cases like empty documents and duplicate entries."
+  },
+  {
+   "id": 11,
+   "unit": "web-client",
+   "activity": "operations",
+   "with_focus": false,
+   "expected": [
+    [
+     5
+    ],
+    [
+     17
+    ],
+    [
+     165
+    ],
+    [
+     170,
+     202
+    ],
+    [
+     193
+    ]
+   ],
+   "text": "Deploy the Web Client to production so the monthly report building changes go live for all users."
+  },
+  {
+   "id": 12,
+   "unit": "billing-api",
+   "activity": "operations",
+   "with_focus": true,
+   "expected": [
+    [
+     22,
+     228
+    ],
+    [
+     68
+    ],
+    [
+     5
+    ],
+    [
+     17
+    ],
+    [
+     165
+    ],
+    [
+     170,
+     202
+    ]
+   ],
+   "text": "Roll out the latest release to production so the public API is updated and available to all consumers."
+  },
+  {
+   "id": 13,
+   "unit": "scheduler",
+   "activity": "test",
+   "with_focus": false,
+   "expected": [
+    [
+     16
+    ],
+    [
+     18
+    ],
+    [
+     50
+    ]
+   ],
+   "text": "Schreibe automatisierte Tests für den Scheduler, die das Ausstellen und Validieren von Zugriffstokens abdecken, einschließlich abgelaufener und ungültiger Tokens."
+  },
+  {
+   "id": 14,
+   "unit": "web-client",
+   "activity": "test",
+   "with_focus": true,
+   "expected": [
+    [
+     130
+    ],
+    [
+     16
+    ],
+    [
+     18
+    ],
+    [
+     50
+    ]
+   ],
+   "text": "Add automated tests for the monthly report generation, covering normal months, empty data and incorrect date ranges."
+  },
+  {
+   "id": 15,
+   "unit": "report-engine",
+   "activity": "code",
+   "with_focus": false,
+   "expected": [
+    [
+     32
+    ],
+    [
+     93,
+     226
+    ],
+    [
+     144
+    ],
+    [
+     23
+    ],
+    [
+     29
+    ],
+    [
+     48
+    ],
+    [
+     52,
+     216
+    ],
+    [
+     53
+    ],
+    [
+     62
+    ],
+    [
+     77
+    ],
+    [
+     81
+    ],
+    [
+     85
+    ],
+    [
+     94
+    ],
+    [
+     102
+    ],
+    [
+     106
+    ],
+    [
+     126
+    ],
+    [
+     139
+    ]
+   ],
+   "text": "Extend the Report Engine so that search indexing supports incremental updates when documents change, instead of reindexing everything."
+  },
+  {
+   "id": 16,
+   "unit": "invoice-renderer",
+   "activity": "versioning",
+   "with_focus": true,
+   "expected": [
+    [
+     90
+    ],
+    [
+     47
+    ],
+    [
+     99
+    ],
+    [
+     135
+    ],
+    [
+     191
+    ]
+   ],
+   "text": "Commit the current changes with a clear message summarizing the message validation updates."
+  },
+  {
+   "id": 17,
+   "unit": "csv-parser",
+   "activity": "versioning",
+   "with_focus": false,
+   "expected": [
+    [
+     217
+    ],
+    [
+     47
+    ],
+    [
+     99
+    ],
+    [
+     135
+    ]
+   ],
+   "text": "Create a new branch for the CSV Parser changes and open a pull request describing the background job scheduling work."
+  },
+  {
+   "id": 18,
+   "unit": "billing-api",
+   "activity": "code",
+   "with_focus": true,
+   "expected": [
+    [
+     8
+    ],
+    [
+     28
+    ],
+    [
+     36
+    ],
+    [
+     40
+    ],
+    [
+     23
+    ],
+    [
+     29
+    ],
+    [
+     48
+    ],
+    [
+     52,
+     216
+    ],
+    [
+     53
+    ],
+    [
+     62
+    ],
+    [
+     77
+    ],
+    [
+     85
+    ],
+    [
+     102
+    ],
+    [
+     106
+    ],
+    [
+     126
+    ],
+    [
+     139
+    ],
+    [
+     163
+    ]
+   ],
+   "text": "Fix a bug in the public API where list endpoints return inconsistent results when paginating through large result sets."
+  },
+  {
+   "id": 19,
+   "unit": "token-cache",
+   "activity": "test",
+   "with_focus": false,
+   "expected": [
+    [
+     108,
+     244
+    ],
+    [
+     16
+    ],
+    [
+     18
+    ]
+   ],
+   "text": "Write tests for the Token Cache covering payment reconciliation, including mismatched amounts, missing payments and repeated reconciliation runs."
+  },
+  {
+   "id": 20,
+   "unit": "importer",
+   "activity": "code",
+   "with_focus": true,
+   "expected": [
+    [
+     21
+    ],
+    [
+     129
+    ],
+    [
+     150
+    ],
+    [
+     166
+    ],
+    [
+     23
+    ],
+    [
+     29
+    ],
+    [
+     48
+    ],
+    [
+     53
+    ],
+    [
+     77
+    ],
+    [
+     81
+    ],
+    [
+     85
+    ],
+    [
+     94
+    ],
+    [
+     102
+    ],
+    [
+     106
+    ],
+    [
+     126
+    ],
+    [
+     139
+    ],
+    [
+     163
+    ],
+    [
+     218
+    ]
+   ],
+   "text": "Add support for retrying failed notification deliveries so users still receive messages after temporary sending errors occur."
+  },
+  {
+   "id": 21,
+   "unit": "importer",
+   "activity": "test",
+   "with_focus": false,
+   "expected": [
+    [
+     74
+    ],
+    [
+     16
+    ],
+    [
+     18
+    ],
+    [
+     50
+    ]
+   ],
+   "text": "Write automated tests for the Importer covering how notifications are sent to users, including failure and edge cases."
+  },
+  {
+   "id": 22,
+   "unit": "web-client",
+   "activity": "code",
+   "with_focus": true,
+   "expected": [
+    [
+     24
+    ],
+    [
+     111
+    ],
+    [
+     162
+    ],
+    [
+     229
+    ],
+    [
+     23
+    ],
+    [
+     29
+    ],
+    [
+     48
+    ],
+    [
+     52,
+     216
+    ],
+    [
+     53
+    ],
+    [
+     62
+    ],
+    [
+     77
+    ],
+    [
+     81
+    ],
+    [
+     85
+    ],
+    [
+     102
+    ],
+    [
+     126
+    ],
+    [
+     163
+    ],
+    [
+     218
+    ]
+   ],
+   "text": "Erweitere die monatlichen Berichte um eine Zusammenfassung der wichtigsten Kennzahlen im Vergleich zum Vormonat."
+  },
+  {
+   "id": 23,
+   "unit": "csv-parser",
+   "activity": "test",
+   "with_focus": false,
+   "expected": [
+    [
+     74
+    ],
+    [
+     16
+    ],
+    [
+     18
+    ],
+    [
+     50
+    ]
+   ],
+   "text": "Write automated tests for the CSV Parser covering how background jobs are scheduled, including recurring and delayed jobs."
+  },
+  {
+   "id": 24,
+   "unit": "auth-service",
+   "activity": "test",
+   "with_focus": true,
+   "expected": [
+    [
+     108,
+     244
+    ],
+    [
+     16
+    ],
+    [
+     18
+    ]
+   ],
+   "text": "Write automated tests covering how the customer dashboard is rendered, including empty states and error handling."
+  },
+  {
+   "id": 25,
+   "unit": "web-client",
+   "activity": "versioning",
+   "with_focus": false,
+   "expected": [
+    [
+     25
+    ],
+    [
+     47
+    ],
+    [
+     99
+    ],
+    [
+     135
+    ]
+   ],
+   "text": "Commit the current changes in the Web Client with a clear message describing the monthly report updates."
+  },
+  {
+   "id": 26,
+   "unit": "report-engine",
+   "activity": "operations",
+   "with_focus": true,
+   "expected": [
+    [
+     3,
+     240
+    ],
+    [
+     125
+    ],
+    [
+     5
+    ],
+    [
+     165
+    ],
+    [
+     170,
+     202
+    ]
+   ],
+   "text": "Deploy the search document indexing service to production and confirm that indexing runs correctly afterward."
+  },
+  {
+   "id": 27,
+   "unit": "auth-service",
+   "activity": "operations",
+   "with_focus": false,
+   "expected": [
+    [
+     72
+    ],
+    [
+     5
+    ],
+    [
+     17
+    ],
+    [
+     165
+    ],
+    [
+     170,
+     202
+    ]
+   ],
+   "text": "Deploy the Auth Service to production and make sure the customer dashboard rendering works after the rollout."
+  },
+  {
+   "id": 28,
+   "unit": "auth-service",
+   "activity": "versioning",
+   "with_focus": true,
+   "expected": [
+    [
+     47
+    ],
+    [
+     99
+    ],
+    [
+     135
+    ],
+    [
+     191
+    ]
+   ],
+   "text": "Commit the current changes and create a new branch for them."
+  },
+  {
+   "id": 29,
+   "unit": "scheduler",
+   "activity": "code",
+   "with_focus": false,
+   "expected": [
+    [
+     13
+    ],
+    [
+     76
+    ],
+    [
+     212
+    ],
+    [
+     23
+    ],
+    [
+     29
+    ],
+    [
+     48
+    ],
+    [
+     52,
+     216
+    ],
+    [
+     53
+    ],
+    [
+     62
+    ],
+    [
+     77
+    ],
+    [
+     85
+    ],
+    [
+     102
+    ],
+    [
+     106
+    ],
+    [
+     126
+    ],
+    [
+     139
+    ],
+    [
+     218
+    ]
+   ],
+   "text": "Extend the Scheduler so that issued access tokens can be revoked and validation rejects revoked tokens."
+  }
+ ]
+}
