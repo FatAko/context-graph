@@ -1,0 +1,118 @@
+{
+ "before": {
+  "dev": {
+   "prompts": 61,
+   "work": {
+    "prompts": 32,
+    "right": 0.65625
+   },
+   "howto": {
+    "prompts": 12,
+    "right": 0.0
+   },
+   "fact": {
+    "prompts": 6,
+    "right": 1.0
+   },
+   "chat": {
+    "prompts": 4,
+    "right": 1.0
+   },
+   "offtopic": {
+    "prompts": 7,
+    "right": 0.8571428571428571
+   },
+   "rules_where_needed": 0.4772727272727273,
+   "recognized_as_work": 0.4772727272727273,
+   "rules_where_not_needed": 0.058823529411764705,
+   "rules_where_needed_en": 0.5714285714285714,
+   "rules_where_needed_de": 0.3125
+  },
+  "test": {
+   "prompts": 56,
+   "work": {
+    "prompts": 28,
+    "right": 0.6428571428571429
+   },
+   "howto": {
+    "prompts": 8,
+    "right": 0.0
+   },
+   "fact": {
+    "prompts": 13,
+    "right": 1.0
+   },
+   "chat": {
+    "prompts": 5,
+    "right": 1.0
+   },
+   "offtopic": {
+    "prompts": 2,
+    "right": 1.0
+   },
+   "rules_where_needed": 0.5,
+   "recognized_as_work": 0.5555555555555556,
+   "rules_where_not_needed": 0.0,
+   "rules_where_needed_en": 0.5454545454545454,
+   "rules_where_needed_de": 0.42857142857142855
+  }
+ },
+ "after": {
+  "dev": {
+   "prompts": 61,
+   "work": {
+    "prompts": 32,
+    "right": 1.0
+   },
+   "howto": {
+    "prompts": 12,
+    "right": 1.0
+   },
+   "fact": {
+    "prompts": 6,
+    "right": 1.0
+   },
+   "chat": {
+    "prompts": 4,
+    "right": 0.75
+   },
+   "offtopic": {
+    "prompts": 7,
+    "right": 0.7142857142857143
+   },
+   "rules_where_needed": 1.0,
+   "recognized_as_work": 1.0,
+   "rules_where_not_needed": 0.17647058823529413,
+   "rules_where_needed_en": 1.0,
+   "rules_where_needed_de": 1.0
+  },
+  "test": {
+   "prompts": 56,
+   "work": {
+    "prompts": 28,
+    "right": 0.9642857142857143
+   },
+   "howto": {
+    "prompts": 8,
+    "right": 1.0
+   },
+   "fact": {
+    "prompts": 13,
+    "right": 1.0
+   },
+   "chat": {
+    "prompts": 5,
+    "right": 0.4
+   },
+   "offtopic": {
+    "prompts": 2,
+    "right": 0.5
+   },
+   "rules_where_needed": 0.9722222222222222,
+   "recognized_as_work": 1.0,
+   "rules_where_not_needed": 0.2,
+   "rules_where_needed_en": 0.9545454545454546,
+   "rules_where_needed_de": 1.0
+  }
+ }
+}

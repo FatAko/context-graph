@@ -7,6 +7,7 @@
     python -m cgeval benefit [SCALE] [MODEL]   agent benefit benchmark; SCALE = number of unrelated statements
     python -m cgeval scale [AGENT] [TOTAL]     scale test: AGENT statements by parallel agents, filled up to TOTAL
     python -m cgeval e2e [TASKS] [MODEL]       real Claude Code sessions with and without the plugin
+    python -m cgeval phrasing [LABEL] [failures]  natural phrasings: is a prompt seen for what it is about to do?
 
 Run from the plugin folder: ``PYTHONPATH=../eval uv run python -m cgeval ...``.
 Model answers are cached under eval/.cache, so repeating a step costs nothing.
@@ -220,12 +221,41 @@ def command_e2e(count: int = 24, model: str = "claude-haiku-5-5") -> dict:
     return result
 
 
+def command_phrasing(label: str = "current", show_failures: bool = False) -> dict:
+    from . import phrasing
+
+    path = WORLDS_DIR / "phrasing.json"
+    if not path.is_file():
+        phrasing.save(phrasing.generate(Llm()), path)
+    prompts = phrasing.load(path)
+    result = {split: phrasing.measure(prompts, split) for split in ("dev", "test")}
+    store = RESULTS_DIR / "phrasing.json"
+    recorded = json.loads(store.read_text(encoding="utf-8")) if store.is_file() else {}
+    recorded[label] = result
+    store.write_text(json.dumps(recorded, indent=1, ensure_ascii=False), encoding="utf-8")
+    for split, row in result.items():
+        kinds = ", ".join(f"{kind} {row[kind]['right']:.0%} ({row[kind]['prompts']})" for kind in ("work", "howto", "fact", "chat", "offtopic"))
+        print(
+            f"{label} / {split} ({row['prompts']} prompts): rules where needed {row['rules_where_needed']:.1%} "
+            f"(en {row['rules_where_needed_en']:.0%}, de {row['rules_where_needed_de']:.0%}), "
+            f"rules where not needed {row['rules_where_not_needed']:.1%}; right per kind: {kinds}"
+        )
+    if show_failures:
+        print("\nfailures on the development half:")
+        for line in phrasing.failures(prompts):
+            print("  " + line)
+    return result
+
+
 def main(argv: list[str]) -> int:
     if len(argv) < 1 or argv[0] in ("-h", "--help"):
         print(__doc__)
         return 0
     if argv[0] == "benefit":
         command_benefit(int(argv[1]) if len(argv) > 1 else 0, argv[2] if len(argv) > 2 else "claude-haiku-5-5")
+        return 0
+    if argv[0] == "phrasing":
+        command_phrasing(argv[1] if len(argv) > 1 else "current", "failures" in argv[2:])
         return 0
     if argv[0] == "e2e":
         command_e2e(int(argv[1]) if len(argv) > 1 else 24, argv[2] if len(argv) > 2 else "claude-haiku-5-5")

@@ -1,0 +1,821 @@
+[
+ {
+  "text": "how do I run only the tests for a single module?",
+  "kind": "howto",
+  "activity": "test",
+  "language": "en",
+  "split": "dev"
+ },
+ {
+  "text": "the importer still lacks retries when the upstream API times out",
+  "kind": "work",
+  "activity": "code",
+  "language": "en",
+  "split": "test"
+ },
+ {
+  "text": "who owns the billing module?",
+  "kind": "fact",
+  "activity": "",
+  "language": "en",
+  "split": "dev"
+ },
+ {
+  "text": "looks good",
+  "kind": "chat",
+  "activity": "",
+  "language": "en",
+  "split": "test"
+ },
+ {
+  "text": "Kannst du dem InvoiceExporter einen Parameter für das Datumsformat hinzufügen?",
+  "kind": "work",
+  "activity": "code",
+  "language": "de",
+  "split": "dev"
+ },
+ {
+  "text": "what's the capital of Australia?",
+  "kind": "offtopic",
+  "activity": "",
+  "language": "en",
+  "split": "dev"
+ },
+ {
+  "text": "write unit tests for the CouponValidator",
+  "kind": "work",
+  "activity": "test",
+  "language": "en",
+  "split": "dev"
+ },
+ {
+  "text": "Welche Datenbank nutzt der Reporting-Service?",
+  "kind": "fact",
+  "activity": "",
+  "language": "de",
+  "split": "test"
+ },
+ {
+  "text": "commit the current changes with a sensible message",
+  "kind": "work",
+  "activity": "versioning",
+  "language": "en",
+  "split": "dev"
+ },
+ {
+  "text": "Wie lege ich in diesem Projekt eine neue Datenbankmigration an?",
+  "kind": "howto",
+  "activity": "code",
+  "language": "de",
+  "split": "test"
+ },
+ {
+  "text": "deploy the latest build to staging",
+  "kind": "work",
+  "activity": "operations",
+  "language": "en",
+  "split": "dev"
+ },
+ {
+  "text": "ok, mach weiter",
+  "kind": "chat",
+  "activity": "",
+  "language": "de",
+  "split": "test"
+ },
+ {
+  "text": "add pagination to the /orders endpoint",
+  "kind": "work",
+  "activity": "code",
+  "language": "en",
+  "split": "dev"
+ },
+ {
+  "text": "when is the code freeze for the next release?",
+  "kind": "fact",
+  "activity": "",
+  "language": "en",
+  "split": "dev"
+ },
+ {
+  "text": "Die Tests für den Checkout-Flow laufen nicht durch, kannst du nachsehen?",
+  "kind": "work",
+  "activity": "test",
+  "language": "de",
+  "split": "dev"
+ },
+ {
+  "text": "how do I open a pull request here?",
+  "kind": "howto",
+  "activity": "versioning",
+  "language": "en",
+  "split": "test"
+ },
+ {
+  "text": "Wie viele Tage hat ein Schaltjahr?",
+  "kind": "offtopic",
+  "activity": "",
+  "language": "de",
+  "split": "dev"
+ },
+ {
+  "text": "Der Cache für die Produktsuche wird nie invalidiert, das muss noch rein",
+  "kind": "work",
+  "activity": "code",
+  "language": "de",
+  "split": "test"
+ },
+ {
+  "text": "Erstell einen Branch für das Feature Wunschliste",
+  "kind": "work",
+  "activity": "versioning",
+  "language": "de",
+  "split": "dev"
+ },
+ {
+  "text": "how do I ship a hotfix to production?",
+  "kind": "howto",
+  "activity": "operations",
+  "language": "en",
+  "split": "test"
+ },
+ {
+  "text": "what does the term 'settlement run' mean in our code?",
+  "kind": "fact",
+  "activity": "",
+  "language": "en",
+  "split": "dev"
+ },
+ {
+  "text": "hmm, not sure about that approach",
+  "kind": "chat",
+  "activity": "",
+  "language": "en",
+  "split": "test"
+ },
+ {
+  "text": "we need a dark mode toggle in the settings panel",
+  "kind": "work",
+  "activity": "code",
+  "language": "en",
+  "split": "dev"
+ },
+ {
+  "text": "Rollout vom Auth-Service auf Produktion starten, aber erst nur für 10 Prozent",
+  "kind": "work",
+  "activity": "operations",
+  "language": "de",
+  "split": "test"
+ },
+ {
+  "text": "where do I register a new background job?",
+  "kind": "howto",
+  "activity": "code",
+  "language": "en",
+  "split": "dev"
+ },
+ {
+  "text": "Welche Version von Node läuft in Produktion?",
+  "kind": "fact",
+  "activity": "",
+  "language": "de",
+  "split": "test"
+ },
+ {
+  "text": "run the full test suite and tell me what fails",
+  "kind": "work",
+  "activity": "test",
+  "language": "en",
+  "split": "dev"
+ },
+ {
+  "text": "write a haiku about autumn",
+  "kind": "offtopic",
+  "activity": "",
+  "language": "en",
+  "split": "dev"
+ },
+ {
+  "text": "könntest du den Webhook-Handler so umbauen, dass er doppelte Events ignoriert?",
+  "kind": "work",
+  "activity": "code",
+  "language": "de",
+  "split": "dev"
+ },
+ {
+  "text": "open a PR for this branch against main",
+  "kind": "work",
+  "activity": "versioning",
+  "language": "en",
+  "split": "test"
+ },
+ {
+  "text": "Wie schreibe ich hier einen Test, der die Datenbank braucht?",
+  "kind": "howto",
+  "activity": "test",
+  "language": "de",
+  "split": "dev"
+ },
+ {
+  "text": "which queue does the notification-service use?",
+  "kind": "fact",
+  "activity": "",
+  "language": "en",
+  "split": "test"
+ },
+ {
+  "text": "Could you add a rate limiter to the login route?",
+  "kind": "work",
+  "activity": "code",
+  "language": "en",
+  "split": "dev"
+ },
+ {
+  "text": "thanks, that's what I wanted",
+  "kind": "chat",
+  "activity": "",
+  "language": "en",
+  "split": "test"
+ },
+ {
+  "text": "the release for 2.4 needs to go out today",
+  "kind": "work",
+  "activity": "operations",
+  "language": "en",
+  "split": "dev"
+ },
+ {
+  "text": "Wer ist für den Auth-Service zuständig?",
+  "kind": "fact",
+  "activity": "",
+  "language": "de",
+  "split": "test"
+ },
+ {
+  "text": "how do I mock the payment provider in tests?",
+  "kind": "howto",
+  "activity": "test",
+  "language": "en",
+  "split": "dev"
+ },
+ {
+  "text": "bump axios to the latest version and fix whatever breaks",
+  "kind": "work",
+  "activity": "code",
+  "language": "en",
+  "split": "test"
+ },
+ {
+  "text": "Merge den Hotfix-Branch bitte in main",
+  "kind": "work",
+  "activity": "versioning",
+  "language": "de",
+  "split": "dev"
+ },
+ {
+  "text": "Wie sehe ich die Logs vom Staging-System?",
+  "kind": "howto",
+  "activity": "operations",
+  "language": "de",
+  "split": "test"
+ },
+ {
+  "text": "neues Skript, das alte Sessions aus der Datenbank löscht",
+  "kind": "work",
+  "activity": "code",
+  "language": "de",
+  "split": "dev"
+ },
+ {
+  "text": "what's the status of the migration to the new search cluster?",
+  "kind": "fact",
+  "activity": "",
+  "language": "en",
+  "split": "test"
+ },
+ {
+  "text": "perfekt, danke!",
+  "kind": "chat",
+  "activity": "",
+  "language": "de",
+  "split": "dev"
+ },
+ {
+  "text": "we have no coverage on the retry logic in SyncWorker",
+  "kind": "work",
+  "activity": "test",
+  "language": "en",
+  "split": "test"
+ },
+ {
+  "text": "explain how photosynthesis works",
+  "kind": "offtopic",
+  "activity": "",
+  "language": "en",
+  "split": "dev"
+ },
+ {
+  "text": "notification-service sends emails synchronously, make it queue them",
+  "kind": "work",
+  "activity": "code",
+  "language": "en",
+  "split": "test"
+ },
+ {
+  "text": "can you review my diff before I merge?",
+  "kind": "work",
+  "activity": "versioning",
+  "language": "en",
+  "split": "dev"
+ },
+ {
+  "text": "how do I get a PR reviewed by the platform team?",
+  "kind": "howto",
+  "activity": "versioning",
+  "language": "en",
+  "split": "test"
+ },
+ {
+  "text": "Bis wann soll das Wunschlisten-Feature fertig sein?",
+  "kind": "fact",
+  "activity": "",
+  "language": "de",
+  "split": "dev"
+ },
+ {
+  "text": "check the error rate of the payment service after the deploy",
+  "kind": "work",
+  "activity": "operations",
+  "language": "en",
+  "split": "test"
+ },
+ {
+  "text": "wie wäre es, wenn der ReportBuilder auch CSV ausgeben könnte",
+  "kind": "work",
+  "activity": "code",
+  "language": "de",
+  "split": "dev"
+ },
+ {
+  "text": "go on",
+  "kind": "chat",
+  "activity": "",
+  "language": "en",
+  "split": "dev"
+ },
+ {
+  "text": "Schreib bitte einen Integrationstest für den Login mit abgelaufenem Token",
+  "kind": "work",
+  "activity": "test",
+  "language": "de",
+  "split": "dev"
+ },
+ {
+  "text": "which frontend framework does the admin portal use?",
+  "kind": "fact",
+  "activity": "",
+  "language": "en",
+  "split": "test"
+ },
+ {
+  "text": "add an env var for the S3 bucket name instead of hardcoding it",
+  "kind": "work",
+  "activity": "code",
+  "language": "en",
+  "split": "dev"
+ },
+ {
+  "text": "Was ist der Unterschied zwischen Kaffee und Espresso?",
+  "kind": "offtopic",
+  "activity": "",
+  "language": "de",
+  "split": "test"
+ },
+ {
+  "text": "squash the last three commits into one",
+  "kind": "work",
+  "activity": "versioning",
+  "language": "en",
+  "split": "dev"
+ },
+ {
+  "text": "Kannst du das Deployment auf staging zurückrollen?",
+  "kind": "work",
+  "activity": "operations",
+  "language": "de",
+  "split": "test"
+ },
+ {
+  "text": "flaky test in the cart module, can you stabilise it?",
+  "kind": "work",
+  "activity": "test",
+  "language": "en",
+  "split": "dev"
+ },
+ {
+  "text": "how do I add a new endpoint to the API here?",
+  "kind": "howto",
+  "activity": "code",
+  "language": "en",
+  "split": "test"
+ },
+ {
+  "text": "refactor the SearchIndexer into smaller functions pls",
+  "kind": "work",
+  "activity": "code",
+  "language": "en",
+  "split": "dev"
+ },
+ {
+  "text": "tag and publish the new version of the client SDK",
+  "kind": "work",
+  "activity": "operations",
+  "language": "en",
+  "split": "test"
+ },
+ {
+  "text": "how many ounces are in a pound?",
+  "kind": "offtopic",
+  "activity": "",
+  "language": "en",
+  "split": "dev"
+ },
+ {
+  "text": "Wie lässt sich in diesem Projekt ein einzelner Test mit Debug-Ausgabe starten?",
+  "kind": "howto",
+  "activity": "test",
+  "language": "de",
+  "split": "test"
+ },
+ {
+  "text": "the importer still lacks retries when the upstream times out",
+  "kind": "work",
+  "activity": "code",
+  "language": "en",
+  "split": "dev"
+ },
+ {
+  "text": "who owns the payments service?",
+  "kind": "fact",
+  "activity": "",
+  "language": "en",
+  "split": "test"
+ },
+ {
+  "text": "how do I run a single test file locally?",
+  "kind": "howto",
+  "activity": "test",
+  "language": "en",
+  "split": "dev"
+ },
+ {
+  "text": "Welche Datenbank nutzt der reporting-Dienst?",
+  "kind": "fact",
+  "activity": "",
+  "language": "de",
+  "split": "test"
+ },
+ {
+  "text": "Erstell bitte einen Branch für das Refactoring des Mailers",
+  "kind": "work",
+  "activity": "versioning",
+  "language": "de",
+  "split": "test"
+ },
+ {
+  "text": "Wie legt man bei uns eine neue Konfigurationsoption an?",
+  "kind": "howto",
+  "activity": "code",
+  "language": "de",
+  "split": "dev"
+ },
+ {
+  "text": "add unit tests for the PriceCalculator discount edge cases",
+  "kind": "work",
+  "activity": "test",
+  "language": "en",
+  "split": "test"
+ },
+ {
+  "text": "ja, mach weiter",
+  "kind": "chat",
+  "activity": "",
+  "language": "de",
+  "split": "dev"
+ },
+ {
+  "text": "Die Warenkorb-Komponente zeigt negative Mengen an, das muss abgefangen werden",
+  "kind": "work",
+  "activity": "code",
+  "language": "de",
+  "split": "test"
+ },
+ {
+  "text": "Rolle das Hotfix-Release bitte erstmal nur auf 10 % der Nutzer aus",
+  "kind": "work",
+  "activity": "operations",
+  "language": "de",
+  "split": "test"
+ },
+ {
+  "text": "Wie viele Gramm sind eine Unze?",
+  "kind": "offtopic",
+  "activity": "",
+  "language": "de",
+  "split": "dev"
+ },
+ {
+  "text": "could you move the currency rounding into a shared helper",
+  "kind": "work",
+  "activity": "code",
+  "language": "en",
+  "split": "test"
+ },
+ {
+  "text": "what's the process for getting a PR merged here?",
+  "kind": "howto",
+  "activity": "versioning",
+  "language": "en",
+  "split": "dev"
+ },
+ {
+  "text": "Führ mal die Tests vom billing-Modul aus und sag mir, was rot ist",
+  "kind": "work",
+  "activity": "test",
+  "language": "de",
+  "split": "test"
+ },
+ {
+  "text": "what does 'settlement window' mean in our code",
+  "kind": "fact",
+  "activity": "",
+  "language": "en",
+  "split": "dev"
+ },
+ {
+  "text": "can you open a PR for the retry work against main",
+  "kind": "work",
+  "activity": "versioning",
+  "language": "en",
+  "split": "test"
+ },
+ {
+  "text": "rate limiter for the webhook receiver, sliding window, 100 req/min per tenant",
+  "kind": "work",
+  "activity": "code",
+  "language": "en",
+  "split": "dev"
+ },
+ {
+  "text": "roll back the search-sync release, latency is spiking",
+  "kind": "work",
+  "activity": "operations",
+  "language": "en",
+  "split": "test"
+ },
+ {
+  "text": "wir brauchen noch einen Healthcheck-Endpunkt für den notification-worker",
+  "kind": "work",
+  "activity": "code",
+  "language": "de",
+  "split": "dev"
+ },
+ {
+  "text": "Wer ist für das Onboarding-Modul zuständig?",
+  "kind": "fact",
+  "activity": "",
+  "language": "de",
+  "split": "test"
+ },
+ {
+  "text": "the flaky test in shipping_spec fails about every third run, can you look",
+  "kind": "work",
+  "activity": "test",
+  "language": "en",
+  "split": "test"
+ },
+ {
+  "text": "Review mal meinen letzten Commit, vor allem die Migration",
+  "kind": "work",
+  "activity": "versioning",
+  "language": "de",
+  "split": "dev"
+ },
+ {
+  "text": "how do we add a new background job to the worker here?",
+  "kind": "howto",
+  "activity": "code",
+  "language": "en",
+  "split": "test"
+ },
+ {
+  "text": "refactor SessionStore so it doesn't hold the db connection open",
+  "kind": "work",
+  "activity": "code",
+  "language": "en",
+  "split": "dev"
+ },
+ {
+  "text": "which queue system does the notification-worker use",
+  "kind": "fact",
+  "activity": "",
+  "language": "en",
+  "split": "test"
+ },
+ {
+  "text": "Wie benenne ich Branches in diesem Projekt?",
+  "kind": "howto",
+  "activity": "versioning",
+  "language": "de",
+  "split": "dev"
+ },
+ {
+  "text": "danke, das reicht erstmal",
+  "kind": "chat",
+  "activity": "",
+  "language": "de",
+  "split": "test"
+ },
+ {
+  "text": "check the error rate on the checkout service after the deploy",
+  "kind": "work",
+  "activity": "operations",
+  "language": "en",
+  "split": "dev"
+ },
+ {
+  "text": "bump the pdf-renderer dependency to the latest minor and fix whatever breaks",
+  "kind": "work",
+  "activity": "code",
+  "language": "en",
+  "split": "test"
+ },
+ {
+  "text": "Wir haben keine Tests für den CSV-Import, kannst du welche schreiben?",
+  "kind": "work",
+  "activity": "test",
+  "language": "de",
+  "split": "dev"
+ },
+ {
+  "text": "Was ist der Status vom Migrationsprojekt zu Postgres 16?",
+  "kind": "fact",
+  "activity": "",
+  "language": "de",
+  "split": "test"
+ },
+ {
+  "text": "how do I deploy to staging from my machine?",
+  "kind": "howto",
+  "activity": "operations",
+  "language": "en",
+  "split": "dev"
+ },
+ {
+  "text": "Lass uns die Env-Variable CACHE_TTL in die Config von search-sync übernehmen",
+  "kind": "work",
+  "activity": "code",
+  "language": "de",
+  "split": "test"
+ },
+ {
+  "text": "squash the last four commits into one",
+  "kind": "work",
+  "activity": "versioning",
+  "language": "en",
+  "split": "dev"
+ },
+ {
+  "text": "Gib mir ein Rezept für Pfannkuchen",
+  "kind": "offtopic",
+  "activity": "",
+  "language": "de",
+  "split": "test"
+ },
+ {
+  "text": "where do I register a new API route in this project?",
+  "kind": "howto",
+  "activity": "code",
+  "language": "en",
+  "split": "dev"
+ },
+ {
+  "text": "hm the csv parser chokes on bom headers",
+  "kind": "work",
+  "activity": "code",
+  "language": "en",
+  "split": "test"
+ },
+ {
+  "text": "what's the deadline for the SSO rollout?",
+  "kind": "fact",
+  "activity": "",
+  "language": "en",
+  "split": "dev"
+ },
+ {
+  "text": "Wir müssen die Datenbankmigration vor dem Release auf Prod laufen lassen",
+  "kind": "work",
+  "activity": "operations",
+  "language": "de",
+  "split": "test"
+ },
+ {
+  "text": "Schreib bitte ein Skript, das alte Audit-Logs nach 90 Tagen archiviert",
+  "kind": "work",
+  "activity": "code",
+  "language": "de",
+  "split": "test"
+ },
+ {
+  "text": "need a regression test for the duplicate-email bug",
+  "kind": "work",
+  "activity": "test",
+  "language": "en",
+  "split": "dev"
+ },
+ {
+  "text": "Welche Python-Version läuft in Produktion?",
+  "kind": "fact",
+  "activity": "",
+  "language": "de",
+  "split": "test"
+ },
+ {
+  "text": "how are fixtures set up for the e2e suite",
+  "kind": "howto",
+  "activity": "test",
+  "language": "en",
+  "split": "dev"
+ },
+ {
+  "text": "rebase my branch onto main und löse die Konflikte in routes.py",
+  "kind": "work",
+  "activity": "versioning",
+  "language": "de",
+  "split": "test"
+ },
+ {
+  "text": "can you make the LabelPrinter class async?",
+  "kind": "work",
+  "activity": "code",
+  "language": "en",
+  "split": "dev"
+ },
+ {
+  "text": "is the legacy-auth module still used anywhere?",
+  "kind": "fact",
+  "activity": "",
+  "language": "en",
+  "split": "test"
+ },
+ {
+  "text": "Wie funktioniert hier ein Rollback nach einem fehlgeschlagenen Release?",
+  "kind": "howto",
+  "activity": "operations",
+  "language": "de",
+  "split": "dev"
+ },
+ {
+  "text": "commit these changes with a sensible message",
+  "kind": "work",
+  "activity": "versioning",
+  "language": "en",
+  "split": "test"
+ },
+ {
+  "text": "Fehlermeldungen im Login-Flow sollen lokalisiert werden, erstmal de und en",
+  "kind": "work",
+  "activity": "code",
+  "language": "de",
+  "split": "dev"
+ },
+ {
+  "text": "run only the integration tests for the auth service",
+  "kind": "work",
+  "activity": "test",
+  "language": "en",
+  "split": "test"
+ },
+ {
+  "text": "okay, lass uns das später anschauen",
+  "kind": "chat",
+  "activity": "",
+  "language": "de",
+  "split": "dev"
+ },
+ {
+  "text": "cut a release tag for v2.4 and kick off the pipeline",
+  "kind": "work",
+  "activity": "operations",
+  "language": "en",
+  "split": "test"
+ },
+ {
+  "text": "how long does it take to fly from Berlin to New York?",
+  "kind": "offtopic",
+  "activity": "",
+  "language": "en",
+  "split": "dev"
+ }
+]
