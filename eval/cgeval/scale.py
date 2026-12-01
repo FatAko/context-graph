@@ -26,6 +26,7 @@ import statistics
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
+from itertools import combinations
 from pathlib import Path
 
 from contextgraph import client, templates
@@ -239,14 +240,24 @@ def conflict_breakdown(graph) -> dict:
     }
     origins: dict[str, int] = {}
     project_wide = 0
+    contested: set[int] = set()
+    largest = 0
     root = graph.default_focus()
     for conflict in store.list_conflicts(open_only=True):
         nodes = {store.get_statement(statement_id).node for statement_id in conflict.statements}
-        from_checker = "checker" in conflict.note or frozenset(conflict.statements) in by_checker
-        origin = ("checker, " if from_checker else "slot check, ") + ("two nodes" if len(nodes) > 1 else "one slot")
+        pairs = {frozenset(pair) for pair in combinations(conflict.statements, 2)}
+        from_checker = "checker" in conflict.note or bool(pairs & by_checker)
+        origin = ("checker, " if from_checker else "slot check, ") + ("two nodes" if len(nodes) > 1 else "one node")
         origins[origin] = origins.get(origin, 0) + 1
         project_wide += nodes == {root}
-    return {"conflicts_by_origin": dict(sorted(origins.items())), "conflicts_on_the_project_node": project_wide}
+        contested.update(conflict.statements)
+        largest = max(largest, len(conflict.statements))
+    return {
+        "conflicts_by_origin": dict(sorted(origins.items())),
+        "conflicts_on_the_project_node": project_wide,
+        "statements_in_conflicts": len(contested),
+        "largest_conflict": largest,
+    }
 
 
 def conflict_sample(graph, size: int = 30, seed: int = 17) -> list[dict]:

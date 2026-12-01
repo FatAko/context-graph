@@ -198,7 +198,11 @@ def command_scale(agent_statements: int, total: int) -> dict:
         f"  unassigned {result['unassigned_share']:.1%} of nodes; "
         f"{result['conflicts_per_1000_agent_statements']:.1f} conflicts per 1,000 agent statements; outcomes {result['agent_outcomes']}"
     )
-    print(f"  open conflicts by origin: {result['conflicts_by_origin']}; on the project node alone: {result['conflicts_on_the_project_node']}")
+    print(
+        f"  open conflicts by origin: {result['conflicts_by_origin']}; on the project node alone: "
+        f"{result['conflicts_on_the_project_node']}; {result['statements_in_conflicts']} statements involved, "
+        f"largest conflict {result['largest_conflict']}"
+    )
     return result
 
 

@@ -1,0 +1,788 @@
+{
+ "agent_statements_asked": 3000,
+ "target_total": 10500,
+ "agent_seconds": 86,
+ "agent_statements_produced": 3008,
+ "agent_outcomes": {
+  "stored": 2551,
+  "refused": 26,
+  "conflict": 228,
+  "merged": 202,
+  "superseded": 1
+ },
+ "write_ms_p50": 8.764062498812564,
+ "write_ms_p95": 65.38045899651479,
+ "after_agents": {
+  "nodes": 338,
+  "unassigned": 0,
+  "edges": 303,
+  "documents": 0,
+  "conflicts_open": 167,
+  "check_queue": 2519,
+  "statements_active": 2794,
+  "statements_superseded": 1,
+  "statements_rejected": 0,
+  "statements_merged": 206
+ },
+ "unassigned_share": 0.0,
+ "filler_statements": 7499,
+ "filler_seconds": 40.5,
+ "counts": {
+  "nodes": 738,
+  "unassigned": 0,
+  "edges": 296,
+  "documents": 0,
+  "conflicts_open": 220,
+  "check_queue": 0,
+  "statements_active": 10136,
+  "statements_superseded": 1,
+  "statements_rejected": 0,
+  "statements_merged": 363
+ },
+ "statements_total": 10500,
+ "conflicts_per_1000_agent_statements": 73.77598926894701,
+ "llm": {
+  "calls": 462,
+  "cache_hits": 587,
+  "cost_usd": 0.2081,
+  "last_error": null
+ },
+ "read_prompts": 300,
+ "read_ms_p50": 19.21,
+ "read_ms_p95": 26.14,
+ "read_ms_max": 68.61,
+ "read_statements_mean": 21.2,
+ "conflicts_by_origin": {
+  "checker, one node": 50,
+  "checker, two nodes": 2,
+  "slot check, one node": 168
+ },
+ "conflicts_on_the_project_node": 17,
+ "statements_in_conflicts": 504,
+ "largest_conflict": 14,
+ "placement_sample": [
+  {
+   "node": "Rate Shield double-counts retries",
+   "type": "bug",
+   "path": "meridian › Work › Rate Shield double-counts retries",
+   "unassigned": false,
+   "statements": [
+    "[Status] A bug is open where Rate Shield counts a retried request against the tenant limit twice, reducing effective capacity."
+   ]
+  },
+  {
+   "node": "Backfill SKU Family codes",
+   "type": "task",
+   "path": "meridian › Work › Backfill SKU Family codes",
+   "unassigned": false,
+   "statements": [
+    "[Owner] Priya Raman owns the task to backfill SKU Family codes.",
+    "[Depends On] The task to backfill SKU Family codes depends on the Bulk CSV import feature being merged."
+   ]
+  },
+  {
+   "node": "Sliding session renewal",
+   "type": "feature",
+   "path": "meridian › Work › Sliding session renewal",
+   "unassigned": false,
+   "statements": [
+    "[Owner] Mira Solberg owns the sliding session renewal feature, which extends a session's idle timer on each authenticated request.",
+    "[Priority] Sliding session renewal is a high-priority feature for the current quarter."
+   ]
+  },
+  {
+   "node": "Fraud Scoring",
+   "type": "component",
+   "path": "meridian › Components › Fraud Scoring",
+   "unassigned": false,
+   "statements": [
+    "[Language] Fraud Scoring is implemented in Python and loads its trained model artifacts from the shared model registry at startup.",
+    "[Runtime] Fraud Scoring runs on Python 3.13 and its virtual environment is created from the lock file in its repository."
+   ]
+  },
+  {
+   "node": "Dark launch",
+   "type": "term",
+   "path": "meridian › Glossary › Dark launch",
+   "unassigned": false,
+   "statements": [
+    "[Definition] Dark launch means shipping code to production with its feature flag off so it can be enabled later for a subset of tenants."
+   ]
+  },
+  {
+   "node": "Kofi Mensah",
+   "type": "person",
+   "path": "meridian › Team › Kofi Mensah",
+   "unassigned": false,
+   "statements": [
+    "[Role] Kofi Mensah is the Identity team lead for the Permission Engine.",
+    "[Note] Kofi Mensah prefers to review any change to token rotation logic in the Session Store before it is merged."
+   ]
+  },
+  {
+   "node": "Rotate Card Gateway signing key",
+   "type": "task",
+   "path": "meridian › Work › Rotate Card Gateway signing key",
+   "unassigned": false,
+   "statements": [
+    "[Priority] Rotating the Card Gateway request signing key is a high-priority task because the current key is past its rotation date."
+   ]
+  },
+  {
+   "node": "Rate Table Refresh Job",
+   "type": "task",
+   "path": "meridian › Work › Rate Table Refresh Job",
+   "unassigned": false,
+   "statements": [
+    "[Owner] Jonas Weber owns the Rate Table Refresh Job.",
+    "[Deadline] The Rate Table Refresh Job must be finished by 2027-01-31."
+   ]
+  },
+  {
+   "node": "Category Tree",
+   "type": "component",
+   "path": "meridian › Components › Category Tree",
+   "unassigned": false,
+   "statements": [
+    "[Architecture] Category Tree exposes read-only traversal to other components and never writes to the catalog tables directly.",
+    "[Naming (Classes)] Node classes in Category Tree end with the suffix Node, for example CategoryNode."
+   ]
+  },
+  {
+   "node": "Fix Payout cron DST drift",
+   "type": "task",
+   "path": "meridian › Work › Fix Payout cron DST drift",
+   "unassigned": false,
+   "statements": [
+    "[Priority] The task to fix Payout Scheduler cron drift at daylight saving transitions is high priority because it delays scheduled payouts."
+   ]
+  },
+  {
+   "node": "Constants",
+   "type": "component",
+   "path": "meridian › Components › Label Printer › Constants",
+   "unassigned": false,
+   "statements": [
+    "[Naming (Constants)] Label Printer constants, such as ZPL template names and default printer ports, use UPPER_SNAKE_CASE."
+   ]
+  },
+  {
+   "node": "Burst allowance",
+   "type": "term",
+   "path": "meridian › Glossary › Burst allowance",
+   "unassigned": false,
+   "statements": [
+    "[Definition] Burst allowance is the number of tokens a tenant bucket can accumulate above its steady rate, which bounds how much traffic can be sent at once."
+   ]
+  },
+  {
+   "node": "Price Engine",
+   "type": "component",
+   "path": "meridian › Components › Price Engine",
+   "unassigned": false,
+   "statements": [
+    "[Language] The Price Engine is written in Python.",
+    "[Architecture] The Price Engine must not import from the Product Importer, and shared types go through the catalog-contracts package."
+   ]
+  },
+  {
+   "node": "Backfill bounce timestamps",
+   "type": "task",
+   "path": "meridian › Work › Backfill bounce timestamps",
+   "unassigned": false,
+   "statements": [
+    "[Priority] The task Backfill bounce timestamps has high priority because reports are wrong without it.",
+    "[Owner] Tomas Berg owns the task Backfill bounce timestamps."
+   ]
+  },
+  {
+   "node": "Jonas Weber",
+   "type": "person",
+   "path": "meridian › Team › Jonas Weber",
+   "unassigned": false,
+   "statements": [
+    "[Role] Jonas Weber is a backend engineer on the Checkout team who focuses on tax rate ingestion.",
+    "[Role] Jonas Weber maintains Ledger Sync and owns its reconciliation tooling."
+   ]
+  },
+  {
+   "node": "Event envelope",
+   "type": "term",
+   "path": "meridian › Glossary › Event envelope",
+   "unassigned": false,
+   "statements": [
+    "[Definition] An event envelope is the wrapper of metadata, schema version and payload that every raw event carries into the pipeline."
+   ]
+  },
+  {
+   "node": "Tax Calculator",
+   "type": "component",
+   "path": "meridian › Components › Tax Calculator",
+   "unassigned": false,
+   "statements": [
+    "[Formatter] Tax Calculator code is formatted with ruff format using a line length of 100.",
+    "[Preferred Library] Tax Calculator uses the standard library decimal module for all tax rate and amount arithmetic."
+   ]
+  },
+  {
+   "node": "LPN",
+   "type": "term",
+   "path": "meridian › Glossary › LPN",
+   "unassigned": false,
+   "statements": [
+    "[Definition] LPN means license plate number, the unique identifier printed on a pallet or tote in the warehouse."
+   ]
+  },
+  {
+   "node": "Mert Kaya",
+   "type": "person",
+   "path": "meridian › Team › Mert Kaya",
+   "unassigned": false,
+   "statements": [
+    "[Role] Mert Kaya is a backend engineer on the Platform team focused on Job Runner and retry behaviour.",
+    "[Role] Mert Kaya leads the Platform on-call rotation and is the first escalation point for Platform incidents."
+   ]
+  },
+  {
+   "node": "Stale device trust after removal",
+   "type": "bug",
+   "path": "meridian › Work › Stale device trust after removal",
+   "unassigned": false,
+   "statements": [
+    "[Status] The bug where a removed device keeps its trust for a short time is open and not yet assigned to a release.",
+    "[Priority] The stale device trust bug is P1 because removed devices can still complete login for up to one hour."
+   ]
+  },
+  {
+   "node": "Add DST handling to Quiet Hours",
+   "type": "task",
+   "path": "meridian › Work › Add DST handling to Quiet Hours",
+   "unassigned": false,
+   "statements": [
+    "[Status] The task Add DST handling to Quiet Hours is open and currently blocks the per-country windows feature.",
+    "[Deadline] The task Add DST handling to Quiet Hours must be finished by 2027-01-31."
+   ]
+  },
+  {
+   "node": "Soft Bounce",
+   "type": "term",
+   "path": "meridian › Glossary › Soft Bounce",
+   "unassigned": false,
+   "statements": [
+    "[Definition] A soft bounce is a temporary delivery failure, such as a full mailbox, that may succeed if the message is retried later."
+   ]
+  },
+  {
+   "node": "Landed Cost",
+   "type": "term",
+   "path": "meridian › Glossary › Landed Cost",
+   "unassigned": false,
+   "statements": [
+    "[Definition] Landed Cost is the total price a customer pays for an item, including duties, taxes and shipping."
+   ]
+  },
+  {
+   "node": "Rotate Redis credentials",
+   "type": "task",
+   "path": "meridian › Work › Rotate Redis credentials",
+   "unassigned": false,
+   "statements": [
+    "[Priority] Rotating the Redis credentials used by Rate Shield is a high priority task and should be done before the end of the year.",
+    "[Deadline] Rotate Redis credentials must be finished by 2027-01-31 to meet the quarterly audit."
+   ]
+  },
+  {
+   "node": "Tenant kill switch",
+   "type": "feature",
+   "path": "meridian › Work › Tenant kill switch",
+   "unassigned": false,
+   "statements": [
+    "[Purpose] The tenant kill switch lets operators disable a feature flag for one tenant without a deploy.",
+    "[Owner] Selin Arslan owns the tenant kill switch feature from design through rollout."
+   ]
+  },
+  {
+   "node": "Ilse Varga",
+   "type": "person",
+   "path": "meridian › Team › Ilse Varga",
+   "unassigned": false,
+   "statements": [
+    "[Role] Ilse Varga is the QA engineer responsible for the label and returns flows.",
+    "[Note] Ilse Varga is the on-call contact for pallet scan issues raised against Warehouse Sync."
+   ]
+  },
+  {
+   "node": "Manifest",
+   "type": "term",
+   "path": "meridian › Glossary › Manifest",
+   "unassigned": false,
+   "statements": [
+    "[Definition] A manifest is the end-of-day list of shipments handed over to a carrier at pickup."
+   ]
+  },
+  {
+   "node": "Refresh token reuse race",
+   "type": "bug",
+   "path": "meridian › Work › Refresh token reuse race",
+   "unassigned": false,
+   "statements": [
+    "[Known Issue] Two concurrent refresh requests using the same token can both succeed and issue two valid access tokens; enabling SESSION_REFRESH_SINGLE_USE is the current workaround.",
+    "[Priority] The refresh token reuse race is a high priority bug because it allows duplicate valid sessions."
+   ]
+  },
+  {
+   "node": "Passkey Enrollment",
+   "type": "feature",
+   "path": "meridian › Work › Passkey Enrollment",
+   "unassigned": false,
+   "statements": [
+    "[Depends On] Passkey enrollment depends on the Device Registry to store the attestation record for each newly enrolled authenticator."
+   ]
+  },
+  {
+   "node": "Duplicate push on app restart",
+   "type": "bug",
+   "path": "meridian › Work › Duplicate push on app restart",
+   "unassigned": false,
+   "statements": [
+    "[Status] The bug where a push notification is sent twice after an app restart is open and has not yet been assigned a fix.",
+    "[Priority] The duplicate push on app restart bug is rated High priority because users receive the same notification twice."
+   ]
+  },
+  {
+   "node": "Rounding drift on split tax lines",
+   "type": "bug",
+   "path": "meridian › Work › Rounding drift on split tax lines",
+   "unassigned": false,
+   "statements": [
+    "[Priority] The rounding drift on split tax lines is rated medium priority because totals are off by at most one minor unit."
+   ]
+  },
+  {
+   "node": "Funnel segment comparison",
+   "type": "feature",
+   "path": "meridian › Work › Funnel segment comparison",
+   "unassigned": false,
+   "statements": [
+    "[Owner] Mara Lindqvist owns the Funnel segment comparison feature and is the contact for its design questions."
+   ]
+  },
+  {
+   "node": "Multi-currency prices",
+   "type": "feature",
+   "path": "meridian › Work › Multi-currency prices",
+   "unassigned": false,
+   "statements": [
+    "[Priority] Multi-currency prices is a medium-priority feature on the current roadmap.",
+    "[Owner] Priya Raman owns the Multi-currency prices feature."
+   ]
+  },
+  {
+   "node": "Marco Silva",
+   "type": "person",
+   "path": "meridian › Team › Marco Silva",
+   "unassigned": false,
+   "statements": [
+    "[Role] Marco Silva is the staff engineer who leads data migrations for the category hierarchy.",
+    "[Note] Marco Silva asks for a benchmark before any change to the rounding hot path."
+   ]
+  },
+  {
+   "node": "Delete flag evaluation shim",
+   "type": "task",
+   "path": "meridian › Work › Delete flag evaluation shim",
+   "unassigned": false,
+   "statements": [
+    "[Priority] Deleting the legacy flag evaluation shim is a P2 task, since it is still called by two older clients and must be removed before those clients are upgraded.",
+    "[Owner] Aylin Demir owns the task to delete the legacy flag evaluation shim and coordinates the client upgrades with the consuming teams."
+   ]
+  },
+  {
+   "node": "Dwell time",
+   "type": "term",
+   "path": "meridian › Glossary › Dwell time",
+   "unassigned": false,
+   "statements": [
+    "[Definition] Dwell time is the time between a step's first event and the next step's first event within one session."
+   ]
+  },
+  {
+   "node": "Remove deprecated v1 rollup endpoint",
+   "type": "task",
+   "path": "meridian › Work › Remove deprecated v1 rollup endpoint",
+   "unassigned": false,
+   "statements": [
+    "[Priority] Removing the deprecated v1 rollup endpoint is low priority and waits until the Grafana dashboards have moved to v2."
+   ]
+  },
+  {
+   "node": "Maja Eriksson",
+   "type": "person",
+   "path": "meridian › Team › Maja Eriksson",
+   "unassigned": false,
+   "statements": [
+    "[Role] Maja Eriksson is the QA engineer for the messaging flows and writes the end-to-end delivery tests.",
+    "[Note] Maja Eriksson reviews every change to the Suppression List before it is merged."
+   ]
+  },
+  {
+   "node": "Bulk session revocation",
+   "type": "feature",
+   "path": "meridian › Work › Bulk session revocation",
+   "unassigned": false,
+   "statements": [
+    "[Status] Bulk session revocation is planned for the next security release and has not started.",
+    "[Priority] Bulk session revocation is high priority because support needs a way to end all sessions for a compromised account at once."
+   ]
+  },
+  {
+   "node": "Add tenant index on rollup table",
+   "type": "task",
+   "path": "meridian › Work › Add tenant index on rollup table",
+   "unassigned": false,
+   "statements": [
+    "[Priority] The task to add a composite index on the rollup table over tenant and bucket start is marked high priority because the nightly export queries are slowing down.",
+    "[Status] The task to add a tenant index on the rollup table is planned and waits for the next database maintenance window."
+   ]
+  },
+  {
+   "node": "Duplicate promo application on cart refresh",
+   "type": "bug",
+   "path": "meridian › Work › Duplicate promo application on cart refresh",
+   "unassigned": false,
+   "statements": [
+    "[Status] The bug where refreshing a cart applies the same promo twice is open and under investigation.",
+    "[Owner] Mara Lind owns the bug where a promotion is applied twice when a cart is refreshed."
+   ]
+  },
+  {
+   "node": "Quiet Hours per-country windows",
+   "type": "feature",
+   "path": "meridian › Work › Quiet Hours per-country windows",
+   "unassigned": false,
+   "statements": [
+    "[Priority] Per-country quiet hour windows are a high-priority feature for the next messaging release.",
+    "[Owner] Maja Eriksson is the owner of the Quiet Hours per-country windows feature."
+   ]
+  },
+  {
+   "node": "Empty digest sent on holidays",
+   "type": "bug",
+   "path": "meridian › Work › Empty digest sent on holidays",
+   "unassigned": false,
+   "statements": [
+    "[Priority] The bug where empty digests are sent on public holidays is medium priority and affects a small number of regional users."
+   ]
+  },
+  {
+   "node": "Ayse Kaya",
+   "type": "person",
+   "path": "meridian › Team › Ayse Kaya",
+   "unassigned": false,
+   "statements": [
+    "[Role] Ayse Kaya leads the Payments on-call rotation and is the first escalation point for acquirer reconciliation failures.",
+    "[Role] Ayse Kaya is the on-call reviewer for Ledger Sync changes that touch posting logic."
+   ]
+  },
+  {
+   "node": "Permission Engine",
+   "type": "component",
+   "path": "meridian › Components › Permission Engine",
+   "unassigned": false,
+   "statements": [
+    "[Architecture] The Permission Engine evaluates policies only on subject attributes passed in by callers and never reads user records directly.",
+    "[Test Convention] Each policy rule in the Permission Engine must have a table-driven test that includes at least one allow case and one deny case."
+   ]
+  },
+  {
+   "node": "RMA",
+   "type": "term",
+   "path": "meridian › Glossary › RMA",
+   "unassigned": false,
+   "statements": [
+    "[Definition] An RMA (Return Merchandise Authorization) is the reference number issued to a customer before a return is accepted."
+   ]
+  },
+  {
+   "node": "ASN",
+   "type": "term",
+   "path": "meridian › Glossary › ASN",
+   "unassigned": false,
+   "statements": [
+    "[Definition] ASN means Advance Shipping Notice, an electronic message from a supplier that lists the contents of an inbound shipment."
+   ]
+  },
+  {
+   "node": "Negative quantity totals",
+   "type": "bug",
+   "path": "meridian › Work › Negative quantity totals",
+   "unassigned": false,
+   "statements": [
+    "[Status] The Negative quantity totals bug is open, because carts with a negative line quantity currently produce a negative order total.",
+    "[Owner] Mara Lind owns the Negative quantity totals bug and is the contact for any questions about its reproduction steps."
+   ]
+  },
+  {
+   "node": "Selin Arslan",
+   "type": "person",
+   "path": "meridian › Team › Selin Arslan",
+   "unassigned": false,
+   "statements": [
+    "[Role] Selin Arslan is the Job Runner maintainer and focuses on scheduling, retries and worker lifecycle.",
+    "[Note] Selin Arslan reviews every schema migration in Config Service before it is merged."
+   ]
+  },
+  {
+   "node": "Fencing token",
+   "type": "term",
+   "path": "meridian › Glossary › Fencing token",
+   "unassigned": false,
+   "statements": [
+    "[Definition] A fencing token is a monotonically increasing number issued with each leader lease, so that a stale leader can have its writes rejected."
+   ]
+  }
+ ],
+ "conflict_sample": [
+  {
+   "kind": "contradiction",
+   "note": "two values without an explicit change",
+   "statements": [
+    "meridian › Components › Login Service | Command (Run) = uvicorn login_service.app:app --reload :: The local Login Service dev server starts with uvicorn login_service.app:app --reload.",
+    "meridian › Components › Login Service | Command (Run) = python -m login_service.serve --env local :: The Login Service runs locally with `python -m login_service.serve --env local`, which loads the local configuration profile."
+   ]
+  },
+  {
+   "kind": "contradiction",
+   "note": "two values without an explicit change",
+   "statements": [
+    "meridian › Components › Cart Service | Typing = Strict mypy :: Cart Service code must pass strict mypy checking with no untyped function definitions.",
+    "meridian › Components › Cart Service | Typing = strict type checking :: Public interfaces of Cart Service must carry full type annotations, and the type checker must pass in strict mode in CI."
+   ]
+  },
+  {
+   "kind": "contradiction",
+   "note": "two values without an explicit change",
+   "statements": [
+    "meridian › Tools › Redis | Known Issue = Eviction policy volatile-lru can drop cart keys under memory pressure; workaround is to alert on used_memory. :: Redis uses the volatile-lru eviction policy, so cart keys can be dropped under memory pressure and the team alerts on used_memory as a workaround.",
+    "meridian › Tools › Redis | Note = Eviction can drop reservations :: The checkout Redis cluster uses an allkeys-lru eviction policy, so reservation keys can disappear under memory pressure."
+   ]
+  },
+  {
+   "kind": "contradiction",
+   "note": "two values without an explicit change",
+   "statements": [
+    "meridian › Tools › Sentry | Purpose = Error tracking for production services :: Sentry is used to track production errors raised by Shipment Tracker and Carrier Adapter.",
+    "meridian › Tools › Sentry | Purpose = Exception capture :: Sentry captures unhandled exceptions from all Meridian messaging services so that on-call engineers see failures without searching logs.",
+    "meridian › Tools › Sentry | Purpose = Collect unhandled exceptions from Card Gateway and Refund Service :: Sentry collects unhandled exceptions from Card Gateway and Refund Service."
+   ]
+  },
+  {
+   "kind": "contradiction",
+   "note": "two values without an explicit change",
+   "statements": [
+    "meridian › Components › Label Printer | Logging = Printer serial in every job log :: Label Printer logs the printer serial number with every print job so that jobs can be traced to a device.",
+    "meridian › Components › Label Printer | Logging = INFO per print job with shipment and printer IDs :: Label Printer logs each print job at INFO level with the shipment ID and the printer ID."
+   ]
+  },
+  {
+   "kind": "contradiction",
+   "note": "two values without an explicit change",
+   "statements": [
+    "meridian › Components › Push Dispatcher | Logging = One structured line per delivery attempt :: Push Dispatcher logs one structured line per delivery attempt containing a hash of the device token, never the raw token.",
+    "meridian › Components › Push Dispatcher | Logging = Log token suffix only :: Push Dispatcher logs only the last four characters of a device token, so that full push identifiers never reach log storage."
+   ]
+  },
+  {
+   "kind": "contradiction",
+   "note": "two values without an explicit change",
+   "statements": [
+    "meridian › Components › Image Pipeline | Coverage = 80 :: Image Pipeline requires at least 80 percent line coverage, measured on every merge to the main branch.",
+    "meridian › Components › Image Pipeline | Coverage = 75 :: Image Pipeline must keep line coverage at or above 75 percent because much of its code path depends on external image binaries."
+   ]
+  },
+  {
+   "kind": "contradiction",
+   "note": "two values without an explicit change",
+   "statements": [
+    "meridian › Components › Mail Composer | Convention = Golden HTML fixtures :: Mail Composer tests compare rendered HTML against golden fixtures stored beside the test module, and fixtures are regenerated only through the explicit make fixtures target.",
+    "meridian › Components › Mail Composer | Test Convention = Golden files for rendering :: Mail Composer rendering tests compare output against golden HTML files stored under tests/fixtures and are regenerated only with an explicit update flag."
+   ]
+  },
+  {
+   "kind": "contradiction",
+   "note": "two values without an explicit change",
+   "statements": [
+    "meridian › Team › Marco Silva | Role = Staff engineer, category data :: Marco Silva is the staff engineer who leads data migrations for the category hierarchy.",
+    "meridian › Team › Marco Silva | Role = Release manager :: Marco Silva is the release manager for the Catalog team and coordinates component deployments."
+   ]
+  },
+  {
+   "kind": "contradiction",
+   "note": "two values without an explicit change",
+   "statements": [
+    "meridian › Components › Login Service | Location = identity/login-service :: The Login Service source lives in the identity/login-service directory of the Meridian monorepo.",
+    "meridian › Components › Login Service | Location = services/login in meridian-identity :: The Login Service lives in the services/login directory of the meridian-identity monorepo."
+   ]
+  },
+  {
+   "kind": "contradiction",
+   "note": "two values without an explicit change",
+   "statements": [
+    "meridian › Components › Event Collector | Logging = Log rejected batches at WARN :: Event Collector logs each rejected batch at WARN level with the request id and rejected event count, and never logs event payloads.",
+    "meridian › Components › Event Collector | Logging = JSON lines via shared logger :: Event Collector writes structured JSON log lines through the shared logger and includes the tenant id and schema version in every record."
+   ]
+  },
+  {
+   "kind": "contradiction",
+   "note": "two values without an explicit change",
+   "statements": [
+    "meridian › Components › Feature Toggle | Architecture = Flag definitions reached only through the flag store adapter :: Feature Toggle must not depend on Config Service directly; flag definitions reach it only through the flag store adapter.",
+    "meridian › Components › Feature Toggle | Depends On = Config Service :: Feature Toggle reads its flag definitions from Config Service."
+   ]
+  },
+  {
+   "kind": "contradiction",
+   "note": "two values without an explicit change",
+   "statements": [
+    "meridian › Components › Bounce Handler | Logging = Hard bounces WARN, soft bounces INFO, no recipient address :: Bounce Handler logs hard bounces at WARN and soft bounces at INFO, always including the provider message id and never the recipient address.",
+    "meridian › Components › Bounce Handler | Logging = Provider message ID only :: Bounce Handler logs each classified bounce with the provider message ID and never with the recipient address."
+   ]
+  },
+  {
+   "kind": "contradiction",
+   "note": "two values without an explicit change",
+   "statements": [
+    "meridian › Components › Price Engine | Command (Test) = bazel test //services/price-engine/... :: The Price Engine test suite runs with bazel test //services/price-engine/... from the monorepo root.",
+    "meridian › Components › Price Engine | Command (Test) = pytest -q services/price-engine/tests :: Price Engine tests run with pytest -q services/price-engine/tests from the repository root."
+   ]
+  },
+  {
+   "kind": "contradiction",
+   "note": "two values without an explicit change",
+   "statements": [
+    "meridian › Components › Config Service | Runtime = Go 1.23 :: The Config Service builds and runs on Go 1.23 in every environment.",
+    "meridian › Components › Config Service | Runtime = Python 3.13 :: Config Service runs on Python 3.13 in both its production containers and its CI images."
+   ]
+  },
+  {
+   "kind": "contradiction",
+   "note": "two values without an explicit change",
+   "statements": [
+    "meridian › Components › Mail Composer | Naming (Files) = kebab-case with .mjml.ts suffix :: Mail Composer template source files are named in kebab-case with a .mjml.ts suffix.",
+    "meridian › Components › Mail Composer | Naming (Files) = snake_case named by message type :: Mail Composer template modules are named in snake_case after their message type, for example order_shipped.py."
+   ]
+  },
+  {
+   "kind": "contradiction",
+   "note": "two values without an explicit change",
+   "statements": [
+    "meridian › Components › Tax Calculator | Naming (Tests) = test_<unit>_<condition>_<expected> :: Tax Calculator test names follow the pattern test_<unit>_<condition>_<expected>, for example test_rate_lookup_missing_region_raises.",
+    "meridian › Components › Tax Calculator | Naming (Tests) = test_ prefix describing the rule :: Tax Calculator test function names start with test_ and state the rule under test, such as test_half_even_rounds_at_half_cent."
+   ]
+  },
+  {
+   "kind": "contradiction",
+   "note": "two values without an explicit change",
+   "statements": [
+    "meridian › Components › Config Service | Location = platform/config-service :: Config Service lives in the platform/config-service repository on the internal Git host.",
+    "meridian › Components › Config Service | Location = services/config-service :: Config Service lives in the services/config-service directory of the Meridian monorepo."
+   ]
+  },
+  {
+   "kind": "contradiction",
+   "note": "two values without an explicit change",
+   "statements": [
+    "meridian › Components › Order Composer | Typing = frozen dataclasses :: Order Composer prefers frozen dataclasses for order snapshots over plain dictionaries.",
+    "meridian › Components › Order Composer | Typing = strict type checking :: Every function in Order Composer that builds an order payload must declare its return type, and strict type checking must pass before merge."
+   ]
+  },
+  {
+   "kind": "contradiction",
+   "note": "two values without an explicit change",
+   "statements": [
+    "meridian › Components › Push Dispatcher | Command (Test) = make test-push :: Push Dispatcher unit tests run with make test-push, which skips the broker integration suite.",
+    "meridian › Components › Push Dispatcher | Command (Test) = pytest tests/dispatcher -q :: The dispatcher test suite runs with pytest tests/dispatcher -q from the repository root."
+   ]
+  },
+  {
+   "kind": "contradiction",
+   "note": "two values without an explicit change",
+   "statements": [
+    "meridian › Components › Permission Engine | Purpose = Authorization decisions :: Permission Engine decides whether a principal may perform an action on a resource by evaluating stored policies.",
+    "meridian › Components › Permission Engine | Purpose = Evaluate authorization policies :: Permission Engine evaluates authorization policies for every request that reaches a Meridian service."
+   ]
+  },
+  {
+   "kind": "contradiction",
+   "note": "two values without an explicit change",
+   "statements": [
+    "meridian › Components › Returns Desk | Coverage = 85 :: Returns Desk requires at least 85 percent test coverage on its main branch.",
+    "meridian › Components › Returns Desk | Coverage = 80 :: Returns Desk requires at least 80 percent line coverage before a change can be merged."
+   ]
+  },
+  {
+   "kind": "contradiction",
+   "note": "two values without an explicit change",
+   "statements": [
+    "meridian › Components › Fraud Scoring | Typing = Strict mypy, public functions annotated :: Fraud Scoring requires type annotations on all public functions and runs mypy in strict mode in CI.",
+    "meridian › Components › Fraud Scoring | Typing = Full annotations with mypy :: Every public function in Fraud Scoring carries full type annotations, and mypy checks them in CI."
+   ]
+  },
+  {
+   "kind": "contradiction",
+   "note": "two values without an explicit change",
+   "statements": [
+    "meridian › Team › Tomasz Kowal | Role = Warehouse integrations :: Tomasz Kowal is the Logistics engineer for warehouse integrations and supplier EDI.",
+    "meridian › Team › Tomasz Kowal | Role = Backend engineer, carrier integrations :: Tomasz Kowal is a backend engineer who specialises in carrier integrations."
+   ]
+  },
+  {
+   "kind": "contradiction",
+   "note": "two values without an explicit change",
+   "statements": [
+    "meridian › Components › Shipment Tracker | Language = Python :: Shipment Tracker is written in Python and lives in the logistics monorepo under services/shipment_tracker.",
+    "meridian › Components › Shipment Tracker | Location = services/shipment-tracker :: Shipment Tracker lives in the services/shipment-tracker directory of the logistics monorepo."
+   ]
+  },
+  {
+   "kind": "contradiction",
+   "note": "two values without an explicit change",
+   "statements": [
+    "meridian › Work › Rotate Redis credentials | Deadline = 2027-01-31 :: Rotate Redis credentials must be finished by 2027-01-31 to meet the quarterly audit.",
+    "meridian › Work › Rotate Redis credentials | Deadline = 2026-12-15 :: The Redis credentials rotation task must be finished by 2026-12-15 so the old credentials expire before the holiday peak."
+   ]
+  },
+  {
+   "kind": "contradiction",
+   "note": "two values without an explicit change",
+   "statements": [
+    "meridian › Components › Secrets Broker | Error Handling = Never include secret values in errors :: Secrets Broker errors carry the secret path and a reason code, and never include the secret value itself.",
+    "meridian › Components › Secrets Broker | Error Handling = Raise SecretNotFound :: Secrets Broker raises SecretNotFound when a requested secret path does not exist, and never returns None to signal absence."
+   ]
+  },
+  {
+   "kind": "contradiction",
+   "note": "two values without an explicit change",
+   "statements": [
+    "meridian › Components › Export Job | Error Handling = Retry chunk three times, then fail the job :: Export Job retries a failed chunk three times with exponential backoff and marks the whole job failed if the last retry also fails.",
+    "meridian › Components › Export Job | Error Handling = Exit non-zero on failed file write :: Export Job exits with a non-zero status on any failed file write instead of logging the error and continuing."
+   ]
+  },
+  {
+   "kind": "contradiction",
+   "note": "two values without an explicit change",
+   "statements": [
+    "meridian › Components › Price Engine | Logging = Log rule IDs and SKUs only :: Price Engine logs rule IDs and SKUs but never customer identifiers.",
+    "meridian › Components › Price Engine | Logging = INFO batch IDs only :: Price Engine logs recalculation batch IDs at INFO level and never logs individual SKU prices."
+   ]
+  },
+  {
+   "kind": "contradiction",
+   "note": "two values without an explicit change",
+   "statements": [
+    "meridian › Decisions › ADR-16 Idempotent import runs | Decision = Bounce Handler is the only writer :: Only Bounce Handler may write to the Suppression List, and all other components must read it.",
+    "meridian › Decisions › ADR-16 Idempotent import runs | Decision = Single writer :: Suppression updates are written only by the elected leader instance of the Suppression List service."
+   ]
+  }
+ ]
+}
