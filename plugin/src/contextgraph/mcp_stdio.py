@@ -68,9 +68,11 @@ TOOLS = [
     ),
     _tool(
         "cg_remember",
-        "Store a durable rule, decision or fact in the context graph, as an agent statement. Use it when the user "
-        "states something that should hold beyond the current task: a convention, a decision, a status, an owner, the "
-        "meaning of a term. Do NOT store one-off instructions, your own guesses, or secrets. Give node, aspect and "
+        "Store a durable rule, decision or fact in the context graph, as an agent statement: a convention, a "
+        "decision, a status, an owner, the meaning of a term. Use it for what would otherwise be lost - something that "
+        "came out of the work and the user confirmed, or what the user asks you to record. What the user types is "
+        "usually captured automatically (the session start message says whether); do not store that a second time. "
+        "Do NOT store one-off instructions, your own guesses, or secrets. Give node, aspect and "
         "value explicitly whenever you can (cg_ontology lists the vocabulary) - then nothing has to be inferred. "
         "Set revision=true only if the user explicitly replaces what held before; mark undecided ideas with "
         "modality='proposed'. The answer says where the statement landed and whether it conflicts with existing ones.",

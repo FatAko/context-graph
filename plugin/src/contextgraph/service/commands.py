@@ -39,14 +39,33 @@ HELP = """\
 /context-graph status               graph, focus, provider, queue, counters
 /context-graph unbind               detach this session from its graph"""
 
-AGENT_RULES = (
+_RULES_READING = (
     "Stored rules, decisions and facts that match a prompt are added to it automatically as a CONTEXT GRAPH block: "
     "follow them, and let the more specific scope win. Entries marked 'proposed' are not decisions; 'extracted' "
     "entries were structured automatically from what someone said. Tools: cg_search to look something up, "
-    "cg_neighborhood to see what surrounds a node, cg_remember to store a durable rule, decision or fact the user "
-    "states (not one-off instructions). Decisions are the user's: never call cg_resolve or cg_forget without an "
-    "explicit decision by the user, and when an entry carries an open-conflict warning, ask before relying on it."
+    "cg_neighborhood to see what surrounds a node."
 )
+#: With capture on, storing what the user typed a second time would only produce duplicates and conflicts.
+_RULES_WRITING = {
+    True: (
+        "What the user types is captured automatically - never store it again. Use cg_remember only for durable "
+        "knowledge that would otherwise be lost: something that came out of the work and the user confirmed, or what "
+        "the user asks you to record."
+    ),
+    False: (
+        "Nothing is captured automatically in this graph: use cg_remember to store a durable rule, decision or fact "
+        "the user states (not one-off instructions)."
+    ),
+}
+_RULES_DECISIONS = (
+    "Decisions are the user's: never call cg_resolve or cg_forget without an explicit decision by the user, and when "
+    "an entry carries an open-conflict warning, ask before relying on it."
+)
+
+
+def agent_rules(capture: bool) -> str:
+    """What a session is told once about working with the graph."""
+    return f"{_RULES_READING} {_RULES_WRITING[capture]} {_RULES_DECISIONS}"
 
 
 # --- entry points -------------------------------------------------------------------
@@ -139,7 +158,8 @@ def session_start(service: Service, session: Session, source: str, cwd: str) -> 
     graph = service.graph(session.graph)
     counts = graph.store.counts()
     focus = f"focus: {graph.path(session.focus)}" if session.focus else "no focus set"
-    lines = [f'ContextGraph: this session uses the context graph "{graph.name}" ({focus}). {AGENT_RULES}']
+    rules = agent_rules(graph.behavior.capture)
+    lines = [f'ContextGraph: this session uses the context graph "{graph.name}" ({focus}). {rules}']
     if counts["conflicts_open"]:
         lines.append(f"There are {counts['conflicts_open']} open conflict(s) in the graph; cg_conflicts lists them.")
     if graph.load_problems:

@@ -165,6 +165,18 @@ def test_session_start_binds_through_the_repository_file(service, api, tmp_path)
     assert (session.focus, session.author, session.repo_file) == ("team", "fatih", str(repo / ".contextgraph.yaml"))
 
 
+def test_session_start_says_who_stores_what(service, api, cg_home):
+    bound(service)
+    started = api.session_start({"session": "s1", "cwd": "", "source": "resume"})["context"]
+    assert "What the user types is captured automatically - never store it again." in started
+    # Without capture the agent is the one who has to store what the user states.
+    edit(cg_home / "graphs" / "northstar" / "settings.yaml", "capture: true", "capture: false")
+    run(service, service.session("s1"), "reload")
+    started = api.session_start({"session": "s1", "cwd": "", "source": "resume"})["context"]
+    assert "Nothing is captured automatically in this graph: use cg_remember" in started
+    assert "never store it again" not in started
+
+
 def test_session_start_without_repository_file_or_binding_says_nothing(api, tmp_path):
     assert api.session_start({"session": "s1", "cwd": str(tmp_path), "source": "startup"}) == {"context": "", "bound": False}
 
