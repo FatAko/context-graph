@@ -1127,7 +1127,7 @@ class SQLiteStore(GraphStore):
         if len(members) < 2:
             raise StoreError("a conflict needs at least two statements")
         with self.transaction():
-            for existing in self.list_conflicts(open_only=True):
+            for existing in self.list_conflicts(statements=members[:1]):
                 if existing.statements == members:
                     return existing
             cursor = self._db.execute(
@@ -1157,13 +1157,39 @@ class SQLiteStore(GraphStore):
         )
         return Conflict(row[0], row[1], members, row[2], row[3], row[4], row[5], row[6])
 
-    def list_conflicts(self, *, open_only: bool = True) -> list[Conflict]:
+    def join_conflict(self, conflict_id: int, statement_ids: Collection[int]) -> Conflict:
+        with self.transaction():
+            conflict = self.get_conflict(conflict_id)
+            if conflict is None or not conflict.open:
+                raise StoreError(f"conflict C{conflict_id} is not open")
+            self._db.executemany(
+                "INSERT INTO conflict_statement(conflict, statement) VALUES(?,?)",
+                [(conflict_id, statement) for statement in sorted(set(statement_ids) - set(conflict.statements))],
+            )
+            joined = self.get_conflict(conflict_id)
+            assert joined is not None
+            return joined
+
+    def list_conflicts(self, *, open_only: bool = True, statements: Collection[int] | None = None) -> list[Conflict]:
         with self._lock:
+            involved: set[int] | None = None
+            if statements is not None:
+                involved = set()
+                for chunk in _chunks(list(statements)):
+                    involved.update(
+                        conflict
+                        for (conflict,) in self._db.execute(
+                            f"SELECT DISTINCT conflict FROM conflict_statement WHERE statement IN ({_marks(len(chunk))})",
+                            chunk,
+                        )
+                    )
+                if not involved:
+                    return []
             where = "WHERE status='open'" if open_only else ""
             rows = self._db.execute(
                 f"SELECT id, kind, status, note, winner, created_at, resolved_at FROM conflict {where} ORDER BY id"
             ).fetchall()
-            return [self._to_conflict(row) for row in rows]
+            return [self._to_conflict(row) for row in rows if involved is None or row[0] in involved]
 
     def conflicts_of(self, statement_ids: Collection[int]) -> dict[int, int]:
         with self._lock:

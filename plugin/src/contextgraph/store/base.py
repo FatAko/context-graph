@@ -243,10 +243,16 @@ class GraphStore(ABC):
         """Open a conflict between statements; an identical open conflict is returned as is."""
 
     @abstractmethod
+    def join_conflict(self, conflict_id: int, statement_ids: Collection[int]) -> Conflict:
+        """Add statements to an open conflict; those that are part of it already stay as they are."""
+
+    @abstractmethod
     def get_conflict(self, conflict_id: int) -> Conflict | None: ...
 
     @abstractmethod
-    def list_conflicts(self, *, open_only: bool = True) -> list[Conflict]: ...
+    def list_conflicts(self, *, open_only: bool = True, statements: Collection[int] | None = None) -> list[Conflict]:
+        """Conflicts in the order they were opened. With ``statements``, only those that
+        involve at least one of them."""
 
     @abstractmethod
     def conflicts_of(self, statement_ids: Collection[int]) -> dict[int, int]:

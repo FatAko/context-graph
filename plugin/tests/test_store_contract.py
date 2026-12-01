@@ -460,6 +460,27 @@ def test_conflicts_open_list_and_resolve(world):
         world.open_conflict("contradiction", [a.id])
 
 
+def test_conflicts_can_be_joined_and_listed_by_statement(world):
+    a = say(world, "backend", "Database", "MySQL")
+    b = say(world, "backend", "Database", "PostgreSQL")
+    c = say(world, "backend", "Database", "SQLite")
+    d = say(world, "frontend", "Framework", "React")
+    first = world.open_conflict("contradiction", [a.id, b.id])
+    joined = world.join_conflict(first.id, [c.id, a.id])
+    assert joined.id == first.id and joined.statements == (a.id, b.id, c.id) and joined.open
+    other = world.open_conflict("contradiction", [c.id, d.id], note="across two nodes")
+    assert [x.id for x in world.list_conflicts(statements=[a.id])] == [first.id]
+    assert [x.id for x in world.list_conflicts(statements=[c.id])] == [first.id, other.id]
+    assert world.list_conflicts(statements=[]) == [] and world.list_conflicts(statements=[999]) == []
+    world.resolve_conflict(first.id, a.id)
+    assert [x.id for x in world.list_conflicts(statements=[c.id])] == [other.id]
+    assert [x.id for x in world.list_conflicts(open_only=False, statements=[c.id])] == [first.id, other.id]
+    with pytest.raises(StoreError, match="not open"):
+        world.join_conflict(first.id, [d.id])
+    with pytest.raises(StoreError, match="not open"):
+        world.join_conflict(77, [d.id])
+
+
 # --- checker bookkeeping, journal, meta ------------------------------------------
 
 

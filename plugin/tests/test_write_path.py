@@ -451,6 +451,48 @@ def test_resolving_a_conflict_keeps_the_winner(graph):
         graph.writer.resolve_conflict(99, 1)
 
 
+def test_everything_that_competes_for_one_slot_is_one_conflict(graph, epic):
+    first = say(graph, None, "Indentation", "2 spaces")
+    second = say(graph, None, "Indentation", "tabs")
+    third = say(graph, None, "Indentation", "8 spaces")
+    ids = (first.statement.id, second.statement.id, third.statement.id)
+    assert third.outcome == "conflict" and len(third.conflicts) == 1
+    assert [c.statements for c in graph.store.list_conflicts()] == [ids]  # one conflict, not three pairs
+    assert third.conflicts[0].id == second.conflicts[0].id
+    # The same aspect on another node is another slot and another conflict.
+    say(graph, "S2.1A", "Indentation", "2 spaces")
+    elsewhere = say(graph, "S2.1A", "Indentation", "tabs")
+    assert len(graph.store.list_conflicts()) == 2 and elsewhere.conflicts[0].id != third.conflicts[0].id
+    # One decision settles the slot.
+    graph.writer.resolve_conflict(third.conflicts[0].id, second.statement.id, by="fatih")
+    assert [graph.store.get_statement(i).status for i in ids] == ["rejected", "active", "rejected"]
+    assert [c.id for c in graph.store.list_conflicts()] == [elsewhere.conflicts[0].id]
+    # A value that comes afterwards competes with the winner only.
+    late = say(graph, None, "Indentation", "3 spaces")
+    assert late.conflicts[0].statements == (second.statement.id, late.statement.id)
+
+
+def test_conflicts_of_another_kind_on_the_slot_stay_apart(graph):
+    human = say(graph, None, "Indentation", "2 spaces", source="human")
+    contradiction = say(graph, None, "Indentation", "tabs", source="human")
+    replacement = say(graph, None, "Indentation", "4 spaces", source="agent", revision=True)
+    kinds = sorted(c.kind for c in graph.store.list_conflicts())
+    assert kinds == ["contradiction", "supersession"]
+    assert contradiction.conflicts[0].statements == (human.statement.id, contradiction.statement.id)
+    assert replacement.conflicts[0].statements == (human.statement.id, contradiction.statement.id, replacement.statement.id)
+
+
+def test_a_decision_also_closes_what_it_settles_elsewhere(graph, epic):
+    first = say(graph, None, "Indentation", "2 spaces")
+    second = say(graph, None, "Indentation", "tabs")
+    other = say(graph, "S2.1A", "Indentation", "8 spaces")
+    across = graph.store.open_conflict("contradiction", [first.statement.id, other.statement.id], "found by the checker across two nodes")
+    graph.writer.resolve_conflict(second.conflicts[0].id, second.statement.id)
+    assert graph.store.list_conflicts() == []  # the loser is gone, so nothing is left to decide across the nodes
+    assert graph.store.get_conflict(across.id).note == f"settled by #{second.statement.id}"
+    assert graph.store.get_statement(other.statement.id).active
+
+
 def test_resolving_a_supersession_conflict_marks_the_old_one_superseded(graph):
     human = say(graph, None, "Indentation", "2 spaces", source="human")
     agent = say(graph, None, "Indentation", "tabs", source="agent", revision=True)

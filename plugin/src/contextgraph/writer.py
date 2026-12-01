@@ -19,6 +19,8 @@ from .config.ontology import AspectDef, split_view
 from .constants import (
     ACTIVITY_GENERAL,
     ACTIVITY_NAMES,
+    CONFLICT_CONTRADICTION,
+    CONFLICT_SUPERSESSION,
     DEFAULT_KIND,
     DEFAULT_MODALITY,
     KINDS,
@@ -55,6 +57,10 @@ _OTHER_VIEW_NOTATION = re.compile(
     r"^(?P<aspect>.+?)\s*(?:[\[{<]\s*(?P<bracketed>.+?)\s*[\]}>]|[:/–-]\s*(?P<separated>.+))$"
 )
 _VIEW_PREFIX = re.compile(r"^views?\s*:\s*", re.IGNORECASE)
+
+
+def _slot_of(statement: Statement) -> tuple[str, str, str]:
+    return statement.node, statement.aspect.lower(), statement.view.lower()
 
 
 class ProposalError(ValueError):
@@ -312,6 +318,7 @@ class Writer:
 
     def _apply(self, statement: Statement, decisions: list[Decision], result: WriteResult) -> None:
         touched: list[int] = []
+        contested: dict[str, list[Decision]] = {}
         for decision in decisions:
             if decision.action == "supersede_old":
                 self.store.set_status(decision.other, STATUS_SUPERSEDED, replaced_by=statement.id)
@@ -325,23 +332,38 @@ class Writer:
                 result.notes.append(f"#{decision.other} was rejected: {decision.reason}")
                 touched.append(decision.other)
             elif decision.action == "conflict":
-                conflict = self.store.open_conflict(decision.conflict_kind or "contradiction", [decision.other, statement.id], decision.reason)
-                result.conflicts.append(conflict)
+                contested.setdefault(decision.conflict_kind or CONFLICT_CONTRADICTION, []).append(decision)
+        for kind, rivals in contested.items():
+            members = [statement.id, *(rival.other for rival in rivals)]
+            result.conflicts.append(self.contest(kind, members, rivals[0].reason))
         if result.conflicts:
             result.outcome = "conflict"
         elif result.superseded:
             result.outcome = "superseded"
         self._close_settled_conflicts(touched, statement.id)
 
+    def contest(self, kind: str, statement_ids: list[int], reason: str = "") -> Conflict:
+        """Open a conflict, or add to the one that is already open on the same slot.
+
+        A single-valued slot holds one valid value. Everything that competes for it
+        belongs to one conflict, so that a human decides once and not once per pair.
+        Statements on different slots never share a conflict: there, winning against
+        one says nothing about the others.
+        """
+        slots = {_slot_of(statement) for statement in self.store.get_statements(statement_ids)}
+        if len(slots) == 1:
+            for conflict in self.store.list_conflicts(statements=statement_ids):
+                members = self.store.get_statements(conflict.statements)
+                if conflict.kind == kind and {_slot_of(member) for member in members} == slots:
+                    return self.store.join_conflict(conflict.id, statement_ids)
+        return self.store.open_conflict(kind, statement_ids, reason)
+
     def _close_settled_conflicts(self, statement_ids: list[int], because: int) -> None:
-        """A conflict whose statements are no longer all active has nothing left to decide."""
-        for conflict_id in set(self.store.conflicts_of(statement_ids).values()):
-            conflict = self.store.get_conflict(conflict_id)
-            if conflict is None:
-                continue
+        """A conflict with fewer than two active statements has nothing left to decide."""
+        for conflict in self.store.list_conflicts(statements=statement_ids):
             active = [s.id for s in self.store.get_statements(conflict.statements) if s.active]
             if len(active) < 2:
-                self.store.resolve_conflict(conflict_id, active[0] if active else None, f"settled by #{because}")
+                self.store.resolve_conflict(conflict.id, active[0] if active else None, f"settled by #{because}")
 
     # --- aspects ---------------------------------------------------------------
 
@@ -435,11 +457,11 @@ class Writer:
             kept = statements[winner]
             if not kept.active:
                 self.store.set_status(winner, STATUS_ACTIVE)
-            for loser in statements.values():
-                if loser.id == winner or not loser.active:
-                    continue
-                replaced = conflict.kind == "supersession" and kept.created_at > loser.created_at
+            losers = [loser for loser in statements.values() if loser.id != winner and loser.active]
+            for loser in losers:
+                replaced = conflict.kind == CONFLICT_SUPERSESSION and kept.created_at > loser.created_at
                 self.store.set_status(loser.id, STATUS_SUPERSEDED if replaced else STATUS_REJECTED, replaced_by=winner)
             resolved = self.store.resolve_conflict(conflict_id, winner, f"decided by {by}" if by else "")
+            self._close_settled_conflicts([loser.id for loser in losers], winner)  # what else the decision settles
             self.store.log("conflict_resolved", {"conflict": conflict_id, "winner": winner, "by": by})
             return resolved

@@ -312,6 +312,18 @@ def test_revision_flag_decides_between_supersession_and_contradiction(world, tmp
     assert world.store.get_statement(first.id).active and world.store.get_statement(second.id).active
 
 
+def test_the_checker_adds_to_the_conflict_of_a_slot(world, tmp_path):
+    drain(world)
+    first = say(world, None, "Indentation", "4 spaces").statement
+    second = say(world, None, "Indentation", "4 spaces in Python").statement
+    Checker(world, ScriptedLlm(verdicts("contradiction"), tmp_path / "a")).run(ROUTE)
+    third = say(world, None, "Indentation", "4 spaces in Python and Go").statement  # contains both older values
+    assert world.store.list_conflicts()[0].statements == (first.id, second.id)
+    report = Checker(world, ScriptedLlm(verdicts("contradiction", "contradiction"), tmp_path / "b")).run(ROUTE)
+    assert report.conflicts >= 1
+    assert [c.statements for c in world.store.list_conflicts()] == [(first.id, second.id, third.id)]
+
+
 def test_paraphrased_duplicate_on_a_multi_slot_is_merged(world, tmp_path):
     drain(world)
     first = say(world, None, "Forbidden Library", "lodash", "Never use the lodash library.").statement

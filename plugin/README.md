@@ -23,7 +23,8 @@ Requirements: Claude Code 2.1.275 or later, `python3`, and [`uv`](https://docs.a
   gets that one fact.
 - **Never loses anything, never decides for you.** Statements only change status
   (`active`, `superseded`, `rejected`, `merged`). An agent cannot replace what a human stated;
-  contradictions become conflicts that a human resolves.
+  contradictions become conflicts that a human resolves - one conflict per contested slot,
+  however many values compete for it.
 
 ## Five minutes to a working graph
 

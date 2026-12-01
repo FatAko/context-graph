@@ -186,9 +186,8 @@ class Checker:
         return {} if vector is None else self.store.similarities(vector, ids)
 
     def _conflict_partners(self, statement_id: int) -> set[int]:
-        conflict_id = self.store.conflicts_of([statement_id]).get(statement_id)
-        conflict = self.store.get_conflict(conflict_id) if conflict_id else None
-        return set(conflict.statements) if conflict else set()
+        """Everything this statement already stands in an open conflict with."""
+        return {member for conflict in self.store.list_conflicts(statements=[statement_id]) for member in conflict.statements}
 
     def _value_type(self, statement: Statement) -> str:
         definition = self.graph.ontology.aspect(statement.aspect)
@@ -261,7 +260,7 @@ class Checker:
             self.store.set_status(old.id, STATUS_REJECTED, replaced_by=new.id)
             report.rejected += 1
         elif decision.action == "conflict":
-            self.store.open_conflict(decision.conflict_kind or CONFLICT_CONTRADICTION, [old.id, new.id], decision.reason)
+            self.graph.writer.contest(decision.conflict_kind or CONFLICT_CONTRADICTION, [old.id, new.id], decision.reason)
             report.conflicts += 1
         self._log(new, old, relation, decision.action)
 
