@@ -4,7 +4,6 @@ version = "1.0.0"
 description = "ContextGraph: a structured, focus-aware memory for Claude Code sessions"
 readme = "README.md"
 requires-python = ">=3.12,<3.15"
-license = "MIT"
 authors = [{ name = "Fatih Akoglan" }]
 dependencies = [
     "fastembed>=0.7",
