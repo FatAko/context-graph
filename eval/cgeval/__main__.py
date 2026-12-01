@@ -6,6 +6,7 @@
     python -m cgeval measure NAME      measure an existing pipeline graph again
     python -m cgeval benefit [SCALE] [MODEL]   agent benefit benchmark; SCALE = number of unrelated statements
     python -m cgeval scale [AGENT] [TOTAL]     scale test: AGENT statements by parallel agents, filled up to TOTAL
+    python -m cgeval e2e [TASKS] [MODEL]       real Claude Code sessions with and without the plugin
 
 Run from the plugin folder: ``PYTHONPATH=../eval uv run python -m cgeval ...``.
 Model answers are cached under eval/.cache, so repeating a step costs nothing.
@@ -197,12 +198,29 @@ def command_scale(agent_statements: int, total: int) -> dict:
     return result
 
 
+def command_e2e(count: int = 24, model: str = "claude-haiku-5-5") -> dict:
+    from . import e2e
+
+    result = e2e.run(WORK_DIR / "e2e", count=count, model=model)
+    e2e.save(result, RESULTS_DIR / f"e2e-{model}.json")
+    served = result["service_counters"]
+    print(f"\nreal sessions, agent {model}, {result['tasks']} tasks per arm")
+    for condition, row in result["summary"].items():
+        low, high = row["ci95"]
+        print(f"  {condition:15} compliance {row['compliance']:.1%} [{low:.1%}, {high:.1%}]  all rules met {row['all_rules_met']:.0%}")
+    print(f"  the service answered {served['prompts']} prompts and injected {served['statements_injected']} statements")
+    return result
+
+
 def main(argv: list[str]) -> int:
     if len(argv) < 1 or argv[0] in ("-h", "--help"):
         print(__doc__)
         return 0
     if argv[0] == "benefit":
         command_benefit(int(argv[1]) if len(argv) > 1 else 0, argv[2] if len(argv) > 2 else "claude-haiku-5-5")
+        return 0
+    if argv[0] == "e2e":
+        command_e2e(int(argv[1]) if len(argv) > 1 else 24, argv[2] if len(argv) > 2 else "claude-haiku-5-5")
         return 0
     if argv[0] == "scale":
         command_scale(int(argv[1]) if len(argv) > 1 else 3000, int(argv[2]) if len(argv) > 2 else 10500)

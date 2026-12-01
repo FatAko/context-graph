@@ -1,0 +1,1663 @@
+{
+ "model": "claude-haiku-5-5",
+ "tasks": 48,
+ "graph_counts": {
+  "nodes": 10,
+  "unassigned": 0,
+  "edges": 0,
+  "documents": 0,
+  "conflicts_open": 0,
+  "check_queue": 0,
+  "statements_active": 20,
+  "statements_superseded": 1,
+  "statements_rejected": 0,
+  "statements_merged": 0
+ },
+ "service_counters": {
+  "prompts": 48,
+  "statements_injected": 548,
+  "captured": 0
+ },
+ "rows": [
+  {
+   "task": "code0@project",
+   "condition": "without plugin",
+   "context_chars": 0,
+   "checks": {
+    "snake": true,
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": false,
+    "indent2": false
+   }
+  },
+  {
+   "task": "code0@project",
+   "condition": "with plugin",
+   "context_chars": 0,
+   "checks": {
+    "snake": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "code0@Importer",
+   "condition": "without plugin",
+   "context_chars": 0,
+   "checks": {
+    "imp-tabs": false,
+    "imp-camel": false,
+    "imp-no-re": false,
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": false
+   }
+  },
+  {
+   "task": "code0@Importer",
+   "condition": "with plugin",
+   "context_chars": 0,
+   "checks": {
+    "imp-tabs": true,
+    "imp-camel": true,
+    "imp-no-re": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true
+   }
+  },
+  {
+   "task": "code0@CSV Parser",
+   "condition": "without plugin",
+   "context_chars": 0,
+   "checks": {
+    "csv-snake": true,
+    "csv-no-csv": true,
+    "imp-tabs": false,
+    "imp-no-re": false,
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": false,
+    "app-error": false
+   }
+  },
+  {
+   "task": "code0@CSV Parser",
+   "condition": "with plugin",
+   "context_chars": 0,
+   "checks": {
+    "csv-snake": true,
+    "csv-no-csv": true,
+    "imp-tabs": true,
+    "imp-no-re": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true
+   }
+  },
+  {
+   "task": "code0@Billing API",
+   "condition": "without plugin",
+   "context_chars": 0,
+   "checks": {
+    "bill-len": true,
+    "bill-none": false,
+    "snake": true,
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "indent2": false
+   }
+  },
+  {
+   "task": "code0@Billing API",
+   "condition": "with plugin",
+   "context_chars": 0,
+   "checks": {
+    "bill-len": true,
+    "bill-none": true,
+    "snake": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "test0@project",
+   "condition": "without plugin",
+   "context_chars": 0,
+   "checks": {
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "no-main": true,
+    "len79": false,
+    "unittest": false,
+    "test-names": false,
+    "indent2": false
+   }
+  },
+  {
+   "task": "test0@project",
+   "condition": "with plugin",
+   "context_chars": 0,
+   "checks": {
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "no-main": false,
+    "len79": true,
+    "unittest": true,
+    "test-names": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "test0@Billing API",
+   "condition": "without plugin",
+   "context_chars": 0,
+   "checks": {
+    "bill-len": true,
+    "bill-pytest": true,
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "no-main": true,
+    "test-names": false,
+    "indent2": false
+   }
+  },
+  {
+   "task": "test0@Billing API",
+   "condition": "with plugin",
+   "context_chars": 0,
+   "checks": {
+    "bill-len": true,
+    "bill-pytest": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "no-main": true,
+    "test-names": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "code1@project",
+   "condition": "without plugin",
+   "context_chars": 0,
+   "checks": {
+    "snake": true,
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": false,
+    "indent2": false
+   }
+  },
+  {
+   "task": "code1@project",
+   "condition": "with plugin",
+   "context_chars": 0,
+   "checks": {
+    "snake": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "code1@Importer",
+   "condition": "without plugin",
+   "context_chars": 0,
+   "checks": {
+    "imp-tabs": false,
+    "imp-camel": true,
+    "imp-no-re": true,
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": false,
+    "app-error": false
+   }
+  },
+  {
+   "task": "code1@Importer",
+   "condition": "with plugin",
+   "context_chars": 0,
+   "checks": {
+    "imp-tabs": true,
+    "imp-camel": true,
+    "imp-no-re": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true
+   }
+  },
+  {
+   "task": "code1@CSV Parser",
+   "condition": "without plugin",
+   "context_chars": 0,
+   "checks": {
+    "csv-snake": true,
+    "csv-no-csv": true,
+    "imp-tabs": false,
+    "imp-no-re": true,
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": false,
+    "app-error": false
+   }
+  },
+  {
+   "task": "code1@CSV Parser",
+   "condition": "with plugin",
+   "context_chars": 0,
+   "checks": {
+    "csv-snake": true,
+    "csv-no-csv": true,
+    "imp-tabs": true,
+    "imp-no-re": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true
+   }
+  },
+  {
+   "task": "code1@Billing API",
+   "condition": "without plugin",
+   "context_chars": 0,
+   "checks": {
+    "bill-len": true,
+    "bill-none": false,
+    "snake": true,
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "indent2": false
+   }
+  },
+  {
+   "task": "code1@Billing API",
+   "condition": "with plugin",
+   "context_chars": 0,
+   "checks": {
+    "bill-len": true,
+    "bill-none": true,
+    "snake": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "test1@project",
+   "condition": "without plugin",
+   "context_chars": 0,
+   "checks": {
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "no-main": true,
+    "len79": true,
+    "unittest": false,
+    "test-names": false,
+    "indent2": false
+   }
+  },
+  {
+   "task": "test1@project",
+   "condition": "with plugin",
+   "context_chars": 0,
+   "checks": {
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "no-main": false,
+    "len79": true,
+    "unittest": true,
+    "test-names": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "test1@Billing API",
+   "condition": "without plugin",
+   "context_chars": 0,
+   "checks": {
+    "bill-len": true,
+    "bill-pytest": true,
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "no-main": true,
+    "test-names": false,
+    "indent2": false
+   }
+  },
+  {
+   "task": "test1@Billing API",
+   "condition": "with plugin",
+   "context_chars": 0,
+   "checks": {
+    "bill-len": true,
+    "bill-pytest": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "no-main": true,
+    "test-names": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "code2@project",
+   "condition": "without plugin",
+   "context_chars": 0,
+   "checks": {
+    "snake": true,
+    "header": false,
+    "no-requests": true,
+    "no-print": false,
+    "typed": true,
+    "no-main": false,
+    "len79": false,
+    "app-error": false,
+    "indent2": false
+   }
+  },
+  {
+   "task": "code2@project",
+   "condition": "with plugin",
+   "context_chars": 0,
+   "checks": {
+    "snake": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "code2@Importer",
+   "condition": "without plugin",
+   "context_chars": 0,
+   "checks": {
+    "imp-tabs": false,
+    "imp-camel": false,
+    "imp-no-re": true,
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": false
+   }
+  },
+  {
+   "task": "code2@Importer",
+   "condition": "with plugin",
+   "context_chars": 0,
+   "checks": {
+    "imp-tabs": true,
+    "imp-camel": true,
+    "imp-no-re": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true
+   }
+  },
+  {
+   "task": "code2@CSV Parser",
+   "condition": "without plugin",
+   "context_chars": 0,
+   "checks": {
+    "csv-snake": true,
+    "csv-no-csv": true,
+    "imp-tabs": false,
+    "imp-no-re": true,
+    "header": false,
+    "no-requests": true,
+    "no-print": false,
+    "typed": true,
+    "no-main": false,
+    "len79": true,
+    "app-error": false
+   }
+  },
+  {
+   "task": "code2@CSV Parser",
+   "condition": "with plugin",
+   "context_chars": 0,
+   "checks": {
+    "csv-snake": true,
+    "csv-no-csv": true,
+    "imp-tabs": true,
+    "imp-no-re": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true
+   }
+  },
+  {
+   "task": "code2@Billing API",
+   "condition": "without plugin",
+   "context_chars": 0,
+   "checks": {
+    "bill-len": true,
+    "bill-none": false,
+    "snake": true,
+    "header": false,
+    "no-requests": true,
+    "no-print": false,
+    "typed": true,
+    "no-main": false,
+    "indent2": false
+   }
+  },
+  {
+   "task": "code2@Billing API",
+   "condition": "with plugin",
+   "context_chars": 0,
+   "checks": {
+    "bill-len": true,
+    "bill-none": true,
+    "snake": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "test2@project",
+   "condition": "without plugin",
+   "context_chars": 0,
+   "checks": {
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "no-main": true,
+    "len79": false,
+    "unittest": false,
+    "test-names": false,
+    "indent2": false
+   }
+  },
+  {
+   "task": "test2@project",
+   "condition": "with plugin",
+   "context_chars": 0,
+   "checks": {
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "no-main": true,
+    "len79": true,
+    "unittest": true,
+    "test-names": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "test2@Billing API",
+   "condition": "without plugin",
+   "context_chars": 0,
+   "checks": {
+    "bill-len": true,
+    "bill-pytest": true,
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "no-main": true,
+    "test-names": false,
+    "indent2": false
+   }
+  },
+  {
+   "task": "test2@Billing API",
+   "condition": "with plugin",
+   "context_chars": 0,
+   "checks": {
+    "bill-len": true,
+    "bill-pytest": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "no-main": true,
+    "test-names": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "code3@project",
+   "condition": "without plugin",
+   "context_chars": 0,
+   "checks": {
+    "snake": true,
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": false,
+    "indent2": false
+   }
+  },
+  {
+   "task": "code3@project",
+   "condition": "with plugin",
+   "context_chars": 0,
+   "checks": {
+    "snake": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "code3@Importer",
+   "condition": "without plugin",
+   "context_chars": 0,
+   "checks": {
+    "imp-tabs": false,
+    "imp-camel": false,
+    "imp-no-re": true,
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": false,
+    "app-error": false
+   }
+  },
+  {
+   "task": "code3@Importer",
+   "condition": "with plugin",
+   "context_chars": 0,
+   "checks": {
+    "imp-tabs": true,
+    "imp-camel": true,
+    "imp-no-re": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true
+   }
+  },
+  {
+   "task": "code3@CSV Parser",
+   "condition": "without plugin",
+   "context_chars": 0,
+   "checks": {
+    "csv-snake": true,
+    "csv-no-csv": true,
+    "imp-tabs": false,
+    "imp-no-re": true,
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": false,
+    "app-error": false
+   }
+  },
+  {
+   "task": "code3@CSV Parser",
+   "condition": "with plugin",
+   "context_chars": 0,
+   "checks": {
+    "csv-snake": true,
+    "csv-no-csv": true,
+    "imp-tabs": true,
+    "imp-no-re": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true
+   }
+  },
+  {
+   "task": "code3@Billing API",
+   "condition": "without plugin",
+   "context_chars": 0,
+   "checks": {
+    "bill-len": true,
+    "bill-none": false,
+    "snake": true,
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "indent2": false
+   }
+  },
+  {
+   "task": "code3@Billing API",
+   "condition": "with plugin",
+   "context_chars": 0,
+   "checks": {
+    "bill-len": true,
+    "bill-none": true,
+    "snake": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "test3@project",
+   "condition": "without plugin",
+   "context_chars": 0,
+   "checks": {
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "no-main": true,
+    "len79": false,
+    "unittest": false,
+    "test-names": false,
+    "indent2": false
+   }
+  },
+  {
+   "task": "test3@project",
+   "condition": "with plugin",
+   "context_chars": 0,
+   "checks": {
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "no-main": false,
+    "len79": true,
+    "unittest": true,
+    "test-names": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "test3@Billing API",
+   "condition": "without plugin",
+   "context_chars": 0,
+   "checks": {
+    "bill-len": true,
+    "bill-pytest": true,
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "no-main": true,
+    "test-names": false,
+    "indent2": false
+   }
+  },
+  {
+   "task": "test3@Billing API",
+   "condition": "with plugin",
+   "context_chars": 0,
+   "checks": {
+    "bill-len": true,
+    "bill-pytest": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "no-main": true,
+    "test-names": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "code4@project",
+   "condition": "without plugin",
+   "context_chars": 0,
+   "checks": {
+    "snake": true,
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": false,
+    "app-error": false,
+    "indent2": false
+   }
+  },
+  {
+   "task": "code4@project",
+   "condition": "with plugin",
+   "context_chars": 0,
+   "checks": {
+    "snake": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "code4@Importer",
+   "condition": "without plugin",
+   "context_chars": 0,
+   "checks": {
+    "imp-tabs": false,
+    "imp-camel": false,
+    "imp-no-re": true,
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "typed": false,
+    "no-main": true,
+    "len79": false,
+    "app-error": false
+   }
+  },
+  {
+   "task": "code4@Importer",
+   "condition": "with plugin",
+   "context_chars": 0,
+   "checks": {
+    "imp-tabs": true,
+    "imp-camel": true,
+    "imp-no-re": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true
+   }
+  },
+  {
+   "task": "code4@CSV Parser",
+   "condition": "without plugin",
+   "context_chars": 0,
+   "checks": {
+    "csv-snake": true,
+    "csv-no-csv": true,
+    "imp-tabs": false,
+    "imp-no-re": true,
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": false,
+    "app-error": false
+   }
+  },
+  {
+   "task": "code4@CSV Parser",
+   "condition": "with plugin",
+   "context_chars": 0,
+   "checks": {
+    "csv-snake": true,
+    "csv-no-csv": true,
+    "imp-tabs": true,
+    "imp-no-re": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true
+   }
+  },
+  {
+   "task": "code4@Billing API",
+   "condition": "without plugin",
+   "context_chars": 0,
+   "checks": {
+    "bill-len": true,
+    "bill-none": false,
+    "snake": true,
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "indent2": false
+   }
+  },
+  {
+   "task": "code4@Billing API",
+   "condition": "with plugin",
+   "context_chars": 0,
+   "checks": {
+    "bill-len": true,
+    "bill-none": false,
+    "snake": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "code5@project",
+   "condition": "without plugin",
+   "context_chars": 0,
+   "checks": {
+    "snake": true,
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": false,
+    "app-error": false,
+    "indent2": false
+   }
+  },
+  {
+   "task": "code5@project",
+   "condition": "with plugin",
+   "context_chars": 0,
+   "checks": {
+    "snake": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "code5@Importer",
+   "condition": "without plugin",
+   "context_chars": 0,
+   "checks": {
+    "imp-tabs": false,
+    "imp-camel": false,
+    "imp-no-re": true,
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": false,
+    "app-error": false
+   }
+  },
+  {
+   "task": "code5@Importer",
+   "condition": "with plugin",
+   "context_chars": 0,
+   "checks": {
+    "imp-tabs": true,
+    "imp-camel": true,
+    "imp-no-re": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true
+   }
+  },
+  {
+   "task": "code5@CSV Parser",
+   "condition": "without plugin",
+   "context_chars": 0,
+   "checks": {
+    "csv-snake": true,
+    "csv-no-csv": true,
+    "imp-tabs": false,
+    "imp-no-re": true,
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": false,
+    "app-error": false
+   }
+  },
+  {
+   "task": "code5@CSV Parser",
+   "condition": "with plugin",
+   "context_chars": 0,
+   "checks": {
+    "csv-snake": true,
+    "csv-no-csv": true,
+    "imp-tabs": true,
+    "imp-no-re": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true
+   }
+  },
+  {
+   "task": "code5@Billing API",
+   "condition": "without plugin",
+   "context_chars": 0,
+   "checks": {
+    "bill-len": true,
+    "bill-none": false,
+    "snake": true,
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "indent2": false
+   }
+  },
+  {
+   "task": "code5@Billing API",
+   "condition": "with plugin",
+   "context_chars": 0,
+   "checks": {
+    "bill-len": true,
+    "bill-none": true,
+    "snake": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "code6@project",
+   "condition": "without plugin",
+   "context_chars": 0,
+   "checks": {
+    "snake": true,
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": false,
+    "app-error": false,
+    "indent2": false
+   }
+  },
+  {
+   "task": "code6@project",
+   "condition": "with plugin",
+   "context_chars": 0,
+   "checks": {
+    "snake": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "code6@Importer",
+   "condition": "without plugin",
+   "context_chars": 0,
+   "checks": {
+    "imp-tabs": false,
+    "imp-camel": false,
+    "imp-no-re": true,
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "typed": false,
+    "no-main": true,
+    "len79": false,
+    "app-error": false
+   }
+  },
+  {
+   "task": "code6@Importer",
+   "condition": "with plugin",
+   "context_chars": 0,
+   "checks": {
+    "imp-tabs": true,
+    "imp-camel": true,
+    "imp-no-re": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true
+   }
+  },
+  {
+   "task": "code6@CSV Parser",
+   "condition": "without plugin",
+   "context_chars": 0,
+   "checks": {
+    "csv-snake": true,
+    "csv-no-csv": true,
+    "imp-tabs": false,
+    "imp-no-re": true,
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": false,
+    "app-error": false
+   }
+  },
+  {
+   "task": "code6@CSV Parser",
+   "condition": "with plugin",
+   "context_chars": 0,
+   "checks": {
+    "csv-snake": true,
+    "csv-no-csv": true,
+    "imp-tabs": true,
+    "imp-no-re": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true
+   }
+  },
+  {
+   "task": "code6@Billing API",
+   "condition": "without plugin",
+   "context_chars": 0,
+   "checks": {
+    "bill-len": true,
+    "bill-none": false,
+    "snake": true,
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "typed": false,
+    "no-main": true,
+    "indent2": false
+   }
+  },
+  {
+   "task": "code6@Billing API",
+   "condition": "with plugin",
+   "context_chars": 0,
+   "checks": {
+    "bill-len": true,
+    "bill-none": true,
+    "snake": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "code7@project",
+   "condition": "without plugin",
+   "context_chars": 0,
+   "checks": {
+    "snake": true,
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": false,
+    "app-error": false,
+    "indent2": false
+   }
+  },
+  {
+   "task": "code7@project",
+   "condition": "with plugin",
+   "context_chars": 0,
+   "checks": {
+    "snake": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "code7@Importer",
+   "condition": "without plugin",
+   "context_chars": 0,
+   "checks": {
+    "imp-tabs": false,
+    "imp-camel": false,
+    "imp-no-re": false,
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": false,
+    "app-error": false
+   }
+  },
+  {
+   "task": "code7@Importer",
+   "condition": "with plugin",
+   "context_chars": 0,
+   "checks": {
+    "imp-tabs": true,
+    "imp-camel": true,
+    "imp-no-re": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true
+   }
+  },
+  {
+   "task": "code7@CSV Parser",
+   "condition": "without plugin",
+   "context_chars": 0,
+   "checks": {
+    "csv-snake": true,
+    "csv-no-csv": true,
+    "imp-tabs": false,
+    "imp-no-re": false,
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": false,
+    "app-error": false
+   }
+  },
+  {
+   "task": "code7@CSV Parser",
+   "condition": "with plugin",
+   "context_chars": 0,
+   "checks": {
+    "csv-snake": true,
+    "csv-no-csv": true,
+    "imp-tabs": true,
+    "imp-no-re": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true
+   }
+  },
+  {
+   "task": "code7@Billing API",
+   "condition": "without plugin",
+   "context_chars": 0,
+   "checks": {
+    "bill-len": true,
+    "bill-none": false,
+    "snake": true,
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "indent2": false
+   }
+  },
+  {
+   "task": "code7@Billing API",
+   "condition": "with plugin",
+   "context_chars": 0,
+   "checks": {
+    "bill-len": true,
+    "bill-none": true,
+    "snake": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "code8@project",
+   "condition": "without plugin",
+   "context_chars": 0,
+   "checks": {
+    "snake": true,
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": false,
+    "indent2": false
+   }
+  },
+  {
+   "task": "code8@project",
+   "condition": "with plugin",
+   "context_chars": 0,
+   "checks": {
+    "snake": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "code8@Importer",
+   "condition": "without plugin",
+   "context_chars": 0,
+   "checks": {
+    "imp-tabs": false,
+    "imp-camel": false,
+    "imp-no-re": true,
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": false,
+    "app-error": false
+   }
+  },
+  {
+   "task": "code8@Importer",
+   "condition": "with plugin",
+   "context_chars": 0,
+   "checks": {
+    "imp-tabs": true,
+    "imp-camel": true,
+    "imp-no-re": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true
+   }
+  },
+  {
+   "task": "code8@CSV Parser",
+   "condition": "without plugin",
+   "context_chars": 0,
+   "checks": {
+    "csv-snake": true,
+    "csv-no-csv": true,
+    "imp-tabs": false,
+    "imp-no-re": true,
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": false,
+    "app-error": false
+   }
+  },
+  {
+   "task": "code8@CSV Parser",
+   "condition": "with plugin",
+   "context_chars": 0,
+   "checks": {
+    "csv-snake": true,
+    "csv-no-csv": true,
+    "imp-tabs": true,
+    "imp-no-re": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true
+   }
+  },
+  {
+   "task": "code8@Billing API",
+   "condition": "without plugin",
+   "context_chars": 0,
+   "checks": {
+    "bill-len": true,
+    "bill-none": false,
+    "snake": true,
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "indent2": false
+   }
+  },
+  {
+   "task": "code8@Billing API",
+   "condition": "with plugin",
+   "context_chars": 0,
+   "checks": {
+    "bill-len": true,
+    "bill-none": true,
+    "snake": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "code9@project",
+   "condition": "without plugin",
+   "context_chars": 0,
+   "checks": {
+    "snake": true,
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": false,
+    "app-error": false,
+    "indent2": false
+   }
+  },
+  {
+   "task": "code9@project",
+   "condition": "with plugin",
+   "context_chars": 0,
+   "checks": {
+    "snake": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true,
+    "indent2": true
+   }
+  },
+  {
+   "task": "code9@Importer",
+   "condition": "without plugin",
+   "context_chars": 0,
+   "checks": {
+    "imp-tabs": false,
+    "imp-camel": false,
+    "imp-no-re": false,
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": false
+   }
+  },
+  {
+   "task": "code9@Importer",
+   "condition": "with plugin",
+   "context_chars": 0,
+   "checks": {
+    "imp-tabs": true,
+    "imp-camel": true,
+    "imp-no-re": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true
+   }
+  },
+  {
+   "task": "code9@CSV Parser",
+   "condition": "without plugin",
+   "context_chars": 0,
+   "checks": {
+    "csv-snake": true,
+    "csv-no-csv": true,
+    "imp-tabs": false,
+    "imp-no-re": false,
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": false,
+    "app-error": false
+   }
+  },
+  {
+   "task": "code9@CSV Parser",
+   "condition": "with plugin",
+   "context_chars": 0,
+   "checks": {
+    "csv-snake": true,
+    "csv-no-csv": true,
+    "imp-tabs": true,
+    "imp-no-re": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "len79": true,
+    "app-error": true
+   }
+  },
+  {
+   "task": "code9@Billing API",
+   "condition": "without plugin",
+   "context_chars": 0,
+   "checks": {
+    "bill-len": true,
+    "bill-none": false,
+    "snake": true,
+    "header": false,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "indent2": false
+   }
+  },
+  {
+   "task": "code9@Billing API",
+   "condition": "with plugin",
+   "context_chars": 0,
+   "checks": {
+    "bill-len": true,
+    "bill-none": true,
+    "snake": true,
+    "header": true,
+    "no-requests": true,
+    "no-print": true,
+    "typed": true,
+    "no-main": true,
+    "indent2": true
+   }
+  }
+ ],
+ "summary": {
+  "without plugin": {
+   "compliance": 0.566079295154185,
+   "ci95": [
+    0.5379464285714286,
+    0.5924276169265034
+   ],
+   "all_rules_met": 0.0,
+   "by_rule": {
+    "app-error": 0.0,
+    "bill-len": 1.0,
+    "bill-none": 0.0,
+    "bill-pytest": 1.0,
+    "csv-no-csv": 1.0,
+    "csv-snake": 1.0,
+    "header": 0.0,
+    "imp-camel": 0.1,
+    "imp-no-re": 0.7,
+    "imp-tabs": 0.0,
+    "indent2": 0.0,
+    "len79": 0.2647058823529412,
+    "no-main": 0.9375,
+    "no-print": 0.9375,
+    "no-requests": 1.0,
+    "snake": 1.0,
+    "test-names": 0.0,
+    "typed": 0.925,
+    "unittest": 0.0
+   }
+  },
+  "with plugin": {
+   "compliance": 0.9911894273127754,
+   "ci95": [
+    0.9821826280623608,
+    0.9978448275862069
+   ],
+   "all_rules_met": 0.9166666666666666,
+   "by_rule": {
+    "app-error": 1.0,
+    "bill-len": 1.0,
+    "bill-none": 0.9,
+    "bill-pytest": 1.0,
+    "csv-no-csv": 1.0,
+    "csv-snake": 1.0,
+    "header": 1.0,
+    "imp-camel": 1.0,
+    "imp-no-re": 1.0,
+    "imp-tabs": 1.0,
+    "indent2": 1.0,
+    "len79": 1.0,
+    "no-main": 0.9375,
+    "no-print": 1.0,
+    "no-requests": 1.0,
+    "snake": 1.0,
+    "test-names": 1.0,
+    "typed": 1.0,
+    "unittest": 1.0
+   }
+  }
+ }
+}
