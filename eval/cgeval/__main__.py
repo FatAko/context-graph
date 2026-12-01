@@ -179,8 +179,11 @@ def command_benefit(scale: int = 0, model: str = "claude-haiku-5-5") -> dict:
 def command_scale(agent_statements: int, total: int) -> dict:
     from . import scale
 
-    with tempfile.TemporaryDirectory(prefix="cg-scale-") as home:
-        result = scale.run(Path(home), agent_statements=agent_statements, total=total)
+    home = WORK_DIR / "scale" / "home"  # kept, so that the graph can be looked at afterwards
+    if home.parent.exists():
+        shutil.rmtree(home.parent)
+    home.mkdir(parents=True)
+    result = scale.run(home, agent_statements=agent_statements, total=total)
     scale.save(result, RESULTS_DIR)
     counts = result["counts"]
     print(
@@ -195,6 +198,7 @@ def command_scale(agent_statements: int, total: int) -> dict:
         f"  unassigned {result['unassigned_share']:.1%} of nodes; "
         f"{result['conflicts_per_1000_agent_statements']:.1f} conflicts per 1,000 agent statements; outcomes {result['agent_outcomes']}"
     )
+    print(f"  open conflicts by origin: {result['conflicts_by_origin']}; on the project node alone: {result['conflicts_on_the_project_node']}")
     return result
 
 

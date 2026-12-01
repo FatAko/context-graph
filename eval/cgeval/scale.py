@@ -190,7 +190,9 @@ def run(home: Path, *, agent_statements: int = 3000, total: int = 10500, workers
         result["llm"] = service.llm.statistics()
 
         result.update(latency(graph, agent_nodes))
+        result.update(conflict_breakdown(graph))
         result["placement_sample"] = placement_sample(graph, agent_nodes)
+        result["conflict_sample"] = conflict_sample(graph)
     finally:
         server.shutdown()
         server.server_close()
@@ -224,6 +226,43 @@ def latency(graph, nodes, prompts: int = 300, seed: int = 9) -> dict:
         "read_ms_max": round(max(timings), 2),
         "read_statements_mean": round(statistics.mean(sizes), 1),
     }
+
+
+def conflict_breakdown(graph) -> dict:
+    """Where the open conflicts come from: the deterministic slot check at write time or the
+    checker afterwards (told apart by the journal), and whether they span one node or two."""
+    store = graph.store
+    by_checker = {
+        frozenset((entry["new"], entry["old"]))
+        for entry in store.journal(kind="checked", limit=1_000_000)
+        if entry.get("relation") in ("contradicts", "supersedes")
+    }
+    origins: dict[str, int] = {}
+    project_wide = 0
+    root = graph.default_focus()
+    for conflict in store.list_conflicts(open_only=True):
+        nodes = {store.get_statement(statement_id).node for statement_id in conflict.statements}
+        from_checker = "checker" in conflict.note or frozenset(conflict.statements) in by_checker
+        origin = ("checker, " if from_checker else "slot check, ") + ("two nodes" if len(nodes) > 1 else "one slot")
+        origins[origin] = origins.get(origin, 0) + 1
+        project_wide += nodes == {root}
+    return {"conflicts_by_origin": dict(sorted(origins.items())), "conflicts_on_the_project_node": project_wide}
+
+
+def conflict_sample(graph, size: int = 30, seed: int = 17) -> list[dict]:
+    rng = random.Random(seed)
+    conflicts = graph.store.list_conflicts(open_only=True)
+    sample = []
+    for conflict in rng.sample(conflicts, min(size, len(conflicts))):
+        statements = [graph.store.get_statement(statement_id) for statement_id in conflict.statements]
+        sample.append(
+            {
+                "kind": conflict.kind,
+                "note": conflict.note,
+                "statements": [f"{graph.path(s.node)} | {s.label} = {s.value} :: {s.text}" for s in statements],
+            }
+        )
+    return sample
 
 
 def placement_sample(graph, nodes, size: int = 50, seed: int = 13) -> list[dict]:
@@ -260,7 +299,23 @@ def write_sample(result: dict, path: Path) -> None:
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
+def write_conflicts(result: dict, path: Path) -> None:
+    lines = [
+        "# Scale test: open conflicts for human review",
+        "",
+        "A random sample of the conflicts that were open at the end. Judge whether each one is a real",
+        "contradiction that a human should decide.",
+        "",
+    ]
+    for index, item in enumerate(result["conflict_sample"], 1):
+        lines.append(f"**{index}. {item['kind']}** - {item['note'] or 'no note'}")
+        lines += [f"- {statement}" for statement in item["statements"]]
+        lines.append("")
+    path.write_text("\n".join(lines), encoding="utf-8")
+
+
 def save(result: dict, folder: Path) -> None:
     folder.mkdir(parents=True, exist_ok=True)
     (folder / "scale.json").write_text(json.dumps(result, indent=1, ensure_ascii=False), encoding="utf-8")
     write_sample(result, folder / "scale-placements.md")
+    write_conflicts(result, folder / "scale-conflicts.md")
