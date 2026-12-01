@@ -44,6 +44,9 @@ class Embedder(Protocol):
 
     def embed_one(self, text: str) -> np.ndarray: ...
 
+    def load(self) -> None:
+        """Make the model usable now. On the very first start this downloads it."""
+
 
 class _Cached:
     """Shared single-text cache: a prompt is embedded once for statements and documents."""
@@ -54,6 +57,9 @@ class _Cached:
 
     def embed(self, texts: Sequence[str]) -> np.ndarray:
         raise NotImplementedError
+
+    def load(self) -> None:
+        """Nothing to load by default."""
 
     def embed_one(self, text: str) -> np.ndarray:
         with self._cache_lock:
@@ -103,53 +109,63 @@ class HashEmbedder(_Cached):
 
 
 class FastEmbedder(_Cached):
-    """``paraphrase-multilingual-MiniLM-L12-v2`` through fastembed, loaded on first use."""
+    """``paraphrase-multilingual-MiniLM-L12-v2`` through fastembed.
+
+    With ``on_demand`` the model is loaded by whoever needs it first. A service
+    turns that off and loads in the background instead: a prompt must never wait
+    for a download, so until the model is there ``embed`` raises
+    ``EmbeddingUnavailable`` and reading falls back to full text.
+    """
 
     dim = EMBEDDING_DIM
 
-    def __init__(self, model: str = EMBEDDING_MODEL) -> None:
+    def __init__(self, model: str = EMBEDDING_MODEL, *, on_demand: bool = True) -> None:
         super().__init__()
         self.name = model
+        self.on_demand = on_demand
         self._model = None
         self._load_lock = threading.Lock()
         self._failure: str | None = None
 
-    def _load(self):
+    def load(self) -> None:
         if self._model is not None:
-            return self._model
+            return
         with self._load_lock:
-            if self._model is None:
-                try:
-                    from fastembed import TextEmbedding
+            if self._model is not None:
+                return
+            try:
+                from fastembed import TextEmbedding
 
-                    cache = paths.model_cache_dir()
-                    cache.mkdir(parents=True, exist_ok=True)
-                    with warnings.catch_warnings():
-                        warnings.simplefilter("ignore")
-                        self._model = TextEmbedding(self.name, cache_dir=str(cache))
-                    self._failure = None
-                except Exception as error:
-                    self._failure = f"{type(error).__name__}: {error}"
-                    raise EmbeddingUnavailable(self._failure) from error
-        return self._model
+                cache = paths.model_cache_dir()
+                cache.mkdir(parents=True, exist_ok=True)
+                with warnings.catch_warnings():
+                    warnings.simplefilter("ignore")
+                    self._model = TextEmbedding(self.name, cache_dir=str(cache))
+                self._failure = None
+            except Exception as error:
+                self._failure = f"{type(error).__name__}: {error}"
+                raise EmbeddingUnavailable(self._failure) from error
 
     def embed(self, texts: Sequence[str]) -> np.ndarray:
         if not texts:
             return np.zeros((0, self.dim), dtype=np.float32)
-        model = self._load()
-        return _unit(np.array(list(model.embed(list(texts), batch_size=64))))
+        if self._model is None:
+            if not self.on_demand:
+                raise EmbeddingUnavailable(self._failure or "the model is still loading")
+            self.load()
+        return _unit(np.array(list(self._model.embed(list(texts), batch_size=64))))
 
     @property
     def failure(self) -> str | None:
         return self._failure
 
 
-def get_embedder() -> Embedder:
+def get_embedder(*, on_demand: bool = True) -> Embedder:
     """The embedder selected by ``CG_EMBEDDER`` (``hash`` or a fastembed model name)."""
     choice = os.environ.get("CG_EMBEDDER", "").strip()
     if choice == "hash":
         return HashEmbedder()
-    return FastEmbedder(choice or EMBEDDING_MODEL)
+    return FastEmbedder(choice or EMBEDDING_MODEL, on_demand=on_demand)
 
 
 def section_text(title: str, heading: str, text: str) -> str:

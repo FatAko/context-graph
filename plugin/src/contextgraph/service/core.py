@@ -44,6 +44,8 @@ from .sessions import Session, Sessions
 log = logging.getLogger("contextgraph")
 
 CHECK_INTERVAL_SECONDS = 5.0
+#: How long to wait before trying again to load an embedding model that could not be loaded.
+EMBEDDER_RETRY_SECONDS = 60.0
 #: An explicit search may reach further down the ranking than automatic injection does.
 SEARCH_RELEVANCE_SHARE = 0.6
 NOT_BOUND = "This session is not bound to a context graph. Bind one with /context-graph <name>."
@@ -72,12 +74,14 @@ class Service:
         on_idle: Callable[[], None] | None = None,
     ):
         self.started = time.time()
-        self.embedder = embedder if embedder is not None else get_embedder()
+        # With background threads the model is loaded by the warm-up thread, never by a request.
+        self.embedder = embedder if embedder is not None else get_embedder(on_demand=not background)
         self.llm = llm or Llm()
         self.sessions = Sessions()
         self.counters: Counter[str] = Counter()
         self.last_error = ""
         self.embedder_state = "loading"
+        self._next_warm_up = 0.0
         self.last_request = time.time()
         self._graphs: dict[str, Graph] = {}
         self._readers: dict[str, tuple[str, Reader]] = {}
@@ -448,10 +452,12 @@ class Service:
             self.embedder_state = "disabled"
             return
         try:
+            self.embedder.load()
             self.embedder.embed(["warm up"])
             self.embedder_state = "ready"
         except EmbeddingUnavailable as error:
             self.embedder_state = f"unavailable: {error}"
+            self._next_warm_up = time.time() + EMBEDDER_RETRY_SECONDS
             log.warning("embedding model unavailable, reading falls back to full text: %s", error)
             return
         for graph in self.open_graphs():
@@ -480,8 +486,11 @@ class Service:
                         self.check(graph, self._routing_of(graph.name))
                 except Exception as error:
                     self._note("checker", error)
-            if self.embedder_state.startswith("unavailable"):
+            if self.embedder_state.startswith("unavailable") and time.time() >= self._next_warm_up:
                 self._warm_up()
+            if self.embedder_state == "ready":
+                for graph in self.open_graphs():  # statements written while the model was loading
+                    self._fill_vectors(graph)
             idle = time.time() - self.last_request
             if self._idle_seconds and idle > self._idle_seconds and self._on_idle is not None:
                 log.info("idle for %.1f h, shutting down", idle / 3600)

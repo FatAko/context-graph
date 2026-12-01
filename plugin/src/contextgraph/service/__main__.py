@@ -21,6 +21,10 @@ def main() -> int:
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
         stream=sys.stderr,
     )
+    # The model download of the first start reports through these; keep the log readable.
+    for noisy in ("httpx", "httpcore", "huggingface_hub", "fastembed"):
+        logging.getLogger(noisy).setLevel(logging.WARNING)
+    os.environ.setdefault("HF_HUB_DISABLE_PROGRESS_BARS", "1")
     os.environ.pop("CG_INTERNAL", None)
     stop = threading.Event()
     service = Service(on_idle=stop.set)

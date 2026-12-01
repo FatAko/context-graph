@@ -123,3 +123,12 @@ def test_fake_embedder_is_deterministic_and_normalized():
 def test_fake_embedder_shares_words():
     a, b, c = fake_embed(["status of the importer", "importer status", "weather tomorrow"])
     assert float(a @ b) > float(a @ c) + 0.3
+
+
+def test_a_service_embedder_never_loads_the_model_on_demand():
+    from contextgraph.embedding import EmbeddingUnavailable, FastEmbedder
+
+    embedder = FastEmbedder(on_demand=False)
+    with pytest.raises(EmbeddingUnavailable, match="still loading"):
+        embedder.embed(["a prompt must not wait for a download"])
+    assert embedder.embed([]).shape == (0, embedder.dim)

@@ -4,13 +4,14 @@ from __future__ import annotations
 
 import json
 import threading
+import time
 import urllib.error
 import urllib.request
 
 import pytest
 
 from contextgraph import client, paths
-from contextgraph.embedding import HashEmbedder
+from contextgraph.embedding import EmbeddingUnavailable, HashEmbedder
 from contextgraph.service import commands
 from contextgraph.service.core import NOT_BOUND, Service
 from contextgraph.service.http import Api, make_server
@@ -552,10 +553,80 @@ def test_background_threads_write_and_check(cg_home, tmp_path, script, monkeypat
         assert live.drain(timeout=10)
         graph = live.graph("northstar")
         assert graph.store.counts()["statements_active"] == 1
-        deadline = __import__("time").time() + 5
-        while graph.store.pending_checks(1) and __import__("time").time() < deadline:
-            __import__("time").sleep(0.05)
+        deadline = time.time() + 5
+        while graph.store.pending_checks(1) and time.time() < deadline:
+            time.sleep(0.05)
         assert graph.store.pending_checks(1) == []
+    finally:
+        live.close()
+
+
+class SlowModel(HashEmbedder):
+    """An embedding model whose first load takes as long as the test wants - like the download of a first start."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.arrived = threading.Event()
+        self.loaded = False
+
+    def load(self) -> None:
+        if not self.arrived.wait(10):
+            raise EmbeddingUnavailable("the download did not finish")
+        self.loaded = True
+
+    def embed(self, texts):
+        if not self.loaded:
+            raise EmbeddingUnavailable("the model is still loading")
+        return super().embed(texts)
+
+
+def test_nothing_waits_for_the_embedding_model_of_a_first_start(cg_home, tmp_path, script, monkeypatch):
+    write_graph()
+    monkeypatch.setattr("contextgraph.service.core.CHECK_INTERVAL_SECONDS", 0.05)
+    model = SlowModel()
+    live = Service(embedder=model, llm=ScriptedLlm(script, tmp_path), background=True, idle_hours=0)
+    try:
+        session = bound(live)
+        graph = live.graph("northstar")
+        probe = HashEmbedder().embed_one("indent")
+        assert live.embedder_state == "loading"
+        # Writing and reading work at once, by full text; nothing blocks on the download.
+        written = live.remember(session, graph, "We indent code with 4 spaces.", {"aspect": "Indentation", "value": "4 spaces"})
+        statement = written[0].statement
+        assert "We indent code with 4 spaces." in live.search(session, graph, "How do we indent code?")
+        assert graph.store.similarities(probe, [statement.id]) == {}
+        assert "(loading)" in live.status(session)["embedder"]
+
+        model.arrived.set()
+        deadline = time.time() + 5
+        while time.time() < deadline and not graph.store.similarities(probe, [statement.id]):
+            time.sleep(0.05)
+        assert live.embedder_state == "ready"
+        assert statement.id in graph.store.similarities(probe, [statement.id])
+    finally:
+        model.arrived.set()
+        live.close()
+
+
+def test_an_unavailable_model_is_retried_later_not_on_every_request(cg_home, tmp_path, script, monkeypatch):
+    monkeypatch.setattr("contextgraph.service.core.CHECK_INTERVAL_SECONDS", 0.05)
+    attempts = []
+
+    class Offline(HashEmbedder):
+        def load(self) -> None:
+            attempts.append(time.time())
+            raise EmbeddingUnavailable("no network")
+
+    live = Service(embedder=Offline(), llm=ScriptedLlm(script, tmp_path), background=True, idle_hours=0)
+    try:
+        time.sleep(0.4)  # several check rounds
+        assert len(attempts) == 1 and live.embedder_state == "unavailable: no network"
+        monkeypatch.setattr("contextgraph.service.core.EMBEDDER_RETRY_SECONDS", 0.0)
+        live._next_warm_up = 0.0
+        deadline = time.time() + 3
+        while len(attempts) < 2 and time.time() < deadline:
+            time.sleep(0.05)
+        assert len(attempts) >= 2
     finally:
         live.close()
 
