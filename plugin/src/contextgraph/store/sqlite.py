@@ -1,0 +1,1242 @@
+"""GraphStore on SQLite: WAL mode, FTS5 full text, exact in-memory vectors.
+
+The database is the single source of truth. Three things are derived from it
+and kept in step by this module only:
+
+* the full-text tables, which hold *active* statements and current sections,
+* the in-memory vector indexes, likewise,
+* the in-memory node tree (ids, names, aliases, parents) that makes chains,
+  subtrees and name lookups free of SQL.
+
+After a rollback all derived state is rebuilt from the database.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+import sqlite3
+import threading
+import time
+from collections import deque
+from collections.abc import Collection, Iterable, Iterator, Sequence
+from contextlib import contextmanager
+from pathlib import Path
+
+import numpy as np
+
+from ..constants import (
+    EMBEDDING_DIM,
+    ROOT_ID,
+    ROOT_NAME,
+    ROOT_TYPE,
+    STATUS_ACTIVE,
+    STATUSES,
+)
+from ..model import (
+    Conflict,
+    Document,
+    Edge,
+    Hit,
+    Neighborhood,
+    Node,
+    Section,
+    Statement,
+    StatementDraft,
+    aspect_label,
+)
+from ..text import fts_terms, is_valid_id, match_key, norm, tokens
+from .base import Direction, GraphStore, StoreError
+from .vectors import VectorIndex, from_blob, to_blob
+
+#: Pseudo edge type for the hierarchy in neighbourhoods (child -> parent).
+HIERARCHY_EDGE = "CHILD_OF"
+
+#: Terms that occur in more statements than this are dropped from full-text
+#: queries when rarer terms remain: they cost time and carry no signal.
+COMMON_TERM_DOCS = 2000
+
+_CHUNK = 500
+_JOURNAL_KEEP = 5000
+
+_SCHEMA = """
+CREATE TABLE IF NOT EXISTS node(
+  rowid INTEGER PRIMARY KEY,
+  id TEXT NOT NULL UNIQUE,
+  name TEXT NOT NULL,
+  key TEXT NOT NULL,
+  type TEXT NOT NULL,
+  parent INTEGER REFERENCES node(rowid),
+  description TEXT NOT NULL DEFAULT '',
+  scaffold INTEGER NOT NULL DEFAULT 0,
+  unassigned INTEGER NOT NULL DEFAULT 0,
+  created_at REAL NOT NULL
+);
+CREATE INDEX IF NOT EXISTS node_parent ON node(parent);
+
+CREATE TABLE IF NOT EXISTS alias(
+  key TEXT NOT NULL,
+  node INTEGER NOT NULL REFERENCES node(rowid),
+  alias TEXT NOT NULL,
+  PRIMARY KEY(key, node)
+) WITHOUT ROWID;
+
+CREATE TABLE IF NOT EXISTS statement(
+  id INTEGER PRIMARY KEY,
+  node INTEGER NOT NULL REFERENCES node(rowid),
+  aspect TEXT NOT NULL,
+  aspect_key TEXT NOT NULL,
+  view TEXT NOT NULL DEFAULT '',
+  view_key TEXT NOT NULL DEFAULT '',
+  value TEXT NOT NULL,
+  value_key TEXT NOT NULL,
+  text TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  modality TEXT NOT NULL,
+  activity TEXT NOT NULL,
+  polarity TEXT NOT NULL DEFAULT '+',
+  revision INTEGER NOT NULL DEFAULT 0,
+  cardinality TEXT NOT NULL,
+  free_aspect INTEGER NOT NULL DEFAULT 0,
+  status TEXT NOT NULL DEFAULT 'active',
+  replaced_by INTEGER,
+  source TEXT NOT NULL,
+  author TEXT NOT NULL DEFAULT '',
+  session TEXT NOT NULL DEFAULT '',
+  document TEXT NOT NULL DEFAULT '',
+  created_at REAL NOT NULL,
+  vector BLOB
+);
+CREATE INDEX IF NOT EXISTS statement_slot ON statement(node, aspect_key, view_key, status);
+CREATE INDEX IF NOT EXISTS statement_status ON statement(status);
+
+CREATE VIRTUAL TABLE IF NOT EXISTS statement_fts
+  USING fts5(text, context, tokenize="unicode61 remove_diacritics 0");
+CREATE VIRTUAL TABLE IF NOT EXISTS statement_vocab USING fts5vocab(statement_fts, 'row');
+
+CREATE TABLE IF NOT EXISTS edge(
+  id INTEGER PRIMARY KEY,
+  source INTEGER NOT NULL REFERENCES node(rowid),
+  type TEXT NOT NULL,
+  target INTEGER NOT NULL REFERENCES node(rowid),
+  statement INTEGER NOT NULL,
+  active INTEGER NOT NULL DEFAULT 1,
+  UNIQUE(source, type, target, statement)
+);
+CREATE INDEX IF NOT EXISTS edge_source ON edge(source, active);
+CREATE INDEX IF NOT EXISTS edge_target ON edge(target, active);
+CREATE INDEX IF NOT EXISTS edge_statement ON edge(statement);
+
+CREATE TABLE IF NOT EXISTS document(
+  rowid INTEGER PRIMARY KEY,
+  key TEXT NOT NULL UNIQUE,
+  title TEXT NOT NULL,
+  node INTEGER REFERENCES node(rowid),
+  text TEXT NOT NULL,
+  digest TEXT NOT NULL,
+  version INTEGER NOT NULL DEFAULT 1,
+  author TEXT NOT NULL DEFAULT '',
+  created_at REAL NOT NULL,
+  updated_at REAL NOT NULL
+);
+CREATE INDEX IF NOT EXISTS document_node ON document(node);
+
+CREATE TABLE IF NOT EXISTS document_version(
+  document INTEGER NOT NULL REFERENCES document(rowid),
+  version INTEGER NOT NULL,
+  title TEXT NOT NULL,
+  text TEXT NOT NULL,
+  digest TEXT NOT NULL,
+  author TEXT NOT NULL DEFAULT '',
+  created_at REAL NOT NULL,
+  PRIMARY KEY(document, version)
+) WITHOUT ROWID;
+
+CREATE TABLE IF NOT EXISTS section(
+  id INTEGER PRIMARY KEY,
+  document INTEGER NOT NULL REFERENCES document(rowid),
+  idx INTEGER NOT NULL,
+  heading TEXT NOT NULL,
+  text TEXT NOT NULL,
+  vector BLOB
+);
+CREATE INDEX IF NOT EXISTS section_document ON section(document);
+
+CREATE VIRTUAL TABLE IF NOT EXISTS section_fts
+  USING fts5(text, context, tokenize="unicode61 remove_diacritics 0");
+
+CREATE TABLE IF NOT EXISTS conflict(
+  id INTEGER PRIMARY KEY,
+  kind TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'open',
+  note TEXT NOT NULL DEFAULT '',
+  winner INTEGER,
+  created_at REAL NOT NULL,
+  resolved_at REAL
+);
+CREATE TABLE IF NOT EXISTS conflict_statement(
+  conflict INTEGER NOT NULL REFERENCES conflict(id),
+  statement INTEGER NOT NULL,
+  PRIMARY KEY(conflict, statement)
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS conflict_statement_statement ON conflict_statement(statement);
+
+CREATE TABLE IF NOT EXISTS check_queue(statement INTEGER PRIMARY KEY, queued_at REAL NOT NULL);
+CREATE TABLE IF NOT EXISTS checked_pair(
+  a INTEGER NOT NULL,
+  b INTEGER NOT NULL,
+  verdict TEXT NOT NULL,
+  PRIMARY KEY(a, b)
+) WITHOUT ROWID;
+
+CREATE TABLE IF NOT EXISTS journal(id INTEGER PRIMARY KEY, at REAL NOT NULL, kind TEXT NOT NULL, data TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID;
+"""
+
+_STATEMENT_COLUMNS = (
+    "s.id, s.node, s.aspect, s.view, s.value, s.value_key, s.text, s.kind, s.modality, s.activity, "
+    "s.polarity, s.revision, s.cardinality, s.free_aspect, s.status, s.replaced_by, s.source, s.author, "
+    "s.session, s.document, s.created_at"
+)
+
+
+def _chunks(items: Sequence, size: int = _CHUNK) -> Iterator[Sequence]:
+    for start in range(0, len(items), size):
+        yield items[start : start + size]
+
+
+def _marks(count: int) -> str:
+    return ",".join("?" * count)
+
+
+def _searchable(*parts: str) -> str:
+    """Text as it goes into the full-text index: our own normal form, space separated."""
+    return " ".join(token for part in parts for token in tokens(part))
+
+
+class SQLiteStore(GraphStore):
+    """One graph in one SQLite file (or ``:memory:`` for tests)."""
+
+    def __init__(self, path: str | Path = ":memory:", *, dim: int = EMBEDDING_DIM):
+        self.path = str(path)
+        if self.path != ":memory:":
+            Path(self.path).parent.mkdir(parents=True, exist_ok=True)
+        self._lock = threading.RLock()
+        self._depth = 0
+        self._dim = dim
+        self._db = sqlite3.connect(self.path, check_same_thread=False, isolation_level=None)
+        self._db.execute("PRAGMA journal_mode=WAL")
+        self._db.execute("PRAGMA synchronous=NORMAL")
+        self._db.execute("PRAGMA busy_timeout=5000")
+        self._db.execute("PRAGMA foreign_keys=ON")
+        self._db.executescript(_SCHEMA)
+        self._db.execute("CREATE TEMP TABLE IF NOT EXISTS scope(node INTEGER PRIMARY KEY)")
+        if self._db.execute("SELECT 1 FROM node WHERE id=?", (ROOT_ID,)).fetchone() is None:
+            self._db.execute(
+                "INSERT INTO node(id, name, key, type, parent, scaffold, created_at) VALUES(?,?,?,?,NULL,1,?)",
+                (ROOT_ID, ROOT_NAME, match_key(ROOT_NAME), ROOT_TYPE, time.time()),
+            )
+        self._revision = 0
+        self._load_derived_state()
+
+    # --- derived state -----------------------------------------------------------
+
+    def _load_derived_state(self) -> None:
+        """Rebuild the node tree and the vector indexes from the database."""
+        self._nodes: dict[str, Node] = {}
+        self._row_of: dict[str, int] = {}
+        self._id_of: dict[int, str] = {}
+        self._children: dict[str, list[str]] = {}
+        self._by_key: dict[str, set[str]] = {}
+        rows = self._db.execute(
+            "SELECT rowid, id, name, type, parent, description, scaffold, unassigned, created_at FROM node ORDER BY rowid"
+        ).fetchall()
+        for rowid, node_id, *_ in rows:
+            self._row_of[node_id] = rowid
+            self._id_of[rowid] = node_id
+        aliases: dict[int, list[str]] = {}
+        for rowid, alias in self._db.execute("SELECT node, alias FROM alias ORDER BY node, alias"):
+            aliases.setdefault(rowid, []).append(alias)
+        for rowid, node_id, name, type_, parent, description, scaffold, unassigned, created_at in rows:
+            node = Node(
+                id=node_id,
+                name=name,
+                type=type_,
+                parent=self._id_of.get(parent) if parent is not None else None,
+                aliases=tuple(aliases.get(rowid, ())),
+                description=description,
+                scaffold=bool(scaffold),
+                unassigned=bool(unassigned),
+                created_at=created_at,
+            )
+            self._remember(node)
+        self._vectors = VectorIndex(self._dim)
+        for statement_id, node_row, blob in self._db.execute(
+            "SELECT id, node, vector FROM statement WHERE status=? AND vector IS NOT NULL", (STATUS_ACTIVE,)
+        ):
+            self._vectors.add(statement_id, from_blob(blob), node_row)
+        self._section_vectors = VectorIndex(self._dim)
+        for section_id, node_row, blob in self._db.execute(
+            "SELECT c.id, COALESCE(d.node, 0), c.vector FROM section c JOIN document d ON d.rowid=c.document "
+            "WHERE c.vector IS NOT NULL"
+        ):
+            self._section_vectors.add(section_id, from_blob(blob), node_row)
+        self._revision += 1
+
+    def _remember(self, node: Node) -> None:
+        self._nodes[node.id] = node
+        self._children.setdefault(node.id, [])
+        if node.parent is not None:
+            siblings = self._children.setdefault(node.parent, [])
+            if node.id not in siblings:
+                siblings.append(node.id)
+        for key in self._keys_of(node):
+            self._by_key.setdefault(key, set()).add(node.id)
+
+    def _forget(self, node: Node) -> None:
+        self._nodes.pop(node.id, None)
+        if node.parent is not None and node.id in self._children.get(node.parent, ()):
+            self._children[node.parent].remove(node.id)
+        for key in self._keys_of(node):
+            holders = self._by_key.get(key)
+            if holders:
+                holders.discard(node.id)
+                if not holders:
+                    del self._by_key[key]
+
+    @staticmethod
+    def _keys_of(node: Node) -> set[str]:
+        keys = {match_key(node.name), match_key(node.id), *(match_key(a) for a in node.aliases)}
+        keys.discard("")
+        return keys
+
+    def _replace(self, old: Node, new: Node) -> Node:
+        self._forget(old)
+        self._remember(new)
+        self._revision += 1
+        return new
+
+    def _row(self, node_id: str) -> int:
+        try:
+            return self._row_of[node_id]
+        except KeyError:
+            raise StoreError(f"unknown node '{node_id}'") from None
+
+    def _rows(self, node_ids: Collection[str]) -> list[int]:
+        return [self._row_of[node_id] for node_id in node_ids if node_id in self._row_of]
+
+    # --- lifecycle ---------------------------------------------------------------
+
+    @contextmanager
+    def transaction(self) -> Iterator[None]:
+        with self._lock:
+            depth = self._depth
+            self._db.execute("BEGIN IMMEDIATE" if depth == 0 else f"SAVEPOINT level{depth}")
+            self._depth += 1
+            try:
+                yield
+            except BaseException:
+                self._depth -= 1
+                if depth == 0:
+                    self._db.execute("ROLLBACK")
+                else:
+                    self._db.execute(f"ROLLBACK TO level{depth}")
+                    self._db.execute(f"RELEASE level{depth}")
+                self._load_derived_state()
+                raise
+            else:
+                self._depth -= 1
+                self._db.execute("COMMIT" if depth == 0 else f"RELEASE level{depth}")
+
+    def close(self) -> None:
+        with self._lock:
+            self._db.close()
+
+    def revision(self) -> int:
+        return self._revision
+
+    # --- nodes -------------------------------------------------------------------
+
+    def get_node(self, node_id: str) -> Node | None:
+        with self._lock:
+            return self._nodes.get(node_id)
+
+    def find_nodes(
+        self,
+        *,
+        name: str | None = None,
+        alias: str | None = None,
+        pattern: str | None = None,
+        type: str | None = None,
+        limit: int = 50,
+    ) -> list[Node]:
+        with self._lock:
+            pool: list[Node] | None = None
+            if name is not None:
+                key = match_key(name)
+                pool = [n for n in self._nodes_by_key(key) if match_key(n.name) == key]
+            if alias is not None:
+                key = match_key(alias)
+                source = self._nodes_by_key(key) if pool is None else pool
+                pool = [n for n in source if key in {match_key(a) for a in n.aliases}]
+            if pool is None:
+                pool = list(self._nodes.values())
+            if pattern is not None:
+                try:
+                    regex = re.compile(pattern, re.IGNORECASE)
+                except re.error as error:
+                    raise StoreError(f"invalid pattern: {error}") from None
+                pool = [n for n in pool if any(regex.search(t) for t in (n.id, n.name, *n.aliases))]
+            if type is not None:
+                pool = [n for n in pool if n.type == type]
+            pool.sort(key=lambda n: self._row_of[n.id])
+            return pool[:limit]
+
+    def _nodes_by_key(self, key: str) -> list[Node]:
+        return [self._nodes[node_id] for node_id in self._by_key.get(key, ())]
+
+    def lookup(self, keys: Iterable[str]) -> dict[str, list[Node]]:
+        with self._lock:
+            found = {}
+            for key in keys:
+                holders = self._by_key.get(key)
+                if holders:
+                    found[key] = sorted((self._nodes[i] for i in holders), key=lambda n: self._row_of[n.id])
+            return found
+
+    def nodes(
+        self, *, type: str | None = None, unassigned: bool | None = None, scaffold: bool | None = None
+    ) -> list[Node]:
+        with self._lock:
+            return [
+                node
+                for node in self._nodes.values()
+                if (type is None or node.type == type)
+                and (unassigned is None or node.unassigned == unassigned)
+                and (scaffold is None or node.scaffold == scaffold)
+            ]
+
+    def create_node(self, node: Node) -> Node:
+        if not is_valid_id(node.id):
+            raise StoreError(f"invalid node id '{node.id}'")
+        if not node.name.strip():
+            raise StoreError("a node needs a name")
+        with self.transaction():
+            if node.id in self._nodes:
+                raise StoreError(f"node '{node.id}' already exists")
+            parent = node.parent or ROOT_ID
+            now = node.created_at or time.time()
+            cursor = self._db.execute(
+                "INSERT INTO node(id, name, key, type, parent, description, scaffold, unassigned, created_at) "
+                "VALUES(?,?,?,?,?,?,?,?,?)",
+                (
+                    node.id,
+                    node.name.strip(),
+                    match_key(node.name),
+                    node.type,
+                    self._row(parent),
+                    node.description,
+                    int(node.scaffold),
+                    int(node.unassigned),
+                    now,
+                ),
+            )
+            rowid = cursor.lastrowid
+            self._row_of[node.id] = rowid
+            self._id_of[rowid] = node.id
+            aliases = self._write_aliases(rowid, node.aliases, node.name)
+            stored = node.with_changes(name=node.name.strip(), parent=parent, aliases=aliases, created_at=now)
+            self._remember(stored)
+            self._revision += 1
+            return stored
+
+    def _write_aliases(self, rowid: int, aliases: Iterable[str], name: str) -> tuple[str, ...]:
+        self._db.execute("DELETE FROM alias WHERE node=?", (rowid,))
+        kept: dict[str, str] = {}
+        for alias in aliases:
+            key = match_key(alias)
+            if key and key != match_key(name):
+                kept.setdefault(key, alias.strip())
+        self._db.executemany(
+            "INSERT INTO alias(key, node, alias) VALUES(?,?,?)", [(key, rowid, alias) for key, alias in kept.items()]
+        )
+        return tuple(sorted(kept.values()))
+
+    def update_node(
+        self,
+        node_id: str,
+        *,
+        name: str | None = None,
+        type: str | None = None,
+        aliases: Sequence[str] | None = None,
+        description: str | None = None,
+        scaffold: bool | None = None,
+    ) -> Node:
+        with self.transaction():
+            old = self._require(node_id)
+            rowid = self._row(node_id)
+            new_name = (name or old.name).strip()
+            new_aliases = old.aliases if aliases is None else tuple(aliases)
+            if name is not None or aliases is not None:
+                new_aliases = self._write_aliases(rowid, new_aliases, new_name)
+            new = old.with_changes(
+                name=new_name,
+                type=type or old.type,
+                aliases=new_aliases,
+                description=old.description if description is None else description,
+                scaffold=old.scaffold if scaffold is None else scaffold,
+            )
+            self._db.execute(
+                "UPDATE node SET name=?, key=?, type=?, description=?, scaffold=? WHERE rowid=?",
+                (new.name, match_key(new.name), new.type, new.description, int(new.scaffold), rowid),
+            )
+            self._replace(old, new)
+            if (new.name, new.aliases) != (old.name, old.aliases):
+                self._reindex_node(rowid, new)
+            return new
+
+    def _reindex_node(self, rowid: int, node: Node) -> None:
+        """The node name is part of each statement's search context; keep it current."""
+        rows = self._db.execute(
+            "SELECT id, aspect, view, value, text FROM statement WHERE node=? AND status=?", (rowid, STATUS_ACTIVE)
+        ).fetchall()
+        for statement_id, aspect, view, value, text in rows:
+            self._db.execute("DELETE FROM statement_fts WHERE rowid=?", (statement_id,))
+            self._index_text(statement_id, node, aspect, view, value, text)
+
+    def move_node(self, node_id: str, parent_id: str) -> Node:
+        with self.transaction():
+            old = self._require(node_id)
+            self._require(parent_id)
+            if node_id == ROOT_ID:
+                raise StoreError("the root cannot be moved")
+            if parent_id == node_id or any(a.id == node_id for a in self.ancestors(parent_id)):
+                raise StoreError(f"moving '{node_id}' below '{parent_id}' would create a cycle")
+            if old.parent == parent_id:
+                return old
+            self._db.execute("UPDATE node SET parent=? WHERE rowid=?", (self._row(parent_id), self._row(node_id)))
+            return self._replace(old, old.with_changes(parent=parent_id))
+
+    def mark_unassigned(self, node_id: str, unassigned: bool = True) -> Node:
+        with self.transaction():
+            old = self._require(node_id)
+            if old.unassigned == unassigned:
+                return old
+            self._db.execute("UPDATE node SET unassigned=? WHERE rowid=?", (int(unassigned), self._row(node_id)))
+            return self._replace(old, old.with_changes(unassigned=unassigned))
+
+    def remove_empty_node(self, node_id: str) -> bool:
+        with self.transaction():
+            node = self._nodes.get(node_id)
+            if node is None or node_id == ROOT_ID or self._children.get(node_id):
+                return False
+            rowid = self._row(node_id)
+            holds_data = self._db.execute(
+                "SELECT EXISTS(SELECT 1 FROM statement WHERE node=?1) OR EXISTS(SELECT 1 FROM document WHERE node=?1) "
+                "OR EXISTS(SELECT 1 FROM edge WHERE source=?1 OR target=?1)",
+                (rowid,),
+            ).fetchone()[0]
+            if holds_data:
+                return False
+            self._db.execute("DELETE FROM alias WHERE node=?", (rowid,))
+            self._db.execute("DELETE FROM node WHERE rowid=?", (rowid,))
+            self._forget(node)
+            self._children.pop(node_id, None)
+            del self._row_of[node_id]
+            del self._id_of[rowid]
+            self._revision += 1
+            return True
+
+    def _require(self, node_id: str) -> Node:
+        node = self._nodes.get(node_id)
+        if node is None:
+            raise StoreError(f"unknown node '{node_id}'")
+        return node
+
+    def ancestors(self, node_id: str) -> list[Node]:
+        with self._lock:
+            chain, current = [], self._nodes.get(node_id)
+            while current is not None and current.parent is not None:
+                current = self._nodes.get(current.parent)
+                if current is None or len(chain) > 64:
+                    break
+                chain.append(current)
+            return chain
+
+    def children(self, node_id: str) -> list[Node]:
+        with self._lock:
+            return [self._nodes[child] for child in self._children.get(node_id, ())]
+
+    def descendants(self, node_id: str) -> list[Node]:
+        with self._lock:
+            found, queue = [], deque(self._children.get(node_id, ()))
+            while queue:
+                current = queue.popleft()
+                found.append(self._nodes[current])
+                queue.extend(self._children.get(current, ()))
+            return found
+
+    def node_load(self, node_ids: Collection[str]) -> dict[str, int]:
+        with self._lock:
+            load = dict.fromkeys(node_ids, 0)
+            rows = self._rows(node_ids)
+            for chunk in _chunks(rows):
+                for table in ("statement", "document"):
+                    for rowid, count in self._db.execute(
+                        f"SELECT node, COUNT(*) FROM {table} WHERE node IN ({_marks(len(chunk))}) GROUP BY node", chunk
+                    ):
+                        load[self._id_of[rowid]] += count
+            return load
+
+    # --- statements --------------------------------------------------------------
+
+    def add_statement(self, draft: StatementDraft, vector: np.ndarray | None = None) -> Statement:
+        if draft.status not in STATUSES:
+            raise StoreError(f"unknown status '{draft.status}'")
+        with self.transaction():
+            node = self._require(draft.node)
+            node_row = self._row(draft.node)
+            created_at = draft.created_at if draft.created_at is not None else time.time()
+            cursor = self._db.execute(
+                "INSERT INTO statement(node, aspect, aspect_key, view, view_key, value, value_key, text, kind, "
+                "modality, activity, polarity, revision, cardinality, free_aspect, status, replaced_by, source, "
+                "author, session, document, created_at, vector) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                (
+                    node_row,
+                    draft.aspect,
+                    norm(draft.aspect),
+                    draft.view,
+                    norm(draft.view),
+                    draft.value,
+                    draft.value_key,
+                    draft.text,
+                    draft.kind,
+                    draft.modality,
+                    draft.activity,
+                    draft.polarity,
+                    int(draft.revision),
+                    draft.cardinality,
+                    int(draft.free_aspect),
+                    draft.status,
+                    draft.replaced_by,
+                    draft.source,
+                    draft.author,
+                    draft.session,
+                    draft.document,
+                    created_at,
+                    None if vector is None else to_blob(vector),
+                ),
+            )
+            statement_id = cursor.lastrowid
+            if draft.status == STATUS_ACTIVE:
+                self._index_text(statement_id, node, draft.aspect, draft.view, draft.value, draft.text)
+                if vector is not None:
+                    self._vectors.add(statement_id, vector, node_row)
+            return self._statement(statement_id)
+
+    def _index_text(self, statement_id: int, node: Node, aspect: str, view: str, value: str, text: str) -> None:
+        self._db.execute(
+            "INSERT INTO statement_fts(rowid, text, context) VALUES(?,?,?)",
+            (
+                statement_id,
+                _searchable(text),
+                _searchable(node.name, *node.aliases, aspect_label(aspect, view), value),
+            ),
+        )
+
+    def _statement(self, statement_id: int) -> Statement:
+        row = self._db.execute(
+            f"SELECT {_STATEMENT_COLUMNS} FROM statement s WHERE s.id=?", (statement_id,)
+        ).fetchone()
+        if row is None:
+            raise StoreError(f"unknown statement #{statement_id}")
+        return self._to_statement(row)
+
+    def _to_statement(self, row: tuple) -> Statement:
+        return Statement(
+            id=row[0],
+            node=self._id_of[row[1]],
+            aspect=row[2],
+            view=row[3],
+            value=row[4],
+            value_key=row[5],
+            text=row[6],
+            kind=row[7],
+            modality=row[8],
+            activity=row[9],
+            polarity=row[10],
+            revision=bool(row[11]),
+            cardinality=row[12],
+            free_aspect=bool(row[13]),
+            status=row[14],
+            replaced_by=row[15],
+            source=row[16],
+            author=row[17],
+            session=row[18],
+            document=row[19],
+            created_at=row[20],
+        )
+
+    def get_statement(self, statement_id: int) -> Statement | None:
+        with self._lock:
+            row = self._db.execute(
+                f"SELECT {_STATEMENT_COLUMNS} FROM statement s WHERE s.id=?", (statement_id,)
+            ).fetchone()
+            return None if row is None else self._to_statement(row)
+
+    def get_statements(self, statement_ids: Iterable[int]) -> list[Statement]:
+        ids = list(dict.fromkeys(statement_ids))
+        with self._lock:
+            found: dict[int, Statement] = {}
+            for chunk in _chunks(ids):
+                for row in self._db.execute(
+                    f"SELECT {_STATEMENT_COLUMNS} FROM statement s WHERE s.id IN ({_marks(len(chunk))})", chunk
+                ):
+                    found[row[0]] = self._to_statement(row)
+            return [found[i] for i in ids if i in found]
+
+    def set_status(self, statement_id: int, status: str, *, replaced_by: int | None = None) -> Statement:
+        if status not in STATUSES:
+            raise StoreError(f"unknown status '{status}'")
+        with self.transaction():
+            row = self._db.execute(
+                "SELECT status, node, aspect, view, value, text, vector FROM statement WHERE id=?", (statement_id,)
+            ).fetchone()
+            if row is None:
+                raise StoreError(f"unknown statement #{statement_id}")
+            old_status, node_row, aspect, view, value, text, blob = row
+            self._db.execute(
+                "UPDATE statement SET status=?, replaced_by=? WHERE id=?",
+                (status, None if status == STATUS_ACTIVE else replaced_by, statement_id),
+            )
+            was_active, is_active = old_status == STATUS_ACTIVE, status == STATUS_ACTIVE
+            if was_active and not is_active:
+                self._db.execute("DELETE FROM statement_fts WHERE rowid=?", (statement_id,))
+                self._vectors.remove(statement_id)
+                self._db.execute("UPDATE edge SET active=0 WHERE statement=?", (statement_id,))
+            elif is_active and not was_active:
+                self._index_text(statement_id, self._nodes[self._id_of[node_row]], aspect, view, value, text)
+                if blob is not None:
+                    self._vectors.add(statement_id, from_blob(blob), node_row)
+                self._db.execute("UPDATE edge SET active=1 WHERE statement=?", (statement_id,))
+            return self._statement(statement_id)
+
+    def statements_for(
+        self,
+        node_ids: Collection[str] | None,
+        *,
+        active_only: bool = True,
+        aspect: str | None = None,
+        view: str | None = None,
+    ) -> list[Statement]:
+        conditions, arguments = [], []
+        if active_only:
+            conditions.append("s.status=?")
+            arguments.append(STATUS_ACTIVE)
+        if aspect is not None:
+            conditions.append("s.aspect_key=?")
+            arguments.append(norm(aspect))
+        if view is not None:
+            conditions.append("s.view_key=?")
+            arguments.append(norm(view))
+        with self._lock:
+            if node_ids is None:
+                where = f"WHERE {' AND '.join(conditions)}" if conditions else ""
+                rows = self._db.execute(f"SELECT {_STATEMENT_COLUMNS} FROM statement s {where}", arguments).fetchall()
+            else:
+                rows = []
+                for chunk in _chunks(self._rows(node_ids)):
+                    where = " AND ".join([f"s.node IN ({_marks(len(chunk))})", *conditions])
+                    rows += self._db.execute(
+                        f"SELECT {_STATEMENT_COLUMNS} FROM statement s WHERE {where}", [*chunk, *arguments]
+                    ).fetchall()
+            rows.sort(key=lambda row: row[0])
+            return [self._to_statement(row) for row in rows]
+
+    # --- search ------------------------------------------------------------------
+
+    def _match_expression(self, query: str, expand: Sequence[str], vocabulary: str) -> str:
+        terms = fts_terms(query, expand)
+        if len(terms) > 1:
+            words = [t.strip('"') for t in terms if " " not in t]
+            common = set()
+            for chunk in _chunks(words):
+                for term, docs in self._db.execute(
+                    f"SELECT term, doc FROM {vocabulary} WHERE term IN ({_marks(len(chunk))})", chunk
+                ):
+                    if docs > COMMON_TERM_DOCS:
+                        common.add(term)
+            rare = [t for t in terms if t.strip('"') not in common]
+            if rare:
+                terms = rare
+        return " OR ".join(terms)
+
+    def _fill_scope(self, scope: Collection[str]) -> None:
+        self._db.execute("DELETE FROM temp.scope")
+        self._db.executemany("INSERT OR IGNORE INTO temp.scope(node) VALUES(?)", [(r,) for r in self._rows(scope)])
+
+    def search_text(
+        self, query: str, *, scope: Collection[str] | None = None, limit: int = 40, expand: Sequence[str] = ()
+    ) -> list[Hit]:
+        with self._lock:
+            expression = self._match_expression(query, expand, "statement_vocab")
+            if not expression or (scope is not None and not scope):
+                return []
+            if scope is None:
+                sql = (
+                    "SELECT rowid, bm25(statement_fts, 1.0, 0.6) AS rank FROM statement_fts "
+                    "WHERE statement_fts MATCH ? ORDER BY rank, rowid LIMIT ?"
+                )
+            else:
+                self._fill_scope(scope)
+                sql = (
+                    "SELECT statement_fts.rowid, bm25(statement_fts, 1.0, 0.6) AS rank FROM statement_fts "
+                    "JOIN statement s ON s.id=statement_fts.rowid JOIN temp.scope c ON c.node=s.node "
+                    "WHERE statement_fts MATCH ? ORDER BY rank, statement_fts.rowid LIMIT ?"
+                )
+            return [Hit(rowid, -rank) for rowid, rank in self._db.execute(sql, (expression, limit))]
+
+    def search_vector(
+        self, vector: np.ndarray, *, scope: Collection[str] | None = None, limit: int = 40
+    ) -> list[Hit]:
+        with self._lock:
+            groups = None if scope is None else self._rows(scope)
+            return [Hit(key, score) for key, score in self._vectors.search(vector, limit, groups)]
+
+    def similarities(self, vector: np.ndarray, statement_ids: Collection[int]) -> dict[int, float]:
+        with self._lock:
+            return self._vectors.scores(vector, statement_ids)
+
+    def term_statistics(self, terms: Collection[str]) -> tuple[int, dict[str, int]]:
+        with self._lock:
+            total = self._db.execute("SELECT COUNT(*) FROM statement WHERE status=?", (STATUS_ACTIVE,)).fetchone()[0]
+            found: dict[str, int] = {}
+            for chunk in _chunks(list(dict.fromkeys(terms))):
+                found.update(
+                    self._db.execute(
+                        f"SELECT term, doc FROM statement_vocab WHERE term IN ({_marks(len(chunk))})", chunk
+                    )
+                )
+            return total, found
+
+    def aspect_usage(self, *, free_only: bool = False) -> list[tuple[str, int, list[str]]]:
+        with self._lock:
+            condition = "AND free_aspect=1" if free_only else ""
+            usage = []
+            groups = self._db.execute(
+                f"SELECT MIN(aspect), MIN(view), aspect_key, view_key, COUNT(*) AS uses FROM statement "
+                f"WHERE status=? {condition} GROUP BY aspect_key, view_key ORDER BY uses DESC, aspect_key LIMIT 200",
+                (STATUS_ACTIVE,),
+            ).fetchall()
+            for aspect, view, aspect_key, view_key, uses in groups:
+                examples = [
+                    value
+                    for (value,) in self._db.execute(
+                        "SELECT DISTINCT value FROM statement WHERE status=? AND aspect_key=? AND view_key=? "
+                        "ORDER BY id DESC LIMIT 3",
+                        (STATUS_ACTIVE, aspect_key, view_key),
+                    )
+                ]
+                usage.append((aspect_label(aspect, view), uses, examples))
+            return usage
+
+    def counts(self) -> dict[str, int]:
+        with self._lock:
+
+            def one(sql: str) -> int:
+                return self._db.execute(sql).fetchone()[0]
+
+            totals = {
+                "nodes": len(self._nodes) - 1,
+                "unassigned": sum(1 for n in self._nodes.values() if n.unassigned),
+                "edges": one("SELECT COUNT(*) FROM edge WHERE active=1"),
+                "documents": one("SELECT COUNT(*) FROM document"),
+                "conflicts_open": one("SELECT COUNT(*) FROM conflict WHERE status='open'"),
+                "check_queue": one("SELECT COUNT(*) FROM check_queue"),
+            }
+            by_status = dict(self._db.execute("SELECT status, COUNT(*) FROM statement GROUP BY status"))
+            for status in STATUSES:
+                totals[f"statements_{status}"] = by_status.get(status, 0)
+            return totals
+
+    # --- edges -------------------------------------------------------------------
+
+    def add_edge(self, edge: Edge) -> Edge:
+        with self.transaction():
+            source, target = self._row(edge.source), self._row(edge.target)
+            self._db.execute(
+                "INSERT OR IGNORE INTO edge(source, type, target, statement, active) VALUES(?,?,?,?,?)",
+                (source, edge.type, target, edge.statement, int(edge.active)),
+            )
+            edge_id = self._db.execute(
+                "SELECT id FROM edge WHERE source=? AND type=? AND target=? AND statement=?",
+                (source, edge.type, target, edge.statement),
+            ).fetchone()[0]
+            return Edge(edge.source, edge.type, edge.target, edge.statement, id=edge_id, active=edge.active)
+
+    def edges_of(self, node_ids: Collection[str], *, direction: Direction = "both") -> list[Edge]:
+        with self._lock:
+            found: dict[int, Edge] = {}
+            columns = [c for c, wanted in (("source", "out"), ("target", "in")) if direction in (wanted, "both")]
+            for chunk in _chunks(self._rows(node_ids)):
+                for column in columns:
+                    for edge_id, source, type_, target, statement in self._db.execute(
+                        f"SELECT id, source, type, target, statement FROM edge "
+                        f"WHERE active=1 AND {column} IN ({_marks(len(chunk))})",
+                        chunk,
+                    ):
+                        found[edge_id] = Edge(self._id_of[source], type_, self._id_of[target], statement, id=edge_id)
+            return [found[edge_id] for edge_id in sorted(found)]
+
+    def neighbors(self, node_id: str, *, depth: int = 1, max_fanout: int = 25, max_nodes: int = 60) -> Neighborhood:
+        with self._lock:
+            start = self._require(node_id)
+            hops: dict[str, int] = {start.id: 0}
+            edges: dict[tuple, Edge] = {}
+            truncated: dict[str, int] = {}
+            frontier = [start.id]
+            for hop in range(1, max(1, depth) + 1):
+                following: list[str] = []
+                for current in frontier:
+                    links = self._links(current)
+                    if current != start.id and len(links) > max_fanout:
+                        truncated["fan_out_cap"] = truncated.get("fan_out_cap", 0) + 1
+                        continue
+                    for edge in links:
+                        other = edge.target if edge.source == current else edge.source
+                        if other not in hops:
+                            if len(hops) >= max_nodes:
+                                truncated["node_cap"] = truncated.get("node_cap", 0) + 1
+                                continue
+                            hops[other] = hop
+                            following.append(other)
+                        edges[(edge.source, edge.type, edge.target, edge.statement)] = edge
+                frontier = following
+                if not frontier:
+                    break
+            ordered = sorted(hops.items(), key=lambda item: (item[1], self._row_of[item[0]]))
+            return Neighborhood(
+                start=start.id,
+                nodes=tuple((self._nodes[i], hop) for i, hop in ordered),
+                edges=tuple(edges[key] for key in sorted(edges)),
+                truncated=truncated,
+            )
+
+    def _links(self, node_id: str) -> list[Edge]:
+        """Typed edges plus the hierarchy around one node. The root links nothing."""
+        links = self.edges_of([node_id])
+        node = self._nodes[node_id]
+        if node.parent is not None and node.parent != ROOT_ID:
+            links.append(Edge(node_id, HIERARCHY_EDGE, node.parent, 0))
+        if node_id != ROOT_ID:
+            links.extend(Edge(child, HIERARCHY_EDGE, node_id, 0) for child in self._children.get(node_id, ()))
+        return links
+
+    # --- documents ---------------------------------------------------------------
+
+    def put_document(
+        self,
+        document: Document,
+        sections: Sequence[tuple[str, str]],
+        vectors: np.ndarray | None = None,
+    ) -> Document:
+        if vectors is not None and len(vectors) != len(sections):
+            raise StoreError("one vector per section is required")
+        digest = hashlib.sha256(document.text.encode("utf-8")).hexdigest()
+        now = document.updated_at or time.time()
+        with self.transaction():
+            node_row = self._row(document.node) if document.node else None
+            row = self._db.execute(
+                "SELECT rowid, title, text, digest, version, author, updated_at FROM document WHERE key=?",
+                (document.key,),
+            ).fetchone()
+            if row is None:
+                cursor = self._db.execute(
+                    "INSERT INTO document(key, title, node, text, digest, version, author, created_at, updated_at) "
+                    "VALUES(?,?,?,?,?,1,?,?,?)",
+                    (document.key, document.title, node_row, document.text, digest, document.author, now, now),
+                )
+                self._write_sections(cursor.lastrowid, document.title, node_row, sections, vectors)
+            else:
+                rowid, old_title, old_text, old_digest, old_version, old_author, old_updated = row
+                if old_digest == digest:
+                    self._db.execute("UPDATE document SET title=?, node=? WHERE rowid=?", (document.title, node_row, rowid))
+                    if old_title != document.title:
+                        self._write_sections(rowid, document.title, node_row, sections, vectors)
+                    else:
+                        self._regroup_sections(rowid, node_row)
+                else:
+                    self._db.execute(
+                        "INSERT INTO document_version(document, version, title, text, digest, author, created_at) "
+                        "VALUES(?,?,?,?,?,?,?)",
+                        (rowid, old_version, old_title, old_text, old_digest, old_author, old_updated),
+                    )
+                    self._db.execute(
+                        "UPDATE document SET title=?, node=?, text=?, digest=?, version=?, author=?, updated_at=? "
+                        "WHERE rowid=?",
+                        (document.title, node_row, document.text, digest, old_version + 1, document.author, now, rowid),
+                    )
+                    self._write_sections(rowid, document.title, node_row, sections, vectors)
+            stored = self.get_document(document.key)
+            assert stored is not None
+            return stored
+
+    def _write_sections(
+        self,
+        document_row: int,
+        title: str,
+        node_row: int | None,
+        sections: Sequence[tuple[str, str]],
+        vectors: np.ndarray | None,
+    ) -> None:
+        for (old_id,) in self._db.execute("SELECT id FROM section WHERE document=?", (document_row,)).fetchall():
+            self._db.execute("DELETE FROM section_fts WHERE rowid=?", (old_id,))
+            self._section_vectors.remove(old_id)
+        self._db.execute("DELETE FROM section WHERE document=?", (document_row,))
+        for index, (heading, text) in enumerate(sections):
+            vector = None if vectors is None else vectors[index]
+            cursor = self._db.execute(
+                "INSERT INTO section(document, idx, heading, text, vector) VALUES(?,?,?,?,?)",
+                (document_row, index, heading, text, None if vector is None else to_blob(vector)),
+            )
+            self._db.execute(
+                "INSERT INTO section_fts(rowid, text, context) VALUES(?,?,?)",
+                (cursor.lastrowid, _searchable(text), _searchable(title, heading)),
+            )
+            if vector is not None:
+                self._section_vectors.add(cursor.lastrowid, vector, node_row or 0)
+
+    def _regroup_sections(self, document_row: int, node_row: int | None) -> None:
+        for section_id, blob in self._db.execute("SELECT id, vector FROM section WHERE document=?", (document_row,)):
+            if blob is not None:
+                self._section_vectors.add(section_id, from_blob(blob), node_row or 0)
+
+    def get_document(self, key: str, *, version: int | None = None) -> Document | None:
+        with self._lock:
+            row = self._db.execute(
+                "SELECT rowid, key, title, node, text, digest, version, author, created_at, updated_at "
+                "FROM document WHERE key=?",
+                (key,),
+            ).fetchone()
+            if row is None:
+                return None
+            rowid, key, title, node_row, text, digest, current, author, created_at, updated_at = row
+            node = self._id_of.get(node_row) if node_row is not None else None
+            if version is None or version == current:
+                return Document(key, title, text, node, current, digest, author, created_at, updated_at)
+            old = self._db.execute(
+                "SELECT title, text, digest, author, created_at FROM document_version WHERE document=? AND version=?",
+                (rowid, version),
+            ).fetchone()
+            if old is None:
+                return None
+            return Document(key, old[0], old[1], node, version, old[2], old[3], created_at, old[4])
+
+    def list_documents(self, *, node_ids: Collection[str] | None = None) -> list[Document]:
+        with self._lock:
+            rows = self._db.execute(
+                "SELECT key, title, node, digest, version, author, created_at, updated_at FROM document "
+                "ORDER BY updated_at DESC, key"
+            ).fetchall()
+            wanted = None if node_ids is None else set(self._rows(node_ids))
+            return [
+                Document(key, title, "", self._id_of.get(node_row) if node_row is not None else None, version, digest, author, created_at, updated_at)
+                for key, title, node_row, digest, version, author, created_at, updated_at in rows
+                if wanted is None or node_row in wanted
+            ]
+
+    _SECTION_SQL = (
+        "SELECT c.id, d.key, c.idx, c.heading, c.text, d.title, d.node FROM section c "
+        "JOIN document d ON d.rowid=c.document"
+    )
+
+    def _to_section(self, row: tuple) -> Section:
+        return Section(row[0], row[1], row[2], row[3], row[4], row[5], self._id_of.get(row[6]) if row[6] is not None else None)
+
+    def sections_of(self, key: str) -> list[Section]:
+        with self._lock:
+            rows = self._db.execute(f"{self._SECTION_SQL} WHERE d.key=? ORDER BY c.idx", (key,))
+            return [self._to_section(row) for row in rows]
+
+    def get_sections(self, section_ids: Iterable[int]) -> list[Section]:
+        ids = list(dict.fromkeys(section_ids))
+        with self._lock:
+            found: dict[int, Section] = {}
+            for chunk in _chunks(ids):
+                for row in self._db.execute(f"{self._SECTION_SQL} WHERE c.id IN ({_marks(len(chunk))})", chunk):
+                    found[row[0]] = self._to_section(row)
+            return [found[i] for i in ids if i in found]
+
+    def search_documents(
+        self,
+        *,
+        query: str | None = None,
+        vector: np.ndarray | None = None,
+        scope: Collection[str] | None = None,
+        limit: int = 40,
+        expand: Sequence[str] = (),
+    ) -> list[Hit]:
+        if (query is None) == (vector is None):
+            raise StoreError("search_documents needs either a query or a vector")
+        with self._lock:
+            if vector is not None:
+                groups = None if scope is None else [0, *self._rows(scope)]
+                return [Hit(key, score) for key, score in self._section_vectors.search(vector, limit, groups)]
+            expression = " OR ".join(fts_terms(query or "", expand))
+            if not expression:
+                return []
+            if scope is None:
+                sql = (
+                    "SELECT rowid, bm25(section_fts, 1.0, 0.8) AS rank FROM section_fts "
+                    "WHERE section_fts MATCH ? ORDER BY rank, rowid LIMIT ?"
+                )
+            else:
+                self._fill_scope(scope)
+                sql = (
+                    "SELECT section_fts.rowid, bm25(section_fts, 1.0, 0.8) AS rank FROM section_fts "
+                    "JOIN section c ON c.id=section_fts.rowid JOIN document d ON d.rowid=c.document "
+                    "WHERE section_fts MATCH ? AND (d.node IS NULL OR d.node IN (SELECT node FROM temp.scope)) "
+                    "ORDER BY rank, section_fts.rowid LIMIT ?"
+                )
+            return [Hit(rowid, -rank) for rowid, rank in self._db.execute(sql, (expression, limit))]
+
+    # --- conflicts ---------------------------------------------------------------
+
+    def open_conflict(self, kind: str, statement_ids: Sequence[int], note: str = "") -> Conflict:
+        members = tuple(sorted(set(statement_ids)))
+        if len(members) < 2:
+            raise StoreError("a conflict needs at least two statements")
+        with self.transaction():
+            for existing in self.list_conflicts(open_only=True):
+                if existing.statements == members:
+                    return existing
+            cursor = self._db.execute(
+                "INSERT INTO conflict(kind, note, created_at) VALUES(?,?,?)", (kind, note, time.time())
+            )
+            self._db.executemany(
+                "INSERT INTO conflict_statement(conflict, statement) VALUES(?,?)",
+                [(cursor.lastrowid, statement) for statement in members],
+            )
+            conflict = self.get_conflict(cursor.lastrowid)
+            assert conflict is not None
+            return conflict
+
+    def get_conflict(self, conflict_id: int) -> Conflict | None:
+        with self._lock:
+            row = self._db.execute(
+                "SELECT id, kind, status, note, winner, created_at, resolved_at FROM conflict WHERE id=?", (conflict_id,)
+            ).fetchone()
+            return None if row is None else self._to_conflict(row)
+
+    def _to_conflict(self, row: tuple) -> Conflict:
+        members = tuple(
+            statement
+            for (statement,) in self._db.execute(
+                "SELECT statement FROM conflict_statement WHERE conflict=? ORDER BY statement", (row[0],)
+            )
+        )
+        return Conflict(row[0], row[1], members, row[2], row[3], row[4], row[5], row[6])
+
+    def list_conflicts(self, *, open_only: bool = True) -> list[Conflict]:
+        with self._lock:
+            where = "WHERE status='open'" if open_only else ""
+            rows = self._db.execute(
+                f"SELECT id, kind, status, note, winner, created_at, resolved_at FROM conflict {where} ORDER BY id"
+            ).fetchall()
+            return [self._to_conflict(row) for row in rows]
+
+    def conflicts_of(self, statement_ids: Collection[int]) -> dict[int, int]:
+        with self._lock:
+            found: dict[int, int] = {}
+            for chunk in _chunks(list(statement_ids)):
+                for statement, conflict in self._db.execute(
+                    "SELECT cs.statement, cs.conflict FROM conflict_statement cs JOIN conflict c ON c.id=cs.conflict "
+                    f"WHERE c.status='open' AND cs.statement IN ({_marks(len(chunk))}) ORDER BY cs.conflict DESC",
+                    chunk,
+                ):
+                    found[statement] = conflict
+            return found
+
+    def resolve_conflict(self, conflict_id: int, winner: int | None, note: str = "") -> Conflict:
+        with self.transaction():
+            conflict = self.get_conflict(conflict_id)
+            if conflict is None:
+                raise StoreError(f"unknown conflict C{conflict_id}")
+            if winner is not None and winner not in conflict.statements:
+                raise StoreError(f"statement #{winner} is not part of conflict C{conflict_id}")
+            self._db.execute(
+                "UPDATE conflict SET status='resolved', winner=?, resolved_at=?, note=CASE WHEN ?='' THEN note ELSE ? END "
+                "WHERE id=?",
+                (winner, time.time(), note, note, conflict_id),
+            )
+            resolved = self.get_conflict(conflict_id)
+            assert resolved is not None
+            return resolved
+
+    # --- checker bookkeeping -----------------------------------------------------
+
+    def enqueue_check(self, statement_id: int) -> None:
+        with self.transaction():
+            self._db.execute(
+                "INSERT OR IGNORE INTO check_queue(statement, queued_at) VALUES(?,?)", (statement_id, time.time())
+            )
+
+    def pending_checks(self, limit: int = 50) -> list[int]:
+        with self._lock:
+            return [s for (s,) in self._db.execute("SELECT statement FROM check_queue ORDER BY statement LIMIT ?", (limit,))]
+
+    def finish_check(self, statement_id: int) -> None:
+        with self.transaction():
+            self._db.execute("DELETE FROM check_queue WHERE statement=?", (statement_id,))
+
+    def record_pair(self, a: int, b: int, verdict: str) -> None:
+        low, high = sorted((a, b))
+        with self.transaction():
+            self._db.execute("INSERT OR REPLACE INTO checked_pair(a, b, verdict) VALUES(?,?,?)", (low, high, verdict))
+
+    def checked_pairs(self, statement_id: int) -> set[int]:
+        with self._lock:
+            rows = self._db.execute(
+                "SELECT b FROM checked_pair WHERE a=?1 UNION SELECT a FROM checked_pair WHERE b=?1", (statement_id,)
+            )
+            return {other for (other,) in rows}
+
+    # --- journal and metadata ----------------------------------------------------
+
+    def log(self, kind: str, data: dict) -> None:
+        with self.transaction():
+            cursor = self._db.execute(
+                "INSERT INTO journal(at, kind, data) VALUES(?,?,?)",
+                (time.time(), kind, json.dumps(data, ensure_ascii=False, default=str)),
+            )
+            if cursor.lastrowid % 500 == 0:
+                self._db.execute("DELETE FROM journal WHERE id <= ?", (cursor.lastrowid - _JOURNAL_KEEP,))
+
+    def journal(self, *, kind: str | None = None, limit: int = 50) -> list[dict]:
+        with self._lock:
+            where, arguments = ("WHERE kind=?", [kind]) if kind else ("", [])
+            rows = self._db.execute(
+                f"SELECT id, at, kind, data FROM journal {where} ORDER BY id DESC LIMIT ?", [*arguments, limit]
+            ).fetchall()
+            return [{"id": i, "at": at, "kind": k, **json.loads(data)} for i, at, k, data in rows]
+
+    def get_meta(self, key: str) -> str | None:
+        with self._lock:
+            row = self._db.execute("SELECT value FROM meta WHERE key=?", (key,)).fetchone()
+            return None if row is None else row[0]
+
+    def set_meta(self, key: str, value: str) -> None:
+        with self.transaction():
+            self._db.execute("INSERT OR REPLACE INTO meta(key, value) VALUES(?,?)", (key, value))
+
+    # --- re-embedding ------------------------------------------------------------
+
+    def replace_vectors(self, statements: dict[int, np.ndarray], sections: dict[int, np.ndarray]) -> None:
+        """Swap stored vectors, e.g. after the embedding model changed."""
+        with self.transaction():
+            self._db.executemany(
+                "UPDATE statement SET vector=? WHERE id=?", [(to_blob(v), i) for i, v in statements.items()]
+            )
+            self._db.executemany("UPDATE section SET vector=? WHERE id=?", [(to_blob(v), i) for i, v in sections.items()])
+            self._load_derived_state()

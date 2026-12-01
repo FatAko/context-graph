@@ -1,0 +1,545 @@
+"""The GraphStore contract. Any implementation has to pass this file unchanged."""
+
+from __future__ import annotations
+
+import numpy as np
+import pytest
+
+from conftest import fake_embed
+from contextgraph.constants import ROOT_ID, STATUS_ACTIVE, STATUS_REJECTED, STATUS_SUPERSEDED
+from contextgraph.model import Document, Edge, Node, StatementDraft
+from contextgraph.store import HIERARCHY_EDGE, SQLiteStore, StoreError
+from contextgraph.store import sqlite as sqlite_module
+from contextgraph.text import norm_value
+
+
+@pytest.fixture
+def store():
+    opened = SQLiteStore(":memory:")
+    yield opened
+    opened.close()
+
+
+@pytest.fixture
+def world(store):
+    """global > northstar > (frontend, backend > importer), team > anna."""
+    for node in (
+        Node("northstar", "Northstar Platform", "project", ROOT_ID, aliases=("NSP",), scaffold=True),
+        Node("frontend", "Frontend", "component", "northstar"),
+        Node("backend", "Backend", "component", "northstar"),
+        Node("importer", "Bestell-Importer", "component", "backend", aliases=("Order Importer",)),
+        Node("team", "Team", "area", "northstar", scaffold=True),
+        Node("anna", "Anna Müller", "person", "team"),
+    ):
+        store.create_node(node)
+    return store
+
+
+def say(store, node, aspect, value, text=None, **more):
+    text = text or f"{aspect} of {node} is {value}."
+    draft = StatementDraft(
+        node=node, aspect=aspect, value=value, text=text, value_key=norm_value(value), **more
+    )
+    return store.add_statement(draft, fake_embed([text])[0])
+
+
+# --- nodes ---------------------------------------------------------------------
+
+
+def test_root_exists_and_is_the_end_of_every_chain(world):
+    root = world.get_node(ROOT_ID)
+    assert root is not None and root.parent is None and root.type == "global"
+    assert [n.id for n in world.ancestors("importer")] == ["backend", "northstar", ROOT_ID]
+    assert world.ancestors(ROOT_ID) == []
+
+
+def test_create_and_get_node(world):
+    node = world.get_node("importer")
+    assert (node.name, node.type, node.parent) == ("Bestell-Importer", "component", "backend")
+    assert node.aliases == ("Order Importer",) and node.created_at > 0
+    assert world.get_node("nope") is None
+
+
+def test_create_node_refuses_bad_input(world):
+    with pytest.raises(StoreError, match="already exists"):
+        world.create_node(Node("frontend", "Other", "component", "northstar"))
+    with pytest.raises(StoreError, match="invalid node id"):
+        world.create_node(Node("Front End", "X", "component", "northstar"))
+    with pytest.raises(StoreError, match="unknown node 'ghost'"):
+        world.create_node(Node("orphan", "Orphan", "component", "ghost"))
+    with pytest.raises(StoreError, match="needs a name"):
+        world.create_node(Node("blank", "  ", "component", "northstar"))
+
+
+def test_find_nodes_by_name_alias_pattern_and_type(world):
+    assert [n.id for n in world.find_nodes(name="bestell importer")] == ["importer"]
+    assert [n.id for n in world.find_nodes(name="ANNA MUELLER")] == ["anna"]
+    assert world.find_nodes(name="Order Importer") == []
+    assert [n.id for n in world.find_nodes(alias="order importer")] == ["importer"]
+    assert [n.id for n in world.find_nodes(alias="nsp")] == ["northstar"]
+    assert [n.id for n in world.find_nodes(pattern="^(front|back)end$")] == ["frontend", "backend"]
+    assert [n.id for n in world.find_nodes(pattern="end", type="component", limit=1)] == ["frontend"]
+    assert [n.id for n in world.find_nodes(type="person")] == ["anna"]
+    with pytest.raises(StoreError, match="invalid pattern"):
+        world.find_nodes(pattern="(")
+
+
+def test_lookup_finds_names_aliases_and_ids(world):
+    found = world.lookup(["bestell importer", "order importer", "nsp", "anna muller", "importer", "missing"])
+    assert {key: [n.id for n in nodes] for key, nodes in found.items()} == {
+        "bestell importer": ["importer"],
+        "order importer": ["importer"],
+        "nsp": ["northstar"],
+        "anna muller": ["anna"],
+        "importer": ["importer"],
+    }
+
+
+def test_same_name_under_different_parents(world):
+    world.create_node(Node("fe-tests", "Tests", "component", "frontend"))
+    world.create_node(Node("be-tests", "Tests", "component", "backend"))
+    assert [n.id for n in world.find_nodes(name="tests")] == ["fe-tests", "be-tests"]
+
+
+def test_update_node_keeps_identity_and_reindexes(world):
+    statement = say(world, "frontend", "Framework", "React", "We build it with React.")
+    before = world.revision()
+    renamed = world.update_node("frontend", name="Web Client", aliases=["Frontend", "UI"], description="The SPA.")
+    assert renamed.id == "frontend" and renamed.name == "Web Client"
+    assert renamed.aliases == ("Frontend", "UI") and renamed.description == "The SPA."
+    assert world.revision() > before
+    assert [n.id for n in world.find_nodes(name="web client")] == ["frontend"]
+    assert world.find_nodes(name="frontend") == []
+    assert [n.id for n in world.find_nodes(alias="ui")] == ["frontend"]
+    assert [h.id for h in world.search_text("web client")] == [statement.id]
+    assert world.get_statement(statement.id).node == "frontend"
+
+
+def test_alias_equal_to_name_is_dropped(world):
+    node = world.update_node("backend", aliases=["backend", "BE", "be"])
+    assert node.aliases == ("BE",)
+
+
+def test_move_node_takes_the_subtree_along(world):
+    world.move_node("backend", "frontend")
+    assert [n.id for n in world.ancestors("importer")] == ["backend", "frontend", "northstar", ROOT_ID]
+    assert [n.id for n in world.children("northstar")] == ["frontend", "team"]
+    assert {n.id for n in world.descendants("frontend")} == {"backend", "importer"}
+
+
+def test_move_node_refuses_cycles_and_root(world):
+    with pytest.raises(StoreError, match="cycle"):
+        world.move_node("backend", "importer")
+    with pytest.raises(StoreError, match="cycle"):
+        world.move_node("backend", "backend")
+    with pytest.raises(StoreError, match="root cannot be moved"):
+        world.move_node(ROOT_ID, "northstar")
+    with pytest.raises(StoreError, match="unknown node"):
+        world.move_node("backend", "ghost")
+
+
+def test_mark_unassigned_and_filters(world):
+    world.mark_unassigned("importer")
+    assert [n.id for n in world.nodes(unassigned=True)] == ["importer"]
+    world.mark_unassigned("importer", False)
+    assert world.nodes(unassigned=True) == []
+    assert {n.id for n in world.nodes(scaffold=True)} == {ROOT_ID, "northstar", "team"}
+    assert [n.id for n in world.nodes(type="component")] == ["frontend", "backend", "importer"]
+
+
+def test_descendants_are_breadth_first(world):
+    assert [n.id for n in world.descendants("northstar")] == ["frontend", "backend", "team", "importer", "anna"]
+    assert world.descendants("anna") == []
+
+
+def test_remove_empty_node_only_when_nothing_hangs_on_it(world):
+    say(world, "frontend", "Framework", "React")
+    assert world.remove_empty_node("frontend") is False  # has a statement
+    assert world.remove_empty_node("backend") is False  # has a child
+    assert world.remove_empty_node(ROOT_ID) is False
+    assert world.remove_empty_node("importer") is True
+    assert world.get_node("importer") is None and world.lookup(["order importer"]) == {}
+    assert world.remove_empty_node("backend") is True
+    assert world.remove_empty_node("ghost") is False
+
+
+def test_node_load_counts_statements_of_any_status_and_documents(world):
+    first = say(world, "backend", "Database", "MySQL")
+    say(world, "backend", "Database", "PostgreSQL")
+    world.set_status(first.id, STATUS_SUPERSEDED)
+    world.put_document(Document("doc/backend.md", "Backend", "# Backend\ntext", node="backend"), [("", "text")])
+    assert world.node_load(["backend", "frontend"]) == {"backend": 3, "frontend": 0}
+
+
+# --- statements ------------------------------------------------------------------
+
+
+def test_add_and_get_statement(world):
+    stored = say(
+        world, "importer", "Status", "In Progress", "The importer is in progress.",
+        view="Jira", kind="fact", modality="valid", activity="organization", revision=True,
+        cardinality="single", source="human", author="anna", session="s1",
+    )  # fmt: skip
+    again = world.get_statement(stored.id)
+    assert again == stored
+    assert (again.node, again.label, again.value, again.value_key) == ("importer", "Status (Jira)", "In Progress", "in progress")
+    assert again.active and again.human and again.revision and again.cardinality == "single"
+    assert world.get_statement(9999) is None
+    with pytest.raises(StoreError, match="unknown node"):
+        say(world, "ghost", "Status", "x")
+
+
+def test_get_statements_keeps_order_and_skips_unknown(world):
+    a = say(world, "frontend", "Framework", "React")
+    b = say(world, "backend", "Database", "PostgreSQL")
+    assert [s.id for s in world.get_statements([b.id, 4711, a.id, b.id])] == [b.id, a.id]
+
+
+def test_statements_for_filters_by_node_status_and_slot(world):
+    a = say(world, "backend", "Database", "MySQL")
+    b = say(world, "backend", "Database", "PostgreSQL")
+    c = say(world, "backend", "Status", "done", view="Jira")
+    d = say(world, "importer", "Database", "SQLite")
+    world.set_status(a.id, STATUS_SUPERSEDED, replaced_by=b.id)
+    assert [s.id for s in world.statements_for(["backend"])] == [b.id, c.id]
+    assert [s.id for s in world.statements_for(["backend"], active_only=False)] == [a.id, b.id, c.id]
+    assert [s.id for s in world.statements_for(["backend", "importer"], aspect="database")] == [b.id, d.id]
+    assert [s.id for s in world.statements_for(["backend"], aspect="Status", view="jira")] == [c.id]
+    assert world.statements_for(["backend"], aspect="Status", view="") == []
+    assert [s.id for s in world.statements_for(None)] == [b.id, c.id, d.id]
+    assert world.statements_for([]) == []
+
+
+def test_nothing_is_deleted_only_the_status_changes(world):
+    old = say(world, "backend", "Database", "MySQL")
+    new = say(world, "backend", "Database", "PostgreSQL")
+    replaced = world.set_status(old.id, STATUS_SUPERSEDED, replaced_by=new.id)
+    assert (replaced.status, replaced.replaced_by, replaced.text) == (STATUS_SUPERSEDED, new.id, old.text)
+    assert world.get_statement(old.id).value == "MySQL"
+    with pytest.raises(StoreError, match="unknown status"):
+        world.set_status(new.id, "deleted")
+    with pytest.raises(StoreError, match="unknown statement"):
+        world.set_status(4711, STATUS_REJECTED)
+
+
+def test_status_change_leaves_the_indexes_at_once_and_restore_returns(world):
+    statement = say(world, "backend", "Database", "PostgreSQL", "The backend stores data in PostgreSQL.")
+    vector = fake_embed(["The backend stores data in PostgreSQL."])[0]
+    world.add_edge(Edge("backend", "USES", "importer", statement.id))
+    assert [h.id for h in world.search_text("postgresql")] == [statement.id]
+    assert [h.id for h in world.search_vector(vector)] == [statement.id]
+
+    world.set_status(statement.id, STATUS_REJECTED)
+    assert world.search_text("postgresql") == [] and world.search_vector(vector) == []
+    assert world.similarities(vector, [statement.id]) == {}
+    assert world.edges_of(["backend"]) == []
+
+    restored = world.set_status(statement.id, STATUS_ACTIVE)
+    assert restored.status == STATUS_ACTIVE and restored.replaced_by is None
+    assert [h.id for h in world.search_text("postgresql")] == [statement.id]
+    assert world.search_vector(vector)[0].score == pytest.approx(1.0, abs=1e-3)
+    assert len(world.edges_of(["backend"])) == 1
+
+
+def test_inactive_statements_are_never_indexed(world):
+    draft = StatementDraft(node="backend", aspect="Database", value="Oracle", text="Oracle was discussed.", status="merged")
+    stored = world.add_statement(draft, fake_embed(["Oracle was discussed."])[0])
+    assert stored.status == "merged" and world.search_text("oracle") == []
+    assert world.search_vector(fake_embed(["Oracle was discussed."])[0]) == []
+
+
+# --- search ----------------------------------------------------------------------
+
+
+def test_search_text_ranks_and_respects_scope(world):
+    a = say(world, "frontend", "Indentation", "2 spaces", "Use 2 spaces for indentation in the frontend.")
+    b = say(world, "importer", "Indentation", "4 spaces", "Indentation is 4 spaces in the importer.")
+    say(world, "backend", "Database", "PostgreSQL", "The backend uses PostgreSQL.")
+    assert {h.id for h in world.search_text("indentation spaces")} == {a.id, b.id}
+    assert [h.id for h in world.search_text("indentation spaces", scope=["importer", "backend"])] == [b.id]
+    assert world.search_text("indentation", scope=[]) == []
+    assert world.search_text("the of and") == []
+    hits = world.search_text("importer indentation")
+    assert hits[0].id == b.id and hits[0].score > 0
+
+
+def test_search_text_matches_the_node_context(world):
+    statement = say(world, "importer", "Owner", "Anna", "Anna is responsible.")
+    assert [h.id for h in world.search_text("Bestell-Importer")] == [statement.id]
+    assert [h.id for h in world.search_text("order importer owner")] == [statement.id]
+
+
+def test_search_text_handles_identifiers_umlauts_and_expansion(world):
+    a = say(world, "backend", "Note", "E-4711", "Fehler E-4711 tritt beim Überschreiben der Größe auf.")
+    b = say(world, "backend", "Note", "max_retry", "Set MAX_RETRY to 3.")
+    assert [h.id for h in world.search_text("what is e-4711?")] == [a.id]
+    assert [h.id for h in world.search_text("groesse ueberschreiben")] == []  # digraphs are not folded in text
+    assert [h.id for h in world.search_text("Größe")] == [a.id]
+    assert [h.id for h in world.search_text("GROSSE")] == [a.id]
+    assert [h.id for h in world.search_text("max_retry")] == [b.id]
+    assert [h.id for h in world.search_text("unrelated words", expand=["MAX_RETRY"])] == [b.id]
+
+
+def test_search_text_drops_very_common_terms(world, monkeypatch):
+    monkeypatch.setattr(sqlite_module, "COMMON_TERM_DOCS", 2)
+    for index in range(4):
+        say(world, "backend", "Note", f"n{index}", f"Service note number {index}.")
+    rare = say(world, "backend", "Note", "special", "Service quirk about zebras.")
+    assert [h.id for h in world.search_text("service zebras")] == [rare.id]
+    assert len(world.search_text("service")) == 5  # alone, a common term is still searched
+
+
+def test_search_vector_orders_by_similarity_and_respects_scope(world):
+    a = say(world, "frontend", "Note", "a", "tabs versus spaces debate")
+    b = say(world, "backend", "Note", "b", "database migration plan")
+    query = fake_embed(["spaces debate"])[0]
+    hits = world.search_vector(query)
+    assert [h.id for h in hits] == [a.id, b.id] and hits[0].score > hits[1].score
+    assert [h.id for h in world.search_vector(query, scope=["backend"])] == [b.id]
+    assert world.search_vector(query, scope=["team"]) == []
+    assert [h.id for h in world.search_vector(query, limit=1)] == [a.id]
+
+
+def test_search_vector_breaks_ties_by_id(world):
+    ids = [say(world, "backend", "Note", str(i), "identical text").id for i in range(5)]
+    hits = world.search_vector(fake_embed(["identical text"])[0], limit=3)
+    assert [h.id for h in hits] == ids[:3]
+
+
+def test_similarities_and_term_statistics(world):
+    a = say(world, "backend", "Note", "a", "alpha beta")
+    b = say(world, "backend", "Note", "b", "alpha gamma")
+    scores = world.similarities(fake_embed(["alpha beta"])[0], [a.id, b.id, 999])
+    assert set(scores) == {a.id, b.id} and scores[a.id] > scores[b.id]
+    total, frequencies = world.term_statistics(["alpha", "beta", "delta"])
+    assert total == 2 and frequencies == {"alpha": 2, "beta": 1}
+
+
+def test_aspect_usage_and_counts(world):
+    say(world, "backend", "Database", "PostgreSQL")
+    say(world, "importer", "Database", "SQLite")
+    say(world, "backend", "Cache Layer", "Redis", free_aspect=True)
+    rejected = say(world, "backend", "Cache Layer", "Memcached", free_aspect=True)
+    world.set_status(rejected.id, STATUS_REJECTED)
+    assert world.aspect_usage() == [("Database", 2, ["SQLite", "PostgreSQL"]), ("Cache Layer", 1, ["Redis"])]
+    assert world.aspect_usage(free_only=True) == [("Cache Layer", 1, ["Redis"])]
+    counts = world.counts()
+    assert counts["nodes"] == 6 and counts["statements_active"] == 3 and counts["statements_rejected"] == 1
+    assert counts["conflicts_open"] == 0 and counts["unassigned"] == 0
+
+
+# --- edges -----------------------------------------------------------------------
+
+
+def test_edges_are_deduplicated_and_directional(world):
+    statement = say(world, "importer", "Owner", "Anna")
+    first = world.add_edge(Edge("importer", "OWNED_BY", "anna", statement.id))
+    second = world.add_edge(Edge("importer", "OWNED_BY", "anna", statement.id))
+    assert first.id == second.id
+    assert [(e.source, e.type, e.target) for e in world.edges_of(["anna"])] == [("importer", "OWNED_BY", "anna")]
+    assert world.edges_of(["anna"], direction="out") == []
+    assert len(world.edges_of(["anna"], direction="in")) == 1
+    assert len(world.edges_of(["importer", "anna"])) == 1
+    with pytest.raises(StoreError, match="unknown node"):
+        world.add_edge(Edge("importer", "OWNED_BY", "ghost", statement.id))
+
+
+def test_neighbors_walks_edges_and_hierarchy_but_not_through_the_root(world):
+    statement = say(world, "importer", "Owner", "Anna")
+    world.add_edge(Edge("importer", "OWNED_BY", "anna", statement.id))
+    near = world.neighbors("importer", depth=1)
+    assert [(n.id, hop) for n, hop in near.nodes] == [("importer", 0), ("backend", 1), ("anna", 1)]
+    assert {(e.source, e.type, e.target) for e in near.edges} == {
+        ("importer", HIERARCHY_EDGE, "backend"),
+        ("importer", "OWNED_BY", "anna"),
+    }
+    far = world.neighbors("importer", depth=3)
+    assert {n.id for n, _ in far.nodes} == {"importer", "backend", "anna", "northstar", "team", "frontend"}
+    assert ROOT_ID not in {n.id for n, _ in far.nodes}
+    assert far.truncated == {}
+
+
+def test_neighbors_caps_fan_out_and_node_count(world):
+    for index in range(30):
+        world.create_node(Node(f"p{index}", f"Person {index}", "person", "team"))
+    wide = world.neighbors("anna", depth=2, max_fanout=25)
+    assert {n.id for n, _ in wide.nodes} == {"anna", "team"}  # team has 31 children: listed, not expanded
+    assert wide.truncated == {"fan_out_cap": 1}
+    capped = world.neighbors("team", depth=1, max_nodes=10)
+    assert len(capped.nodes) == 10 and capped.truncated["node_cap"] == 23  # 31 children + parent - 9 kept
+
+
+# --- documents -------------------------------------------------------------------
+
+
+def put(store, key, text, *, node=None, title="Guide", sections=None):
+    sections = sections or [("Intro", text)]
+    vectors = fake_embed([body for _, body in sections])
+    return store.put_document(Document(key, title, text, node=node, author="anna"), sections, vectors)
+
+
+def test_documents_are_versioned_and_old_versions_stay(world):
+    first = put(world, "docs/deploy.md", "Deploy with make deploy.", node="backend")
+    assert (first.version, first.node, first.author) == (1, "backend", "anna")
+    same = put(world, "docs/deploy.md", "Deploy with make deploy.", node="backend")
+    assert same.version == 1
+    second = put(world, "docs/deploy.md", "Deploy with the pipeline only.", node="backend")
+    assert second.version == 2 and second.text == "Deploy with the pipeline only."
+    old = world.get_document("docs/deploy.md", version=1)
+    assert old.text == "Deploy with make deploy." and old.version == 1
+    assert world.get_document("docs/deploy.md", version=7) is None
+    assert world.get_document("missing") is None
+    assert [s.text for s in world.sections_of("docs/deploy.md")] == ["Deploy with the pipeline only."]
+    assert world.search_documents(query="make") == []
+
+
+def test_document_metadata_can_change_without_a_new_version(world):
+    put(world, "docs/a.md", "Body text.", node="backend", title="Old title")
+    updated = put(world, "docs/a.md", "Body text.", node="frontend", title="New title")
+    assert (updated.version, updated.title, updated.node) == (1, "New title", "frontend")
+    assert [h.id for h in world.search_documents(query="new title")] == [world.sections_of("docs/a.md")[0].id]
+
+
+def test_search_documents_by_text_and_vector_with_scope(world):
+    put(world, "docs/backend.md", "Rollback procedure for the backend database.", node="backend")
+    put(world, "docs/frontend.md", "Styling rules for the frontend.", node="frontend")
+    put(world, "docs/general.md", "General rollback checklist.")
+    backend, frontend, general = (world.sections_of(k)[0].id for k in ("docs/backend.md", "docs/frontend.md", "docs/general.md"))
+    assert {h.id for h in world.search_documents(query="rollback")} == {backend, general}
+    assert {h.id for h in world.search_documents(query="rollback", scope=["frontend"])} == {general}
+    vector = fake_embed(["rollback procedure"])[0]
+    assert [h.id for h in world.search_documents(vector=vector, limit=1)] == [backend]
+    assert {h.id for h in world.search_documents(vector=vector, scope=["frontend"])} == {frontend, general}
+    section = world.get_sections([general, 999, backend])
+    assert [s.id for s in section] == [general, backend]
+    assert (section[0].document, section[0].title, section[0].heading, section[0].node) == ("docs/general.md", "Guide", "Intro", None)
+    with pytest.raises(StoreError, match="either a query or a vector"):
+        world.search_documents()
+
+
+def test_list_documents(world):
+    put(world, "docs/backend.md", "x", node="backend")
+    put(world, "docs/general.md", "y")
+    assert {d.key for d in world.list_documents()} == {"docs/backend.md", "docs/general.md"}
+    assert [d.key for d in world.list_documents(node_ids=["backend"])] == ["docs/backend.md"]
+    assert all(d.text == "" for d in world.list_documents())
+
+
+def test_put_document_checks_vectors(world):
+    with pytest.raises(StoreError, match="one vector per section"):
+        world.put_document(Document("k", "T", "a b"), [("", "a"), ("", "b")], fake_embed(["a"]))
+
+
+# --- conflicts ---------------------------------------------------------------------
+
+
+def test_conflicts_open_list_and_resolve(world):
+    a = say(world, "backend", "Database", "MySQL")
+    b = say(world, "backend", "Database", "PostgreSQL")
+    conflict = world.open_conflict("contradiction", [b.id, a.id], note="two databases")
+    assert conflict.open and conflict.statements == (a.id, b.id) and conflict.kind == "contradiction"
+    assert world.open_conflict("contradiction", [a.id, b.id]).id == conflict.id  # identical: not opened twice
+    assert world.conflicts_of([a.id, b.id, 999]) == {a.id: conflict.id, b.id: conflict.id}
+    assert [c.id for c in world.list_conflicts()] == [conflict.id]
+    with pytest.raises(StoreError, match="not part of conflict"):
+        world.resolve_conflict(conflict.id, 999)
+    resolved = world.resolve_conflict(conflict.id, b.id)
+    assert not resolved.open and resolved.winner == b.id and resolved.resolved_at
+    assert world.list_conflicts() == [] and world.conflicts_of([a.id]) == {}
+    assert [c.id for c in world.list_conflicts(open_only=False)] == [conflict.id]
+    assert world.get_statement(a.id).active  # statuses are the caller's decision
+    with pytest.raises(StoreError, match="unknown conflict"):
+        world.resolve_conflict(77, None)
+    with pytest.raises(StoreError, match="at least two"):
+        world.open_conflict("contradiction", [a.id])
+
+
+# --- checker bookkeeping, journal, meta ------------------------------------------
+
+
+def test_check_queue_and_checked_pairs(world):
+    world.enqueue_check(5)
+    world.enqueue_check(3)
+    world.enqueue_check(5)
+    assert world.pending_checks() == [3, 5] and world.pending_checks(limit=1) == [3]
+    world.finish_check(3)
+    assert world.pending_checks() == [5]
+    world.record_pair(5, 2, "duplicate")
+    world.record_pair(7, 5, "independent")
+    assert world.checked_pairs(5) == {2, 7} and world.checked_pairs(2) == {5} and world.checked_pairs(1) == set()
+
+
+def test_journal_and_meta(world):
+    world.log("rejected", {"reason": "protected aspect", "aspect": "Budget"})
+    world.log("placed", {"node": "importer"})
+    entries = world.journal()
+    assert [e["kind"] for e in entries] == ["placed", "rejected"]
+    assert entries[1]["reason"] == "protected aspect" and entries[1]["at"] > 0
+    assert [e["kind"] for e in world.journal(kind="rejected")] == ["rejected"]
+    assert world.get_meta("embedder") is None
+    world.set_meta("embedder", "hash")
+    world.set_meta("embedder", "minilm")
+    assert world.get_meta("embedder") == "minilm"
+
+
+# --- transactions and persistence -------------------------------------------------
+
+
+def test_failed_transaction_leaves_no_trace(world):
+    keep = say(world, "backend", "Database", "PostgreSQL", "PostgreSQL it is.")
+    revision = world.revision()
+    with pytest.raises(RuntimeError), world.transaction():
+        world.create_node(Node("ghost", "Ghost", "component", "northstar"))
+        world.move_node("importer", "frontend")
+        say(world, "ghost", "Note", "x", "A haunted statement.")
+        world.set_status(keep.id, STATUS_REJECTED)
+        raise RuntimeError("boom")
+    assert world.get_node("ghost") is None and world.lookup(["ghost"]) == {}
+    assert world.get_node("importer").parent == "backend"
+    assert world.search_text("haunted") == []
+    assert [h.id for h in world.search_text("postgresql")] == [keep.id]
+    assert [h.id for h in world.search_vector(fake_embed(["PostgreSQL it is."])[0])] == [keep.id]
+    assert world.revision() > revision  # caches keyed on the revision are refreshed
+
+
+def test_nested_transaction_failure_keeps_the_outer_work(world):
+    with world.transaction():
+        world.create_node(Node("kept", "Kept", "component", "northstar"))
+        with pytest.raises(RuntimeError), world.transaction():
+            world.create_node(Node("dropped", "Dropped", "component", "northstar"))
+            raise RuntimeError("inner")
+    assert world.get_node("kept") is not None and world.get_node("dropped") is None
+
+
+def test_everything_survives_a_reopen(tmp_path):
+    path = tmp_path / "data" / "graph.db"
+    first = SQLiteStore(path)
+    first.create_node(Node("northstar", "Northstar", "project", ROOT_ID, aliases=("NSP",), scaffold=True))
+    first.create_node(Node("backend", "Backend", "component", "northstar", unassigned=True))
+    active = say(first, "backend", "Database", "PostgreSQL", "PostgreSQL it is.")
+    gone = say(first, "backend", "Database", "MySQL", "MySQL it was.")
+    first.set_status(gone.id, STATUS_SUPERSEDED, replaced_by=active.id)
+    put(first, "docs/a.md", "Some rollback text.", node="backend")
+    first.set_meta("k", "v")
+    first.close()
+
+    second = SQLiteStore(path)
+    assert [n.id for n in second.ancestors("backend")] == ["northstar", ROOT_ID]
+    assert second.get_node("backend").unassigned and second.get_node("northstar").aliases == ("NSP",)
+    assert [h.id for h in second.search_text("postgresql")] == [active.id]
+    assert second.search_text("mysql") == []
+    assert [h.id for h in second.search_vector(fake_embed(["PostgreSQL it is."])[0])] == [active.id]
+    assert len(second.search_documents(vector=fake_embed(["rollback"])[0])) == 1
+    assert second.get_meta("k") == "v" and len(second.nodes()) == 3
+    second.close()
+
+
+def test_replace_vectors(world):
+    a = say(world, "backend", "Note", "a", "alpha")
+    section = put(world, "docs/a.md", "alpha doc")
+    section_id = world.sections_of(section.key)[0].id
+    new = fake_embed(["omega"])[0]
+    world.replace_vectors({a.id: new}, {section_id: new})
+    assert world.search_vector(new)[0].score == pytest.approx(1.0, abs=1e-3)
+    assert world.search_documents(vector=new)[0].score == pytest.approx(1.0, abs=1e-3)
+    assert np.isclose(world.similarities(fake_embed(["alpha"])[0], [a.id])[a.id], float(new @ fake_embed(["alpha"])[0]), atol=1e-3)

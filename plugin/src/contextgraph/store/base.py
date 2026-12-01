@@ -1,0 +1,286 @@
+"""The GraphStore contract.
+
+All core logic (placement, validation, focus, slot check, reading) works against
+this interface only. v1 ships one implementation on SQLite; a remote graph
+behind an API can implement the same contract later without touching the core.
+
+Rules of the contract:
+
+* The store hands out and takes in domain objects, never rows or SQL.
+* Vectors are computed outside and passed in.
+* Nothing is deleted: statements only change their status.
+* Only active statements are searchable; a status change takes effect at once.
+* Writes that belong together run inside ``transaction()``.
+"""
+
+from __future__ import annotations
+
+from abc import ABC, abstractmethod
+from collections.abc import Collection, Iterable, Sequence
+from contextlib import AbstractContextManager
+from typing import Literal
+
+import numpy as np
+
+from ..model import Conflict, Document, Edge, Hit, Neighborhood, Node, Section, Statement, StatementDraft
+
+Direction = Literal["out", "in", "both"]
+
+
+class StoreError(Exception):
+    """A request the store cannot fulfil (unknown node, cycle, duplicate id ...)."""
+
+
+class GraphStore(ABC):
+    # --- lifecycle ---------------------------------------------------------------
+
+    @abstractmethod
+    def transaction(self) -> AbstractContextManager[None]:
+        """Group writes: all of them happen, or none. Re-entrant."""
+
+    @abstractmethod
+    def close(self) -> None: ...
+
+    @abstractmethod
+    def revision(self) -> int:
+        """Grows with every change to nodes or aliases; callers key their caches on it."""
+
+    # --- nodes -------------------------------------------------------------------
+
+    @abstractmethod
+    def get_node(self, node_id: str) -> Node | None: ...
+
+    @abstractmethod
+    def find_nodes(
+        self,
+        *,
+        name: str | None = None,
+        alias: str | None = None,
+        pattern: str | None = None,
+        type: str | None = None,
+        limit: int = 50,
+    ) -> list[Node]:
+        """Nodes by exact name, exact alias or a regular expression over id, name and aliases.
+
+        Names and aliases are compared ignoring case, accents and punctuation.
+        Several criteria are combined with AND.
+        """
+
+    @abstractmethod
+    def lookup(self, keys: Iterable[str]) -> dict[str, list[Node]]:
+        """Batch form of name/alias lookup for already normalized keys (``text.match_key``)."""
+
+    @abstractmethod
+    def nodes(
+        self, *, type: str | None = None, unassigned: bool | None = None, scaffold: bool | None = None
+    ) -> list[Node]: ...
+
+    @abstractmethod
+    def create_node(self, node: Node) -> Node: ...
+
+    @abstractmethod
+    def update_node(
+        self,
+        node_id: str,
+        *,
+        name: str | None = None,
+        type: str | None = None,
+        aliases: Sequence[str] | None = None,
+        description: str | None = None,
+        scaffold: bool | None = None,
+    ) -> Node: ...
+
+    @abstractmethod
+    def move_node(self, node_id: str, parent_id: str) -> Node:
+        """Hang a node (with its subtree) below another parent. Cycles are refused."""
+
+    @abstractmethod
+    def mark_unassigned(self, node_id: str, unassigned: bool = True) -> Node: ...
+
+    @abstractmethod
+    def remove_empty_node(self, node_id: str) -> bool:
+        """Drop a node that carries nothing (no statements, children, edges, documents)."""
+
+    @abstractmethod
+    def ancestors(self, node_id: str) -> list[Node]:
+        """The chain upward, nearest first, ending with the root. Excludes the node itself."""
+
+    @abstractmethod
+    def children(self, node_id: str) -> list[Node]: ...
+
+    @abstractmethod
+    def descendants(self, node_id: str) -> list[Node]:
+        """The whole subtree below a node, breadth first. Excludes the node itself."""
+
+    @abstractmethod
+    def node_load(self, node_ids: Collection[str]) -> dict[str, int]:
+        """How much hangs directly on each node: statements of any status plus documents."""
+
+    # --- statements --------------------------------------------------------------
+
+    @abstractmethod
+    def add_statement(self, draft: StatementDraft, vector: np.ndarray | None = None) -> Statement: ...
+
+    @abstractmethod
+    def get_statement(self, statement_id: int) -> Statement | None: ...
+
+    @abstractmethod
+    def get_statements(self, statement_ids: Iterable[int]) -> list[Statement]:
+        """Statements in the order asked for; unknown ids are skipped."""
+
+    @abstractmethod
+    def set_status(self, statement_id: int, status: str, *, replaced_by: int | None = None) -> Statement:
+        """Change the status. Leaving ``active`` removes the statement from every index and
+        deactivates the edges it created; returning to ``active`` restores both."""
+
+    @abstractmethod
+    def statements_for(
+        self,
+        node_ids: Collection[str] | None,
+        *,
+        active_only: bool = True,
+        aspect: str | None = None,
+        view: str | None = None,
+    ) -> list[Statement]:
+        """Statements hanging on any of the nodes (``None``: on all nodes), oldest first;
+        optionally restricted to one aspect and view."""
+
+    @abstractmethod
+    def search_text(
+        self, query: str, *, scope: Collection[str] | None = None, limit: int = 40, expand: Sequence[str] = ()
+    ) -> list[Hit]:
+        """Full-text search over active statements, best first. ``scope`` restricts to nodes."""
+
+    @abstractmethod
+    def search_vector(
+        self, vector: np.ndarray, *, scope: Collection[str] | None = None, limit: int = 40
+    ) -> list[Hit]:
+        """Nearest active statements by cosine similarity, best first."""
+
+    @abstractmethod
+    def similarities(self, vector: np.ndarray, statement_ids: Collection[int]) -> dict[int, float]:
+        """Cosine similarity of ``vector`` to specific active statements."""
+
+    @abstractmethod
+    def term_statistics(self, terms: Collection[str]) -> tuple[int, dict[str, int]]:
+        """(number of active statements, in how many of them each normalized term occurs)."""
+
+    @abstractmethod
+    def aspect_usage(self, *, free_only: bool = False) -> list[tuple[str, int, list[str]]]:
+        """(aspect label, number of active statements, a few example values), most used first."""
+
+    @abstractmethod
+    def counts(self) -> dict[str, int]:
+        """Totals for status displays: nodes, statements per status, edges, documents, conflicts."""
+
+    @abstractmethod
+    def replace_vectors(self, statements: dict[int, np.ndarray], sections: dict[int, np.ndarray]) -> None:
+        """Swap stored vectors, e.g. after the embedding model changed."""
+
+    # --- edges -------------------------------------------------------------------
+
+    @abstractmethod
+    def add_edge(self, edge: Edge) -> Edge: ...
+
+    @abstractmethod
+    def edges_of(self, node_ids: Collection[str], *, direction: Direction = "both") -> list[Edge]:
+        """Active edges that start or end at any of the nodes."""
+
+    @abstractmethod
+    def neighbors(self, node_id: str, *, depth: int = 1, max_fanout: int = 25, max_nodes: int = 60) -> Neighborhood:
+        """Surroundings of a node over edges and the hierarchy. Nodes with more than
+        ``max_fanout`` connections are listed but not expanded further."""
+
+    # --- documents ---------------------------------------------------------------
+
+    @abstractmethod
+    def put_document(
+        self,
+        document: Document,
+        sections: Sequence[tuple[str, str]],
+        vectors: np.ndarray | None = None,
+    ) -> Document:
+        """Store a document with its sections ``(heading, text)``. Changed text creates a new
+        version and keeps the old one; unchanged text only updates title and node."""
+
+    @abstractmethod
+    def get_document(self, key: str, *, version: int | None = None) -> Document | None: ...
+
+    @abstractmethod
+    def list_documents(self, *, node_ids: Collection[str] | None = None) -> list[Document]:
+        """Documents without their text, newest first."""
+
+    @abstractmethod
+    def sections_of(self, key: str) -> list[Section]: ...
+
+    @abstractmethod
+    def get_sections(self, section_ids: Iterable[int]) -> list[Section]: ...
+
+    @abstractmethod
+    def search_documents(
+        self,
+        *,
+        query: str | None = None,
+        vector: np.ndarray | None = None,
+        scope: Collection[str] | None = None,
+        limit: int = 40,
+        expand: Sequence[str] = (),
+    ) -> list[Hit]:
+        """Sections by full text (``query``) or by similarity (``vector``), best first.
+
+        ``scope`` keeps sections of documents that are assigned to one of the nodes
+        or to no node at all.
+        """
+
+    # --- conflicts ---------------------------------------------------------------
+
+    @abstractmethod
+    def open_conflict(self, kind: str, statement_ids: Sequence[int], note: str = "") -> Conflict:
+        """Open a conflict between statements; an identical open conflict is returned as is."""
+
+    @abstractmethod
+    def get_conflict(self, conflict_id: int) -> Conflict | None: ...
+
+    @abstractmethod
+    def list_conflicts(self, *, open_only: bool = True) -> list[Conflict]: ...
+
+    @abstractmethod
+    def conflicts_of(self, statement_ids: Collection[int]) -> dict[int, int]:
+        """statement id -> id of an open conflict it is part of."""
+
+    @abstractmethod
+    def resolve_conflict(self, conflict_id: int, winner: int | None, note: str = "") -> Conflict:
+        """Close a conflict and record the winner. Statuses of the statements are the caller's job."""
+
+    # --- checker bookkeeping -----------------------------------------------------
+
+    @abstractmethod
+    def enqueue_check(self, statement_id: int) -> None: ...
+
+    @abstractmethod
+    def pending_checks(self, limit: int = 50) -> list[int]: ...
+
+    @abstractmethod
+    def finish_check(self, statement_id: int) -> None: ...
+
+    @abstractmethod
+    def record_pair(self, a: int, b: int, verdict: str) -> None: ...
+
+    @abstractmethod
+    def checked_pairs(self, statement_id: int) -> set[int]:
+        """Ids of statements this one has already been compared with."""
+
+    # --- journal and metadata ----------------------------------------------------
+
+    @abstractmethod
+    def log(self, kind: str, data: dict) -> None:
+        """Append to the journal: what the code decided and why (rejections, supersessions ...)."""
+
+    @abstractmethod
+    def journal(self, *, kind: str | None = None, limit: int = 50) -> list[dict]: ...
+
+    @abstractmethod
+    def get_meta(self, key: str) -> str | None: ...
+
+    @abstractmethod
+    def set_meta(self, key: str, value: str) -> None: ...
