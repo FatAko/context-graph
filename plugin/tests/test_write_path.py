@@ -69,10 +69,27 @@ def test_the_kind_of_thing_is_not_part_of_its_name(graph, epic):
     assert say(graph, "Portal login page", "Deadline", "2027-01-31").node.id == "portal-login-page"
     assert say(graph, "User Story Mapping", "Status", "open", type="story").node.name == "User Story Mapping"
     assert graph.placer.recognize("the epic") is None
-    # Capitalized, the type word belongs to the name.
+
+
+def test_a_capitalized_type_word_belongs_to_the_name_of_a_new_node(graph, epic):
     named = say(graph, ["S2.1A", "Returns Story"], "Status", "open", type="story").node
     assert (named.name, named.id) == ("Returns Story", "returns-story")
     assert say(graph, "Returns Story", "Deadline", "2027-02-28").node.id == "returns-story"
+
+
+def test_the_type_word_is_optional_when_referring_to_a_node(graph, epic):
+    plain = say(graph, ["S2.1A", "Upload progress bar"], "Status", "open", type="story").node
+    named = say(graph, ["S2.1A", "Returns Story"], "Status", "open", type="story").node
+    nodes_before = len(graph.store.nodes(scaffold=False))
+    # Added by the speaker, in any spelling: still the story that exists.
+    assert say(graph, "Upload progress bar Story", "Deadline", "2027-03-31").node.id == plain.id
+    assert say(graph, "upload progress bar story", "Status", "done", revision=True).node.id == plain.id
+    # Left out by the speaker: still the story whose name carries the word.
+    assert say(graph, "Returns", "Status", "done", revision=True).node.id == named.id
+    assert len(graph.store.nodes(scaffold=False)) == nodes_before
+    # Only for a node of that type: "the Upload progress bar epic" is something else.
+    other = say(graph, ["I2", "Upload progress bar epic"], "Status", "planned", type="epic").node
+    assert other.id != plain.id and other.type == "epic"
 
 
 def test_statement_without_node_lands_on_the_focus(graph, epic):

@@ -93,21 +93,31 @@ class Placer:
             if named:
                 return named, True
         found = self.store.find_nodes(name=text) or self.store.find_nodes(alias=text)
-        if not found:
-            bare = self._without_type_word(text)
-            if bare != text:
-                found = self.store.find_nodes(name=bare) or self.store.find_nodes(alias=bare)
-        return found, False
+        return found or self._across_the_type_word(text), False
 
-    def _without_type_word(self, name: str, type_id: str | None = None) -> str:
-        """"Portal login page story" is the story called "Portal login page".
+    def _across_the_type_word(self, text: str) -> list[Node]:
+        """People add or leave out the kind of thing when they refer to it.
 
-        Only a type word in lower case is a description. Capitalized it belongs to
-        the name: a service called "Tracking Service" keeps both words.
+        "The Customs Engine service" is the service called "Customs Engine", and
+        "Tracking" may well be the service called "Tracking Service". Either way the
+        node has to be of that type - "the Checkout feature" is not the component
+        called "Checkout".
         """
+        words = text.split()
+        if len(words) > 1 and words[-1].lower() in self.ontology.types:
+            bare, type_id = " ".join(words[:-1]), words[-1].lower()
+            found = self.store.find_nodes(name=bare, type=type_id) or self.store.find_nodes(alias=bare, type=type_id)
+            if found:
+                return found
+        return [node for type_id in self.ontology.types for node in self.store.find_nodes(name=f"{text} {type_id}", type=type_id)]
+
+    @staticmethod
+    def _without_type_word(name: str, type_id: str) -> str:
+        """The name a new node gets: "Portal login page story" is the story called
+        "Portal login page". Only a type word in lower case is a description; capitalized
+        it belongs to the name, and a service called "Tracking Service" keeps both words."""
         words = name.split()
-        types = {type_id} if type_id else set(self.ontology.types)
-        if len(words) > 1 and words[-1] in types:
+        if len(words) > 1 and words[-1] == type_id:
             return " ".join(words[:-1])
         return name
 
