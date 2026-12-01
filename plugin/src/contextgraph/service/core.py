@@ -279,6 +279,7 @@ class Service:
             limit=limit,
             min_relevance=graph.behavior.min_relevance * SEARCH_RELEVANCE_SHARE,
             sections=5,
+            search=True,
         )
         return format_reading(graph, reading, excerpt_chars=SEARCH_EXCERPT_CHARS) or "No matching entries found."
 

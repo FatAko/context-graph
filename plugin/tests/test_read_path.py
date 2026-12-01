@@ -445,7 +445,7 @@ def test_activity_estimation():
     code = estimate("Implement the retry logic for the importer.")
     assert code.work_order and not code.question and code.weights == {"code": 1.0, "design": 0.7}
     assert code.weight("code") == 1.0 and code.weight("general") == 0.65 and code.weight("test") == 0.0
-    # An instruction that names no activity is work on code.
+    # Work that names no activity is work on code.
     assert estimate("Add support for refresh tokens so clients can renew access.").strongest == "code"
     assert estimate("Please make the dashboard load faster.").strongest == "code"
     # The verb decides; nouns of other activities do not dilute it.
@@ -456,11 +456,63 @@ def test_activity_estimation():
     # Tests are code too.
     tests = estimate("Bitte schreibe Tests für den Parser.")
     assert tests.work_order and tests.weights == {"test": 1.0, "code": 0.65}  # implied once, not transitively
-    # Questions keep their activity, with little weight; small talk has none.
-    question = estimate("Who is the owner of the importer?")
-    assert question.question and not question.work_order and question.weights == {"organization": 0.3}
-    assert estimate("How do I deploy this?").weights == {"operations": 0.3}
-    for chatter in ("ok", "thanks, that looks good", "danke, passt so", "yes please continue", "tell me a joke", ""):
-        assert estimate(chatter).weights == {}, chatter
     # Names of nodes are not evidence: pass the text without them.
     assert estimate("Commit the changes of the Test Runner.", residual="Commit the changes of the").weights == {"versioning": 1.0}
+    assert estimate("").weights == {}
+
+
+@pytest.mark.parametrize(
+    ("prompt", "activity"),
+    [
+        ("Kannst du dem Exporter einen Parameter für das Datumsformat hinzufügen?", "code"),
+        ("could you make the webhook handler ignore duplicate events?", "code"),
+        ("we need a dark mode toggle in the settings panel", "code"),
+        ("the importer still lacks retries when the upstream times out", "code"),
+        ("rate limiter for the webhook receiver, sliding window", "code"),
+        ("Give me the exact shell command to add the dependency left-pad.", "code"),
+        ("Install left-pad.", "code"),
+        ("Die Tests für den Checkout laufen nicht durch, kannst du nachsehen?", "test"),
+        ("Schreib bitte einen Integrationstest für den Login.", "test"),
+        ("How do I mock the payment provider in tests?", "test"),
+        ("Wie benenne ich Branches in diesem Projekt?", "versioning"),
+        ("what's the process for getting a PR merged here?", "versioning"),
+        ("How do I deploy this?", "operations"),
+        ("Wie funktioniert hier ein Rollback nach einem fehlgeschlagenen Release?", "operations"),
+        ("where do I register a new background job?", "code"),
+    ],
+)
+def test_work_is_recognized_however_it_is_phrased(prompt, activity):
+    intent = ActivityEstimator().estimate(prompt)
+    assert intent.work_order and not intent.question and intent.strongest == activity
+
+
+@pytest.mark.parametrize(
+    ("prompt", "weights"),
+    [
+        ("Who is the owner of the importer?", {"organization": 0.3}),
+        ("Wie ist der Status von E-104?", {}),
+        ("Wie viele Tests hat der Parser?", {"test": 0.3, "code": 0.195}),
+        ("How is the migration going?", {}),
+        ("Which database does the importer use?", {}),
+        ("Is the billing epic done?", {}),
+    ],
+)
+def test_questions_about_facts_keep_little_weight(prompt, weights):
+    intent = ActivityEstimator().estimate(prompt)
+    assert intent.question and not intent.work_order and intent.weights == pytest.approx(weights)
+
+
+@pytest.mark.parametrize(
+    "prompt", ["ok", "thanks, that looks good", "danke, passt so", "yes please continue", "perfekt, danke!", "hmm, not sure about that", "lol"]
+)
+def test_chat_gets_nothing(prompt):
+    intent = ActivityEstimator().estimate(prompt)
+    assert not intent.weights and not intent.question and not intent.work_order
+
+
+def test_a_search_is_a_question_however_it_is_phrased():
+    estimate = ActivityEstimator().estimate
+    assert estimate("deploy command").work_order
+    looked_up = estimate("deploy command", search=True)
+    assert looked_up.question and not looked_up.work_order and looked_up.weights == {"operations": 0.3}
+    assert estimate("zebra crossing", search=True).weights == {}

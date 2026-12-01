@@ -156,9 +156,11 @@ class Reader:
         limit: int | None = None,
         min_relevance: float | None = None,
         sections: int = MAX_SECTIONS,
+        search: bool = False,
     ) -> Reading:
         """Find what matters for a prompt. With ``memory``, already shown statements are left
-        out and remembered; without it (``cg_search``) nothing is deduplicated."""
+        out and remembered. An explicit ``search`` (``cg_search``) is read as a question:
+        it finds what matches, it does not ask for the rules of some work."""
         started = time.perf_counter()
         behavior = self.graph.behavior
         limit = behavior.max_statements if limit is None else limit
@@ -176,7 +178,7 @@ class Reader:
         named = self.recognizer.deepest([n for n in mentioned if n.type not in glossary_types])
 
         vector = self._embed(text, reading)
-        reading.intent = self.activities.estimate(text, recognized.residual)
+        reading.intent = self.activities.estimate(text, recognized.residual, search=search)
         candidates = self._candidate_nodes(scope, mentioned)
         expansion = self._expansion(terms, text)
 

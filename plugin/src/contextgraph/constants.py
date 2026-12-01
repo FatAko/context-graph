@@ -60,17 +60,26 @@ ACTIVITIES: Final[dict[str, tuple[str, tuple[str, ...]]]] = {
     ),
     "test": (
         "Writing and running tests",
-        ("test", "coverage", "mock", "e2e", "assert", "fixture", "abdeckung"),
+        (
+            "test", "coverage", "mock", "e2e", "assert", "fixture", "flaky", "unittest", "abdeckung",
+            "integrationstest", "komponententest", "regressionstest", "smoketest", "lasttest", "systemtest",
+            "abnahmetest",
+        ),
     ),
     "versioning": (
         "Commits, branches, reviews, and merges",
-        ("commit", "branch", "merge", "rebase", "pull request", "review", "push", "changelog", "cherry pick"),
+        (
+            "commit", "branch", "merge", "rebase", "pull request", "review", "push", "changelog", "cherry pick",
+            "squash", "stash", "eincheck", "gemerg", "gepush",
+        ),
     ),
     "operations": (
         "Deployment, operations, and monitoring",
         (
-            "deploy", "rollout", "roll out", "release", "production", "pipeline", "monitor", "alert", "incident",
-            "ausroll", "ausgeroll", "produktiv", "produktion", "uberwach", "betrieb", "veroffentlich",
+            "deploy", "rollout", "roll out", "rollback", "roll back", "release", "production", "staging",
+            "pipeline", "monitor", "alert", "incident", "hotfix",
+            "ausroll", "ausgeroll", "ausliefer", "produktiv", "produktion", "uberwach", "betrieb", "veroffentlich",
+            "live schalt", "live geh",
         ),
     ),
     "design": (
@@ -90,6 +99,11 @@ ACTIVITIES: Final[dict[str, tuple[str, tuple[str, ...]]]] = {
     ACTIVITY_GENERAL: ("Everything else", ()),
 }
 ACTIVITY_NAMES: Final = tuple(ACTIVITIES)
+#: Whole words that signal an activity but are too short to serve as stems.
+ACTIVITY_WORDS: Final[dict[str, tuple[str, ...]]] = {
+    "versioning": ("pr", "prs", "mr"),
+    "operations": ("prod",),
+}
 
 # --- lifecycle -------------------------------------------------------------
 
