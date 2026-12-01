@@ -60,18 +60,20 @@ kennt. ContextGraph ist ein Plugin für Claude Code, das dieses Wissen als Graph
 jeder Eingabe genau den Teil mitgibt, der für sie zählt. Gelesen wird lokal, deterministisch und
 ohne Sprachmodell in wenigen Millisekunden. Beim Schreiben schlägt ein kleines Sprachmodell
 Aussagen lediglich vor; wo sie hingehören und ob sie etwas wiederholen, ablösen oder ihm
-widersprechen, entscheidet Code. Gemessen wurde auf drei Wegen. In einer Abnahmewelt mit
+widersprechen, entscheidet Code. Gemessen wurde auf vier Wegen. In einer Abnahmewelt mit
 bekannter Wahrheit, die an keiner Stelle zur Entwicklung herangezogen wurde, hängen
 \AccPlacement\,\% der Knoten am richtigen Elternknoten, die Slot-Zuordnung erreicht ein
 paarweises F1 von \AccSlot, \AccFindings\,\% der eingebauten Ablösungen und Widersprüche
 werden erkannt, und \AccQuestions\,\% der direkten Fragen erhalten die gesuchte Aussage. Sechs
 der sieben Abnahmeziele sind damit erreicht; verfehlt ist die Obergrenze für Fehlalarme
-(\AccFalse\,\% statt höchstens 5\,\%). In
-\ETasks{} Programmieraufgaben, ausgeführt als echte Claude-Code-Sitzungen, hält ein Agent ohne
-das Plugin \EOff\,\% der geltenden Projektregeln ein, mit dem Plugin \EOn\,\%. Der vollständige
-Chatverlauf als Kontext erreicht in einem Gedächtnis von \BenefitGraphStatements{} Aussagen
-dieselbe Regeltreue, braucht dafür aber rund \BLDumpTokens{} Token je Eingabe statt
-\BLGraphTokens.
+(\AccFalse\,\% statt höchstens 5\,\%). In \ETasks{} Programmieraufgaben, ausgeführt als echte
+Claude-Code-Sitzungen, hält ein Agent ohne das Plugin \EOff\,\% der geltenden Projektregeln
+ein, mit dem Plugin \EOn\,\%. Der vollständige Chatverlauf als Kontext erreicht in einem
+Gedächtnis von \BenefitGraphStatements{} Aussagen dieselbe Regeltreue, braucht dafür aber rund
+\BLDumpTokens{} Token je Eingabe statt \BLGraphTokens. Von Arbeitseingaben, wie Entwickler sie
+wirklich formulieren, erhalten in einer unbesehenen Prüfmenge \PhrAfterTest\,\% die Regeln der
+richtigen Tätigkeit. Und bei \ScaleStatements{} Aussagen liegt die Lese-Latenz im
+95.~Perzentil bei \ScaleReadPninetyfive\,ms.
 
 \section{Ausgangslage und Ziel}
 
@@ -616,9 +618,7 @@ Gültigkeit. Vorbereitet sind sie durch die \code{GraphStore}-Schnittstelle, ein
 Schreibweg, in den sich ein Filter einhängen lässt, portable Dateien und einen Zeitstempel je
 Aussage.
 
-\textbf{Reproduzierbarkeit.} Quelltext, Tests, beide Welten und die Rohdaten aller Messungen
-liegen unter \code{github.com/FatAko/context-graph}. Die Zahlen dieses Berichts werden aus den
-Ergebnisdateien in \code{eval/results/} erzeugt; \code{eval/README.md} nennt den Befehl zu
-jeder Messung.
+\textbf{Reproduzierbarkeit.} Quelltext, Tests, Welten und alle Rohdaten liegen auf GitHub
+im Repository \code{FatAko/context-graph}; jede Zahl hier stammt aus \code{eval/results/}.
 
 \end{document}
