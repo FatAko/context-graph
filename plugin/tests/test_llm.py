@@ -7,8 +7,9 @@ import subprocess
 
 import pytest
 
+from contextgraph.client import is_routing_variable
 from contextgraph.config.settings import GlobalConfig, Models
-from contextgraph.llm import Llm, LlmError, is_routing_variable, parse_json, route
+from contextgraph.llm import Llm, LlmError, parse_json, route
 from helpers import ScriptedLlm
 
 BASE = {

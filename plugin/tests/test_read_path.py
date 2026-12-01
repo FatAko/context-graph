@@ -11,8 +11,8 @@ from contextgraph.documents import read_document, split_markdown, write_document
 from contextgraph.embedding import HashEmbedder
 from contextgraph.formatting import format_conflicts, format_reading
 from contextgraph.graph import Graph
-from contextgraph.reader import Reader, SessionMemory, Tuning, fuse
 from contextgraph.model import Hit
+from contextgraph.reader import Reader, SessionMemory, Tuning, fuse
 from contextgraph.store import SQLiteStore
 from contextgraph.writer import Proposal
 from helpers import SETTINGS, write_graph

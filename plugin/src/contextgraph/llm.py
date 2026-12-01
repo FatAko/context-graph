@@ -31,23 +31,21 @@ from pathlib import Path
 from typing import Any
 
 from . import paths
+from .client import VERTEX_REGION_PREFIX, is_routing_variable
 from .config import GlobalConfig
 
-#: Variables that select Vertex AI. The hook reports these (and only non-secret
-#: routing variables like them) for the calling session.
+#: Variables that select Vertex AI.
 VERTEX_VARIABLES = (
     "CLAUDE_CODE_USE_VERTEX",
     "ANTHROPIC_VERTEX_PROJECT_ID",
     "CLOUD_ML_REGION",
     "ANTHROPIC_VERTEX_BASE_URL",
 )
-_VERTEX_PREFIX = "VERTEX_REGION_"
+_VERTEX_PREFIX = VERTEX_REGION_PREFIX
 #: Other provider switches; they must not leak into a call that forces a provider.
 OTHER_PROVIDER_VARIABLES = ("CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_FOUNDRY")
 #: Direct API credentials; with these set the CLI would not use the subscription.
 API_KEY_VARIABLES = ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL")
-#: What a hook may report about its session: routing only, never credentials.
-ROUTING_VARIABLES = (*VERTEX_VARIABLES, *OTHER_PROVIDER_VARIABLES, "GOOGLE_APPLICATION_CREDENTIALS", "GOOGLE_CLOUD_PROJECT")
 #: Variables that tie a process to one interactive session. A nested call must not inherit them.
 SESSION_VARIABLES = (
     "CLAUDECODE",
@@ -74,10 +72,6 @@ _TIMEOUT_SECONDS = 180
 
 class LlmError(Exception):
     """The model could not be reached or did not answer usably."""
-
-
-def is_routing_variable(name: str) -> bool:
-    return name in ROUTING_VARIABLES or name.startswith(_VERTEX_PREFIX)
 
 
 @dataclass(frozen=True, slots=True)
