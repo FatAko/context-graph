@@ -126,7 +126,9 @@ Claude Code ── hooks, MCP tools ──▶ local service on 127.0.0.1 ──�
 - **Reading** recognizes the nodes a prompt names, takes the focus subgraph as candidates,
   fuses full-text and vector ranks, scales them by absolute evidence, adds bonuses for named
   nodes and the focus, routes the rules of the current activity along the chain, drops what a
-  more specific node overrides and what the session has already seen.
+  more specific node overrides and what the session has already seen. A prompt counts as work
+  unless it is recognizably something else - plain acknowledgement, or a question about a
+  fact - because people phrase work in more ways than any list of verbs covers.
 - **Writing** asks the extraction model for proposals. A claimed change ("from now on ...") is
   judged a second time from the wording alone, without the graph in view, so that a plain
   statement never silently replaces what it contradicts. From there on everything is
