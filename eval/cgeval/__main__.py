@@ -28,7 +28,11 @@ WORLDS_DIR = EVAL / "worlds"
 RESULTS_DIR = EVAL / "results"
 WORK_DIR = EVAL / ".work"
 os.environ.setdefault("CG_LLM_CACHE", str(EVAL / ".cache" / "llm"))
-os.environ.setdefault("CG_MODEL_CACHE", str(Path.home() / ".cache" / "contextgraph" / "models"))
+# The embedding model is shared with an installed plugin if there is one; nothing else of its home is touched.
+_INSTALLED_MODELS = Path.home() / ".contextgraph" / "models"
+os.environ.setdefault(
+    "CG_MODEL_CACHE", str(_INSTALLED_MODELS if _INSTALLED_MODELS.is_dir() else Path.home() / ".cache" / "contextgraph" / "models")
+)
 
 from contextgraph.llm import Llm  # noqa: E402
 
