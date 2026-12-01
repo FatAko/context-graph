@@ -14,9 +14,7 @@ them. Every violation is also recorded and fails the test session.
 
 from __future__ import annotations
 
-import hashlib
 import os
-import re
 import socket
 import sys
 import tempfile
@@ -164,31 +162,20 @@ def pytest_sessionfinish(session, exitstatus):
 
 
 # --------------------------------------------------------------------------
-# 3. Deterministic, offline stand-in for the embedding model.
+# 3. Shared fixtures. The package is imported only now, after the guard is active.
 # --------------------------------------------------------------------------
 
-DIM = 384
-_WORD = re.compile(r"\w+", re.UNICODE)
-_word_vectors: dict[str, np.ndarray] = {}
+from contextgraph.embedding import HashEmbedder  # noqa: E402
+from contextgraph.graph import Graph  # noqa: E402
+from contextgraph.store import SQLiteStore  # noqa: E402
 
-
-def _word_vector(word: str) -> np.ndarray:
-    cached = _word_vectors.get(word)
-    if cached is None:
-        seed = int.from_bytes(hashlib.sha256(word.encode("utf-8")).digest()[:8], "little")
-        cached = np.random.default_rng(seed).standard_normal(DIM).astype(np.float32)
-        _word_vectors[word] = cached
-    return cached
+DIM = HashEmbedder.dim
+_EMBEDDER = HashEmbedder()
 
 
 def fake_embed(texts: list[str]) -> np.ndarray:
-    """One normalized vector per text: the sum of a hash-seeded vector per word."""
-    out = np.zeros((len(texts), DIM), dtype=np.float32)
-    for row, text in enumerate(texts):
-        for word in _WORD.findall((text or "").lower()) or ["<empty>"]:
-            out[row] += _word_vector(word)
-        out[row] /= np.linalg.norm(out[row]) + 1e-9
-    return out
+    """Deterministic offline embeddings: the sum of one hash-seeded vector per word, normalized."""
+    return _EMBEDDER.embed(texts)
 
 
 @pytest.fixture
@@ -203,3 +190,14 @@ def cg_home(tmp_path, monkeypatch) -> Path:
     home.mkdir()
     monkeypatch.setenv("CG_HOME", str(home))
     return home
+
+
+@pytest.fixture
+def graph(cg_home):
+    """The Northstar example graph from ``helpers``: validated files, an in-memory store."""
+    from helpers import write_graph
+
+    write_graph()
+    opened = Graph.open("northstar", embedder=HashEmbedder(), store=SQLiteStore(":memory:"))
+    yield opened
+    opened.close()

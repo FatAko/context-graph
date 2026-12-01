@@ -238,6 +238,7 @@ class SQLiteStore(GraphStore):
                 (ROOT_ID, ROOT_NAME, match_key(ROOT_NAME), ROOT_TYPE, time.time()),
             )
         self._revision = 0
+        self._mutations = 0
         self._load_derived_state()
 
     # --- derived state -----------------------------------------------------------
@@ -285,6 +286,7 @@ class SQLiteStore(GraphStore):
         self._revision += 1
 
     def _remember(self, node: Node) -> None:
+        self._mutations += 1
         self._nodes[node.id] = node
         self._children.setdefault(node.id, [])
         if node.parent is not None:
@@ -295,6 +297,7 @@ class SQLiteStore(GraphStore):
             self._by_key.setdefault(key, set()).add(node.id)
 
     def _forget(self, node: Node) -> None:
+        self._mutations += 1
         self._nodes.pop(node.id, None)
         if node.parent is not None and node.id in self._children.get(node.parent, ()):
             self._children[node.parent].remove(node.id)
@@ -331,7 +334,7 @@ class SQLiteStore(GraphStore):
     @contextmanager
     def transaction(self) -> Iterator[None]:
         with self._lock:
-            depth = self._depth
+            depth, mutations = self._depth, self._mutations
             self._db.execute("BEGIN IMMEDIATE" if depth == 0 else f"SAVEPOINT level{depth}")
             self._depth += 1
             try:
@@ -343,7 +346,9 @@ class SQLiteStore(GraphStore):
                 else:
                     self._db.execute(f"ROLLBACK TO level{depth}")
                     self._db.execute(f"RELEASE level{depth}")
-                self._load_derived_state()
+                if self._mutations != mutations:
+                    # The in-memory views saw writes that no longer exist.
+                    self._load_derived_state()
                 raise
             else:
                 self._depth -= 1
@@ -630,6 +635,7 @@ class SQLiteStore(GraphStore):
             )
             statement_id = cursor.lastrowid
             if draft.status == STATUS_ACTIVE:
+                self._mutations += 1
                 self._index_text(statement_id, node, draft.aspect, draft.view, draft.value, draft.text)
                 if vector is not None:
                     self._vectors.add(statement_id, vector, node_row)
@@ -711,6 +717,7 @@ class SQLiteStore(GraphStore):
                 (status, None if status == STATUS_ACTIVE else replaced_by, statement_id),
             )
             was_active, is_active = old_status == STATUS_ACTIVE, status == STATUS_ACTIVE
+            self._mutations += was_active != is_active
             if was_active and not is_active:
                 self._db.execute("DELETE FROM statement_fts WHERE rowid=?", (statement_id,))
                 self._vectors.remove(statement_id)
@@ -946,6 +953,7 @@ class SQLiteStore(GraphStore):
         digest = hashlib.sha256(document.text.encode("utf-8")).hexdigest()
         now = document.updated_at or time.time()
         with self.transaction():
+            self._mutations += 1
             node_row = self._row(document.node) if document.node else None
             row = self._db.execute(
                 "SELECT rowid, title, text, digest, version, author, updated_at FROM document WHERE key=?",

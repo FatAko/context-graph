@@ -156,6 +156,5 @@ EMBEDDING_MODEL: Final = "sentence-transformers/paraphrase-multilingual-MiniLM-L
 #: Hook output above 10,000 characters is replaced by a file reference in Claude Code.
 INJECTION_HARD_LIMIT_CHARS: Final = 9000
 
-DEFAULT_PORT: Final = 7438
-
-FILE_VERSION: Final = 1
+#: Store metadata: set while some active statements or sections have no vector yet.
+META_VECTORS_INCOMPLETE: Final = "vectors_incomplete"
