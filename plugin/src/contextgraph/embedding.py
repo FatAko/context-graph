@@ -25,6 +25,7 @@ import numpy as np
 
 from . import paths
 from .constants import EMBEDDING_DIM, EMBEDDING_MODEL
+from .text import STOPWORDS
 
 _CACHE_SIZE = 512
 _WORD = re.compile(r"\w+", re.UNICODE)
@@ -74,7 +75,7 @@ def _unit(matrix: np.ndarray) -> np.ndarray:
 
 
 class HashEmbedder(_Cached):
-    """Texts that share words are similar; nothing else is. Fast, offline, reproducible."""
+    """Texts that share content words are similar; nothing else is. Fast, offline, reproducible."""
 
     name = "hash-384"
     dim = EMBEDDING_DIM
@@ -94,7 +95,9 @@ class HashEmbedder(_Cached):
     def embed(self, texts: Sequence[str]) -> np.ndarray:
         out = np.zeros((len(texts), self.dim), dtype=np.float32)
         for row, text in enumerate(texts):
-            for word in _WORD.findall((text or "").lower()) or ["<empty>"]:
+            words = _WORD.findall((text or "").lower())
+            # Function words carry no meaning; a real model ignores them too.
+            for word in [w for w in words if w not in STOPWORDS] or words or ["<empty>"]:
                 out[row] += self._word(word)
         return _unit(out)
 
