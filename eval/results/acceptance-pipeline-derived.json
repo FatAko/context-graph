@@ -1,0 +1,155 @@
+{
+ "derived_from": {
+  "file": "acceptance-pipeline.json",
+  "sha256": "65bd1bc320e93600d3c012c8d2118e276abd088b57317a1503edb05dd62b191a",
+  "by": "python -m cgeval derive"
+ },
+ "world": "acceptance",
+ "proportions": {
+  "placement": {
+   "count": 45,
+   "of": 45,
+   "share": 1.0,
+   "ci95": [
+    0.9213484012671117,
+    1.0
+   ]
+  },
+  "placement_of_all": {
+   "count": 45,
+   "of": 46,
+   "share": 0.9782608695652174,
+   "ci95": [
+    0.8866470547848865,
+    0.9961521457419498
+   ]
+  },
+  "extracted": {
+   "count": 258,
+   "of": 259,
+   "share": 0.9961389961389961,
+   "ci95": [
+    0.9784576202034251,
+    0.9993181125637599
+   ]
+  },
+  "node_correct": {
+   "count": 256,
+   "of": 259,
+   "share": 0.9884169884169884,
+   "ci95": [
+    0.9665043759563982,
+    0.9960530574681068
+   ]
+  },
+  "aspect_correct": {
+   "count": 254,
+   "of": 259,
+   "share": 0.9806949806949807,
+   "ci95": [
+    0.9556125809534446,
+    0.9917265531283802
+   ]
+  },
+  "value_correct": {
+   "count": 239,
+   "of": 259,
+   "share": 0.9227799227799228,
+   "ci95": [
+    0.8837435069107883,
+    0.9494583821009372
+   ]
+  },
+  "findings_detected": {
+   "count": 31,
+   "of": 34,
+   "share": 0.9117647058823529,
+   "ci95": [
+    0.7703951343719112,
+    0.9695340563253514
+   ]
+  },
+  "supersessions_detected": {
+   "count": 18,
+   "of": 18,
+   "share": 1.0,
+   "ci95": [
+    0.8241207763533424,
+    1.0
+   ]
+  },
+  "contradictions_detected": {
+   "count": 13,
+   "of": 16,
+   "share": 0.8125,
+   "ci95": [
+    0.5699111903802586,
+    0.9340840092857186
+   ]
+  },
+  "duplicates_merged": {
+   "count": 20,
+   "of": 22,
+   "share": 0.9090909090909091,
+   "ci95": [
+    0.7218505315839417,
+    0.9747045710090046
+   ]
+  },
+  "questions": {
+   "count": 60,
+   "of": 60,
+   "share": 1.0,
+   "ci95": [
+    0.93982814785791,
+    0.9999999999999998
+   ]
+  },
+  "questions_by_value": {
+   "count": 55,
+   "of": 60,
+   "share": 0.9166666666666666,
+   "ci95": [
+    0.8193105798166559,
+    0.9638795433982693
+   ]
+  },
+  "work_orders": {
+   "count": 259,
+   "of": 284,
+   "share": 0.9119718309859155,
+   "ci95": [
+    0.8732831784909677,
+    0.9396643411565277
+   ]
+  },
+  "noise_prompts_with_injection": {
+   "count": 1,
+   "of": 20,
+   "share": 0.05,
+   "ci95": [
+    0.008881448800795402,
+    0.23613119344674208
+   ]
+  },
+  "false_alarms": {
+   "count": 4,
+   "of": 36,
+   "share": 0.1111111111111111,
+   "ci95": [
+    0.04406640300315648,
+    0.25314808590364857
+   ]
+  }
+ },
+ "false_alarms_strict_at_least": {
+  "count": 5,
+  "of": 36,
+  "share": 0.1388888888888889,
+  "ci95": [
+   0.06081815009132838,
+   0.2865953038935621
+  ],
+  "why": "at least: the flagged pairs minus every pair that can have carried a flag of the right kind (the contradictions found in a conflict, and all planted changes). The exact count needs the graph."
+ }
+}
