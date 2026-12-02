@@ -1,7 +1,7 @@
 """A synthetic world with known truth, generated deterministically from a seed.
 
 A world is a fictional project: its scaffold and ontology, the nodes that
-exist, and around 300 statements in the order a team would make them - among
+exist, and about 250 statements in the order a team would make them - among
 them, on purpose, duplicates, explicit changes, contradictions and things
 mentioned without their parent. Questions and work orders with expected
 answers come with it.
@@ -349,7 +349,7 @@ class _Builder:
                 if free:
                     self.say(unit, name, rng.choice(free))
         for unit in self.subunits:
-            parent = self.nodes[unit].parent
+            parent = self.nodes[unit].parent or self.root
             name, view, pool = rng.choice(single_rules)
             above = unit_value.get((parent, name, view), root_value[(name, view)])
             self.say(unit, name, rng.choice([v for v in pool if v != above]), view=view)
@@ -517,7 +517,8 @@ class _Builder:
         candidates = [self.statements[i] for i, group in final.items() if len(group) == 1]
         candidates = [s for s in candidates if s.cardinality == "single" or s.aspect == self.label.get("Definition")]
         self.rng.shuffle(candidates)
-        chosen, per_node = [], {}
+        chosen: list[TruthStatement] = []
+        per_node: dict[str, int] = {}
         for statement in candidates:
             if per_node.get(statement.node, 0) >= 3:
                 continue
@@ -545,8 +546,8 @@ class _Builder:
         """Rules of an activity that apply at a unit: everything on its chain, where a
         single-valued aspect set further down overrides the same aspect further up."""
         chain = [unit]
-        while self.nodes[chain[-1]].parent:
-            chain.append(self.nodes[chain[-1]].parent)
+        while parent := self.nodes[chain[-1]].parent:
+            chain.append(parent)
         decided: set[str] = set()
         groups: list[list[int]] = []
         for node in chain:  # nearest first

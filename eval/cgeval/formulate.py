@@ -111,7 +111,7 @@ def statement_records(world: World) -> list[dict]:
         if place == "introduce" and node.parent and world.nodes[node.parent].role != ROOT:
             parent = world.nodes[node.parent]
             record["belongs_to"] = f"{parent.type} {parent.name}"
-        if statement.role == "supersede":
+        if statement.role == "supersede" and statement.ref is not None:
             record["previous"] = world.statement(statement.ref).value
         records.append(record)
     return records
