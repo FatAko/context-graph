@@ -423,6 +423,15 @@ def test_validate_shows_drift_and_move_fixes_unassigned(service, api):
     assert "is a scaffold node" in run(service, session, "move team decisions")
     assert run(service, session, "move S9.1") .startswith("Usage: /context-graph move")
     assert "No node 'ghost'" in run(service, session, "move ghost team")
+    assert run(service, session, "move I9 S9.1") == "Cannot move: moving 'i9' below 's9-1' would create a cycle"
+
+
+def test_a_defect_while_moving_is_not_reported_as_a_refusal(service, api, monkeypatch):
+    session = bound(service)
+    api.tool_remember({"session": "s1", "arguments": {"statement": "I9 is open.", "node": "I9 Retention", "type": "initiative", "aspect": "Status", "value": "open"}})
+    monkeypatch.setattr(service.graph("northstar").store, "move_node", failing_with(KeyError("row")))
+    with pytest.raises(KeyError):
+        run(service, session, "move I9 team")
 
 
 def test_ontology_command_and_tool(service, api):

@@ -18,6 +18,7 @@ from ..formatting import format_conflicts
 from ..graph import Graph
 from ..llm import LlmError
 from ..placement import NodeRef, fits_parent
+from ..store import StoreError
 from ..structure import SyncReport
 from .core import NOT_BOUND, Service, graph_exists
 from .sessions import Session
@@ -474,7 +475,7 @@ def _move(graph: Graph, words: list[str]) -> str:
         return f"'{node.name}' is a scaffold node; move it in scaffold.yaml."
     try:
         graph.store.move_node(node.id, parent.id)
-    except Exception as error:
+    except StoreError as error:
         return f"Cannot move: {error}"
     definition = graph.ontology.types.get(node.type)
     fits = definition is None or fits_parent(definition, parent.type)
