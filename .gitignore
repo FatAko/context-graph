@@ -22,3 +22,6 @@ paper/*.aux
 paper/*.log
 paper/*.out
 paper/*.toc
+
+# Worktrees of parallel agent sessions
+.claude/worktrees/
