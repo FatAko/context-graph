@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
+from typing import Final
 
 from .constants import (
     DEFAULT_KIND,
@@ -12,6 +13,28 @@ from .constants import (
     STATUS_ACTIVE,
 )
 from .text import name_key
+
+#: What the checker may say about an open conflict. It never closes one; an empty assessment
+#: means it has not looked yet.
+ASSESSMENT_CONFIRMED: Final = "confirmed"
+ASSESSMENT_DUPLICATE: Final = "likely duplicate"
+ASSESSMENT_COMPATIBLE: Final = "likely compatible"
+ASSESSMENTS: Final = (ASSESSMENT_CONFIRMED, ASSESSMENT_DUPLICATE, ASSESSMENT_COMPATIBLE)
+#: The order in which conflicts ask for a person: what the checker confirmed, what it has not
+#: looked at, and last what it takes for the same thing said twice or for no contradiction at all.
+ASSESSMENT_ORDER: Final = (ASSESSMENT_CONFIRMED, "", ASSESSMENT_DUPLICATE, ASSESSMENT_COMPATIBLE)
+
+#: How a conflict ends. Three are decisions: one statement holds, all of them hold, or they are
+#: merged because they say the same. ``settled`` is none: nothing was left to decide.
+OUTCOME_WINNER: Final = "winner"
+OUTCOME_ALL_HOLD: Final = "all hold"
+OUTCOME_MERGED: Final = "merged"
+OUTCOME_SETTLED: Final = "settled"
+OUTCOMES: Final = (OUTCOME_WINNER, OUTCOME_ALL_HOLD, OUTCOME_MERGED, OUTCOME_SETTLED)
+
+#: The verdict on two statements that were declared to hold side by side. The checker's own
+#: verdicts are its vocabulary; this one is given when a conflict ends with ``all hold``.
+VERDICT_COMPATIBLE: Final = "compatible"
 
 
 @dataclass(frozen=True, slots=True)
@@ -231,13 +254,32 @@ class Conflict:
     statements: tuple[int, ...]
     status: str = "open"
     note: str = ""
+    #: The statement that holds (``winner``) or that the others were merged into (``merged``).
     winner: int | None = None
     created_at: float = 0.0
     resolved_at: float | None = None
+    #: One of ``ASSESSMENTS``, or empty while the checker has not looked.
+    assessment: str = ""
+    #: One of ``OUTCOMES`` once the conflict is closed; empty if nobody said how it ended.
+    outcome: str = ""
+    #: Who decided: a person's name or ``agent``; empty if nobody was named or nothing was decided.
+    decided_by: str = ""
 
     @property
     def open(self) -> bool:
         return self.status == "open"
+
+
+@dataclass(frozen=True, slots=True)
+class CheckedPair:
+    """Two statements that were compared, and what came of it. ``a`` is the older one."""
+
+    a: int
+    b: int
+    verdict: str
+    #: ``checker``, or the person who declared it; empty if nobody was named.
+    by: str = ""
+    at: float = 0.0
 
 
 @dataclass(frozen=True, slots=True)

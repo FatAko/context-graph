@@ -227,6 +227,39 @@ def test_version_5_takes_the_waiting_checks_along_as_not_failed_yet(old_file):
     store.close()
 
 
+def test_version_6_reads_how_old_conflicts_ended_off_the_notes_1_0_wrote(old_file):
+    db = sqlite3.connect(old_file)
+    first, second = v1_statement(db, "We deploy on Tuesdays."), v1_statement(db, "We deploy on Fridays.")
+    closed = [
+        ("resolved", "decided by Fatih Akoglan", second),  # Writer.resolve_conflict
+        ("resolved", "settled by #2", first),  # a conflict that had become moot, one statement left
+        ("resolved", "settled by #2", None),  # ... none left
+        ("resolved", "two values without an explicit change", second),  # decided, nobody named
+        ("resolved", "", None),  # closed, nothing known
+        ("open", "two values without an explicit change", None),
+    ]
+    for number, (status, note, winner) in enumerate(closed, 1):
+        db.execute("INSERT INTO conflict(id, kind, status, note, winner, created_at) VALUES(?, 'contradiction', ?, ?, ?, 1.0)", (number, status, note, winner))
+        db.executemany("INSERT INTO conflict_statement(conflict, statement) VALUES(?, ?)", [(number, first), (number, second)])
+    db.execute("INSERT INTO checked_pair(a, b, verdict) VALUES(?, ?, 'incompatible')", (first, second))
+    db.commit()
+    db.close()
+
+    store = SQLiteStore(old_file)
+    assert [(c.outcome, c.decided_by, c.winner, c.assessment) for c in store.list_conflicts(open_only=False)] == [
+        ("winner", "Fatih Akoglan", second, ""),
+        ("settled", "", first, ""),
+        ("settled", "", None, ""),
+        ("winner", "", second, ""),
+        ("", "", None, ""),
+        ("", "", None, ""),
+    ]
+    assert [(p.a, p.b, p.verdict, p.by, p.at) for p in store.recorded_pairs()] == [(first, second, "incompatible", "checker", 0.0)]
+    pair_plan, open_plan = plan_of(store, lambda: store.pair_verdicts(second)), plan_of(store, store.list_conflicts)
+    assert "INDEX checked_pair_b" in pair_plan and "SCAN checked_pair" not in pair_plan and "INDEX conflict_open" in open_plan
+    store.close()
+
+
 # --- one process per file -------------------------------------------------------------
 
 #: A second process: opens the graph file it is given, says so, and holds it until its input ends.

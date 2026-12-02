@@ -29,6 +29,7 @@ import time
 from collections import deque
 from collections.abc import Callable, Collection, Iterable, Iterator, Sequence
 from contextlib import contextmanager
+from itertools import combinations
 from pathlib import Path
 from typing import TextIO
 
@@ -43,8 +44,16 @@ from ..constants import (
 )
 from ..errors import NotFound
 from ..model import (
+    ASSESSMENT_ORDER,
+    ASSESSMENTS,
+    OUTCOME_ALL_HOLD,
+    OUTCOME_MERGED,
+    OUTCOME_WINNER,
+    OUTCOMES,
+    VERDICT_COMPATIBLE,
     AspectUse,
     Capture,
+    CheckedPair,
     Conflict,
     Document,
     Edge,
@@ -65,7 +74,7 @@ log = logging.getLogger("contextgraph.store")
 
 #: The layout this code reads and writes. A file of an older version is migrated when it
 #: is opened, a newer one is refused.
-SCHEMA_VERSION = 5
+SCHEMA_VERSION = 6
 
 #: Terms that occur in more statements than this are dropped from full-text
 #: queries when rarer terms remain: they cost time and carry no signal.
@@ -209,8 +218,12 @@ CREATE TABLE IF NOT EXISTS conflict(
   note TEXT NOT NULL DEFAULT '',
   winner INTEGER,
   created_at REAL NOT NULL,
-  resolved_at REAL
+  resolved_at REAL,
+  assessment TEXT NOT NULL DEFAULT '',
+  outcome TEXT NOT NULL DEFAULT '',
+  decided_by TEXT NOT NULL DEFAULT ''
 );
+CREATE INDEX IF NOT EXISTS conflict_open ON conflict(id) WHERE status='open';
 CREATE TABLE IF NOT EXISTS conflict_statement(
   conflict INTEGER NOT NULL REFERENCES conflict(id),
   statement INTEGER NOT NULL,
@@ -242,8 +255,11 @@ CREATE TABLE IF NOT EXISTS checked_pair(
   a INTEGER NOT NULL,
   b INTEGER NOT NULL,
   verdict TEXT NOT NULL,
+  judged_by TEXT NOT NULL DEFAULT '',
+  at REAL NOT NULL DEFAULT 0,
   PRIMARY KEY(a, b)
 ) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS checked_pair_b ON checked_pair(b);
 
 CREATE TABLE IF NOT EXISTS journal(id INTEGER PRIMARY KEY, at REAL NOT NULL, kind TEXT NOT NULL, data TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID;
@@ -286,6 +302,28 @@ def _count_failed_checks(db: sqlite3.Connection) -> None:
     db.execute("ALTER TABLE check_queue ADD COLUMN parked INTEGER NOT NULL DEFAULT 0")
 
 
+def _say_how_conflicts_end(db: sqlite3.Connection) -> None:
+    """To version 6: a conflict carries the checker's assessment, how it ended and who decided;
+    a compared pair says who judged it and when.
+
+    How the conflicts of an older file ended is read off the only two notes the code ever
+    wrote when it closed one. Every pair in an older file was judged by the checker.
+    """
+    for column in ("assessment", "outcome", "decided_by"):
+        db.execute(f"ALTER TABLE conflict ADD COLUMN {column} TEXT NOT NULL DEFAULT ''")
+    db.execute("UPDATE conflict SET outcome='settled' WHERE status='resolved' AND note LIKE 'settled by #%'")
+    db.execute(
+        "UPDATE conflict SET outcome='winner', decided_by=substr(note, length('decided by ') + 1) "
+        "WHERE status='resolved' AND note LIKE 'decided by %'"
+    )
+    db.execute("UPDATE conflict SET outcome='winner' WHERE status='resolved' AND outcome='' AND winner IS NOT NULL")
+    db.execute("CREATE INDEX conflict_open ON conflict(id) WHERE status='open'")
+    db.execute("ALTER TABLE checked_pair ADD COLUMN judged_by TEXT NOT NULL DEFAULT ''")
+    db.execute("ALTER TABLE checked_pair ADD COLUMN at REAL NOT NULL DEFAULT 0")
+    db.execute("UPDATE checked_pair SET judged_by='checker'")
+    db.execute("CREATE INDEX checked_pair_b ON checked_pair(b)")
+
+
 #: version -> the step that turns a file of that version into the next one. A step gets
 #: the connection inside the transaction of the whole migration and must not end it. What
 #: a step creates is written out in it: ``_SCHEMA`` moves on, the step must not.
@@ -294,6 +332,7 @@ _MIGRATIONS: dict[int, Callable[[sqlite3.Connection], None]] = {
     2: _keep_a_history,
     3: _queue_what_was_said,
     4: _count_failed_checks,
+    5: _say_how_conflicts_end,
 }
 
 _STATEMENT_COLUMNS = (
@@ -1397,11 +1436,11 @@ class SQLiteStore(GraphStore):
             assert conflict is not None
             return conflict
 
+    _CONFLICT_COLUMNS = "id, kind, status, note, winner, created_at, resolved_at, assessment, outcome, decided_by"
+
     def get_conflict(self, conflict_id: int) -> Conflict | None:
         with self._lock:
-            row = self._db.execute(
-                "SELECT id, kind, status, note, winner, created_at, resolved_at FROM conflict WHERE id=?", (conflict_id,)
-            ).fetchone()
+            row = self._db.execute(f"SELECT {self._CONFLICT_COLUMNS} FROM conflict WHERE id=?", (conflict_id,)).fetchone()
             return None if row is None else self._to_conflict(row)
 
     def _to_conflict(self, row: tuple) -> Conflict:
@@ -1411,22 +1450,44 @@ class SQLiteStore(GraphStore):
                 "SELECT statement FROM conflict_statement WHERE conflict=? ORDER BY statement", (row[0],)
             )
         )
-        return Conflict(row[0], row[1], members, row[2], row[3], row[4], row[5], row[6])
+        return Conflict(row[0], row[1], members, *row[2:])
+
+    def _conflict(self, conflict_id: int) -> Conflict:
+        conflict = self.get_conflict(conflict_id)
+        if conflict is None:
+            raise NotFound(f"unknown conflict C{conflict_id}")
+        return conflict
 
     def join_conflict(self, conflict_id: int, statement_ids: Collection[int]) -> Conflict:
         with self.transaction():
             conflict = self.get_conflict(conflict_id)
             if conflict is None or not conflict.open:
                 raise StoreError(f"conflict C{conflict_id} is not open")
+            new = sorted(set(statement_ids) - set(conflict.statements))
+            if not new:
+                return conflict
             self._db.executemany(
-                "INSERT INTO conflict_statement(conflict, statement) VALUES(?,?)",
-                [(conflict_id, statement) for statement in sorted(set(statement_ids) - set(conflict.statements))],
+                "INSERT INTO conflict_statement(conflict, statement) VALUES(?,?)", [(conflict_id, statement) for statement in new]
             )
-            joined = self.get_conflict(conflict_id)
-            assert joined is not None
-            return joined
+            self._db.execute("UPDATE conflict SET assessment='' WHERE id=?", (conflict_id,))
+            return self._conflict(conflict_id)
 
-    def list_conflicts(self, *, open_only: bool = True, statements: Collection[int] | None = None) -> list[Conflict]:
+    def assess_conflict(self, conflict_id: int, assessment: str) -> Conflict:
+        if assessment and assessment not in ASSESSMENTS:
+            raise StoreError(f"unknown assessment '{assessment}' (one of: {', '.join(ASSESSMENTS)})")
+        with self.transaction():
+            self._conflict(conflict_id)  # an unknown one is the caller's mistake; a closed one just stays as it is
+            self._db.execute("UPDATE conflict SET assessment=? WHERE id=? AND status='open'", (assessment, conflict_id))
+            return self._conflict(conflict_id)
+
+    def list_conflicts(
+        self,
+        *,
+        open_only: bool = True,
+        statements: Collection[int] | None = None,
+        assessment: str | None = None,
+        by_assessment: bool = False,
+    ) -> list[Conflict]:
         with self._lock:
             involved: set[int] | None = None
             if statements is not None:
@@ -1441,11 +1502,16 @@ class SQLiteStore(GraphStore):
                     )
                 if not involved:
                     return []
-            where = "WHERE status='open'" if open_only else ""
-            rows = self._db.execute(
-                f"SELECT id, kind, status, note, winner, created_at, resolved_at FROM conflict {where} ORDER BY id"
-            ).fetchall()
-            return [self._to_conflict(row) for row in rows if involved is None or row[0] in involved]
+            conditions, arguments = (["status='open'"] if open_only else []), []
+            if assessment is not None:
+                conditions.append("assessment=?")
+                arguments.append(assessment)
+            where = f"WHERE {' AND '.join(conditions)}" if conditions else ""
+            rows = self._db.execute(f"SELECT {self._CONFLICT_COLUMNS} FROM conflict {where} ORDER BY id", arguments).fetchall()
+            found = [self._to_conflict(row) for row in rows if involved is None or row[0] in involved]
+            if by_assessment:
+                found.sort(key=lambda conflict: ASSESSMENT_ORDER.index(conflict.assessment))  # stable: by id within one
+            return found
 
     def conflicts_of(self, statement_ids: Collection[int]) -> dict[int, int]:
         with self._lock:
@@ -1459,21 +1525,32 @@ class SQLiteStore(GraphStore):
                     found[statement] = conflict
             return found
 
-    def resolve_conflict(self, conflict_id: int, winner: int | None, note: str = "") -> Conflict:
+    def resolve_conflict(
+        self, conflict_id: int, winner: int | None = None, note: str = "", *, outcome: str | None = None, by: str = ""
+    ) -> Conflict:
+        if outcome is None:
+            outcome = OUTCOME_WINNER if winner is not None else ""
+        elif outcome not in OUTCOMES:
+            raise StoreError(f"unknown outcome '{outcome}' (one of: {', '.join(OUTCOMES)})")
+        if outcome == OUTCOME_ALL_HOLD and winner is not None:
+            raise StoreError(f"'{OUTCOME_ALL_HOLD}' names no winner: every statement of the conflict holds")
+        if outcome in (OUTCOME_WINNER, OUTCOME_MERGED) and winner is None:
+            raise StoreError(f"'{outcome}' needs the statement that holds")
         with self.transaction():
-            conflict = self.get_conflict(conflict_id)
-            if conflict is None:
-                raise NotFound(f"unknown conflict C{conflict_id}")
+            conflict = self._conflict(conflict_id)
+            if not conflict.open:
+                raise StoreError(f"conflict C{conflict_id} is not open")
             if winner is not None and winner not in conflict.statements:
                 raise StoreError(f"statement #{winner} is not part of conflict C{conflict_id}")
             self._db.execute(
-                "UPDATE conflict SET status='resolved', winner=?, resolved_at=?, note=CASE WHEN ?='' THEN note ELSE ? END "
-                "WHERE id=?",
-                (winner, time.time(), note, note, conflict_id),
+                "UPDATE conflict SET status='resolved', winner=?, resolved_at=?, outcome=?, decided_by=?, "
+                "note=CASE WHEN ?='' THEN note ELSE ? END WHERE id=?",
+                (winner, time.time(), outcome, by, note, note, conflict_id),
             )
-            resolved = self.get_conflict(conflict_id)
-            assert resolved is not None
-            return resolved
+            if outcome == OUTCOME_ALL_HOLD:
+                for a, b in combinations(conflict.statements, 2):
+                    self.record_pair(a, b, VERDICT_COMPATIBLE, by=by)
+            return self._conflict(conflict_id)
 
     # --- the capture queue ---------------------------------------------------------
 
@@ -1589,17 +1666,30 @@ class SQLiteStore(GraphStore):
         with self._lock:
             return dict(self._db.execute("SELECT statement, last_error FROM check_queue WHERE parked=1 ORDER BY statement"))
 
-    def record_pair(self, a: int, b: int, verdict: str) -> None:
+    def record_pair(self, a: int, b: int, verdict: str, *, by: str = "") -> None:
         low, high = sorted((a, b))
         with self.transaction():
-            self._db.execute("INSERT OR REPLACE INTO checked_pair(a, b, verdict) VALUES(?,?,?)", (low, high, verdict))
+            self._db.execute(
+                "INSERT OR REPLACE INTO checked_pair(a, b, verdict, judged_by, at) VALUES(?,?,?,?,?)",
+                (low, high, verdict, by, time.time()),
+            )
 
     def checked_pairs(self, statement_id: int) -> set[int]:
+        return set(self.pair_verdicts(statement_id))
+
+    def pair_verdicts(self, statement_id: int) -> dict[int, str]:
         with self._lock:
             rows = self._db.execute(
-                "SELECT b FROM checked_pair WHERE a=?1 UNION SELECT a FROM checked_pair WHERE b=?1", (statement_id,)
+                "SELECT b, verdict FROM checked_pair WHERE a=?1 UNION ALL SELECT a, verdict FROM checked_pair WHERE b=?1",
+                (statement_id,),
             )
-            return {other for (other,) in rows}
+            return dict(rows)
+
+    def recorded_pairs(self, *, verdict: str | None = None) -> list[CheckedPair]:
+        with self._lock:
+            where, arguments = ("WHERE verdict=?", [verdict]) if verdict is not None else ("", [])
+            rows = self._db.execute(f"SELECT a, b, verdict, judged_by, at FROM checked_pair {where} ORDER BY a, b", arguments)
+            return [CheckedPair(*row) for row in rows]
 
     # --- journal and metadata ----------------------------------------------------
 

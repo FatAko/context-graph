@@ -18,7 +18,22 @@ import pytest
 from conftest import fake_embed
 from contextgraph.constants import ROOT_ID, STATUS_ACTIVE, STATUS_MERGED, STATUS_REJECTED, STATUS_SUPERSEDED
 from contextgraph.errors import NotFound
-from contextgraph.model import AspectUse, Capture, Document, Edge, Node, StatementDraft
+from contextgraph.model import (
+    ASSESSMENT_COMPATIBLE,
+    ASSESSMENT_CONFIRMED,
+    ASSESSMENT_DUPLICATE,
+    OUTCOME_ALL_HOLD,
+    OUTCOME_MERGED,
+    OUTCOME_SETTLED,
+    OUTCOME_WINNER,
+    VERDICT_COMPATIBLE,
+    AspectUse,
+    Capture,
+    Document,
+    Edge,
+    Node,
+    StatementDraft,
+)
 from contextgraph.store import HIERARCHY_EDGE, GraphStore, SQLiteStore, StoreError
 from contextgraph.text import norm_value
 
@@ -636,6 +651,106 @@ def test_conflicts_can_be_joined_and_listed_by_statement(world):
         world.join_conflict(77, [d.id])
 
 
+def databases(world, *names):
+    return [say(world, "backend", "Database", name) for name in names]
+
+
+def test_a_conflict_carries_what_the_checker_thinks_of_it_and_stays_open(world):
+    a, b, c = databases(world, "MySQL", "PostgreSQL", "SQLite")
+    conflict = world.open_conflict("contradiction", [a.id, b.id])
+    assert conflict.assessment == ""  # nobody has looked yet
+    assessed = world.assess_conflict(conflict.id, ASSESSMENT_COMPATIBLE)
+    assert assessed.assessment == "likely compatible" and assessed.open and world.get_conflict(conflict.id) == assessed
+    with pytest.raises(StoreError, match=r"unknown assessment 'maybe' \(one of: confirmed, likely duplicate, likely compatible\)"):
+        world.assess_conflict(conflict.id, "maybe")
+    with pytest.raises(NotFound, match="unknown conflict C77"):
+        world.assess_conflict(77, ASSESSMENT_CONFIRMED)
+
+    assert world.join_conflict(conflict.id, [a.id]).assessment == ASSESSMENT_COMPATIBLE  # nobody new: it stands
+    assert world.join_conflict(conflict.id, [c.id]).assessment == ""  # it was said about two statements, not three
+    assert world.assess_conflict(conflict.id, ASSESSMENT_CONFIRMED).assessment == "confirmed"
+    assert world.assess_conflict(conflict.id, "").assessment == ""  # and it can be taken back
+    world.assess_conflict(conflict.id, ASSESSMENT_DUPLICATE)
+    world.resolve_conflict(conflict.id, a.id)
+    late = world.assess_conflict(conflict.id, ASSESSMENT_CONFIRMED)  # decided while the checker was thinking
+    assert not late.open and late.assessment == ASSESSMENT_DUPLICATE
+
+
+def test_conflicts_are_listed_by_what_the_checker_thinks_of_them(world):
+    statements = databases(world, "MySQL", "PostgreSQL", "SQLite", "Oracle", "DB2")
+    compatible, unseen, confirmed, duplicate = (
+        world.open_conflict("contradiction", [statements[0].id, other.id]).id for other in statements[1:]
+    )
+    world.assess_conflict(compatible, ASSESSMENT_COMPATIBLE)
+    world.assess_conflict(confirmed, ASSESSMENT_CONFIRMED)
+    world.assess_conflict(duplicate, ASSESSMENT_DUPLICATE)
+
+    def listed(**how):
+        return [conflict.id for conflict in world.list_conflicts(**how)]
+
+    assert listed() == [compatible, unseen, confirmed, duplicate]  # as they were opened
+    assert listed(by_assessment=True) == [confirmed, unseen, duplicate, compatible]  # what needs a person first
+    assert listed(assessment=ASSESSMENT_CONFIRMED) == [confirmed] and listed(assessment="") == [unseen]
+    assert listed(assessment=ASSESSMENT_DUPLICATE, statements=[statements[4].id]) == [duplicate]
+    assert listed(assessment=ASSESSMENT_DUPLICATE, statements=[statements[1].id]) == []
+    world.resolve_conflict(confirmed, statements[0].id)
+    assert listed(by_assessment=True) == [unseen, duplicate, compatible]
+    assert listed(by_assessment=True, open_only=False) == [confirmed, unseen, duplicate, compatible]
+
+
+def test_a_conflict_ends_with_one_of_three_decisions_or_with_nothing_left_to_decide(world):
+    a, b, c = databases(world, "MySQL", "PostgreSQL", "Postgres")
+
+    def conflict(*members):
+        return world.open_conflict("contradiction", [m.id for m in members]).id
+
+    won = world.resolve_conflict(conflict(a, b), b.id, outcome=OUTCOME_WINNER, by="Fatih")
+    assert (won.outcome, won.winner, won.decided_by, won.open) == ("winner", b.id, "Fatih", False)
+    merged = world.resolve_conflict(conflict(b, c), b.id, outcome=OUTCOME_MERGED, by="agent")
+    assert (merged.outcome, merged.winner, merged.decided_by) == ("merged", b.id, "agent")
+    held = world.resolve_conflict(conflict(a, c), outcome=OUTCOME_ALL_HOLD, by="Fatih")
+    assert (held.outcome, held.winner, held.decided_by) == ("all hold", None, "Fatih")
+    moot = world.resolve_conflict(conflict(a, b, c), a.id, "settled by #9", outcome=OUTCOME_SETTLED)
+    assert (moot.outcome, moot.winner, moot.decided_by, moot.note) == ("settled", a.id, "", "settled by #9")
+    assert all(world.get_statement(s.id).active for s in (a, b, c))  # statuses are the caller's decision
+
+    # Whoever does not say how it ended: a winner makes it a decision for that statement, nothing makes it unknown.
+    d, e = databases(world, "Oracle", "DB2")
+    assert world.resolve_conflict(conflict(d, e), e.id, "decided by somebody").outcome == "winner"
+    assert world.resolve_conflict(conflict(a, e), None).outcome == ""
+
+    open_one = conflict(b, d)
+    for refused, message in (
+        (lambda: world.resolve_conflict(open_one, d.id, outcome="draw"), r"unknown outcome 'draw' \(one of: winner, all hold, merged, settled\)"),
+        (lambda: world.resolve_conflict(open_one, d.id, outcome=OUTCOME_ALL_HOLD), "names no winner"),
+        (lambda: world.resolve_conflict(open_one, outcome=OUTCOME_WINNER), "needs the statement"),
+        (lambda: world.resolve_conflict(open_one, outcome=OUTCOME_MERGED), "needs the statement"),
+        (lambda: world.resolve_conflict(open_one, a.id, outcome=OUTCOME_WINNER), "not part of conflict"),
+        (lambda: world.resolve_conflict(won.id, b.id, outcome=OUTCOME_WINNER), "is not open"),
+    ):
+        with pytest.raises(StoreError, match=message):
+            refused()
+    assert world.get_conflict(open_one).open and world.get_conflict(won.id).decided_by == "Fatih"
+
+
+def test_statements_that_all_hold_are_remembered_as_compatible_pair_by_pair(world):
+    """So that whoever is about to contest two statements can see that a person already said they go together."""
+    a, b, c = databases(world, "MySQL", "PostgreSQL", "SQLite")
+    world.record_pair(a.id, b.id, "incompatible", by="checker")  # why the conflict was opened
+    conflict = world.open_conflict("contradiction", [a.id, b.id, c.id])
+    world.resolve_conflict(conflict.id, outcome=OUTCOME_ALL_HOLD, by="Fatih")
+    assert world.pair_verdicts(a.id) == {b.id: VERDICT_COMPATIBLE, c.id: VERDICT_COMPATIBLE}
+    assert world.pair_verdicts(c.id) == {a.id: "compatible", b.id: "compatible"}
+    assert [(p.a, p.b, p.by) for p in world.recorded_pairs(verdict=VERDICT_COMPATIBLE)] == [
+        (a.id, b.id, "Fatih"),
+        (a.id, c.id, "Fatih"),
+        (b.id, c.id, "Fatih"),
+    ]
+    d, e = databases(world, "Oracle", "DB2")
+    world.resolve_conflict(world.open_conflict("contradiction", [d.id, e.id]).id, e.id, outcome=OUTCOME_WINNER, by="Fatih")
+    assert world.pair_verdicts(d.id) == {}  # a winner says nothing about pairs
+
+
 # --- the capture queue ------------------------------------------------------------
 
 
@@ -707,6 +822,26 @@ def test_check_queue_and_checked_pairs(world):
     world.record_pair(5, 2, "duplicate")
     world.record_pair(7, 5, "independent")
     assert world.checked_pairs(5) == {2, 7} and world.checked_pairs(2) == {5} and world.checked_pairs(1) == set()
+
+
+def test_a_pair_keeps_its_last_verdict_and_who_gave_it(world):
+    """The pairs are the record of what was compared - for the checker, for a decision, and for whoever
+    measures where conflicts come from. Unlike the journal they are never shortened."""
+    before = time.time()
+    world.record_pair(5, 2, "incompatible", by="checker")
+    world.record_pair(7, 5, "independent")
+    assert world.pair_verdicts(5) == {2: "incompatible", 7: "independent"} and world.pair_verdicts(2) == {5: "incompatible"}
+    assert world.pair_verdicts(1) == {}
+    world.record_pair(2, 5, VERDICT_COMPATIBLE, by="Fatih")  # the same pair, whichever way round: a person overrules
+    assert world.pair_verdicts(5) == {2: "compatible", 7: "independent"} and world.checked_pairs(5) == {2, 7}
+    pairs = world.recorded_pairs()
+    assert [(p.a, p.b, p.verdict, p.by) for p in pairs] == [(2, 5, "compatible", "Fatih"), (5, 7, "independent", "")]
+    assert all(before <= p.at <= time.time() for p in pairs)
+    assert [(p.a, p.b) for p in world.recorded_pairs(verdict="independent")] == [(5, 7)]
+    assert world.recorded_pairs(verdict="duplicate") == []
+    for number in range(300):
+        world.log("checked", {"new": number})
+    assert len(world.recorded_pairs()) == 2
 
 
 def test_a_check_that_keeps_failing_is_parked_and_stops_holding_up_the_queue(world):

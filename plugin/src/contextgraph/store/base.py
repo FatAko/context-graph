@@ -38,6 +38,7 @@ from ..errors import ContextGraphError
 from ..model import (
     AspectUse,
     Capture,
+    CheckedPair,
     Conflict,
     Document,
     Edge,
@@ -342,23 +343,51 @@ class GraphStore(ABC):
 
     @abstractmethod
     def join_conflict(self, conflict_id: int, statement_ids: Collection[int]) -> Conflict:
-        """Add statements to an open conflict; those that are part of it already stay as they are."""
+        """Add statements to an open conflict; those that are part of it already stay as they are.
+
+        With a new statement in it the conflict is another one than the checker assessed:
+        its assessment is taken back.
+        """
+
+    @abstractmethod
+    def assess_conflict(self, conflict_id: int, assessment: str) -> Conflict:
+        """Note what the checker thinks of an open conflict: one of ``model.ASSESSMENTS``, or
+        '' to take it back. The conflict stays open - only a decision closes it. One that was
+        closed in the meantime is returned as it is."""
 
     @abstractmethod
     def get_conflict(self, conflict_id: int) -> Conflict | None: ...
 
     @abstractmethod
-    def list_conflicts(self, *, open_only: bool = True, statements: Collection[int] | None = None) -> list[Conflict]:
+    def list_conflicts(
+        self,
+        *,
+        open_only: bool = True,
+        statements: Collection[int] | None = None,
+        assessment: str | None = None,
+        by_assessment: bool = False,
+    ) -> list[Conflict]:
         """Conflicts in the order they were opened. With ``statements``, only those that
-        involve at least one of them."""
+        involve at least one of them; with ``assessment``, only those the checker assessed
+        so ('' for those it has not looked at). ``by_assessment`` puts first what needs a
+        person most (``model.ASSESSMENT_ORDER``)."""
 
     @abstractmethod
     def conflicts_of(self, statement_ids: Collection[int]) -> dict[int, int]:
         """statement id -> id of an open conflict it is part of."""
 
     @abstractmethod
-    def resolve_conflict(self, conflict_id: int, winner: int | None, note: str = "") -> Conflict:
-        """Close a conflict and record the winner. Statuses of the statements are the caller's job."""
+    def resolve_conflict(
+        self, conflict_id: int, winner: int | None = None, note: str = "", *, outcome: str | None = None, by: str = ""
+    ) -> Conflict:
+        """Close an open conflict and record how it ended and who decided.
+
+        ``outcome`` is one of ``model.OUTCOMES``: a ``winner`` holds; ``all hold``, and every
+        pair of the statements is remembered as compatible (see ``pair_verdicts``); they
+        were ``merged`` into ``winner`` as saying the same; or the matter ``settled``
+        without a decision. Left out, a ``winner`` makes it that statement's, and no winner
+        leaves the outcome unknown. Statuses of the statements are the caller's job.
+        """
 
     # --- the capture queue ---------------------------------------------------------
 
@@ -428,11 +457,21 @@ class GraphStore(ABC):
         """statement id -> what its check failed with last, for every check that was parked."""
 
     @abstractmethod
-    def record_pair(self, a: int, b: int, verdict: str) -> None: ...
+    def record_pair(self, a: int, b: int, verdict: str, *, by: str = "") -> None:
+        """Keep what came of comparing two statements, and who said so (``checker``, a
+        person). A pair has one verdict: the last one. Pairs are never trimmed."""
 
     @abstractmethod
     def checked_pairs(self, statement_id: int) -> set[int]:
         """Ids of statements this one has already been compared with."""
+
+    @abstractmethod
+    def pair_verdicts(self, statement_id: int) -> dict[int, str]:
+        """other statement -> the verdict on the pair, for everything this statement was compared with."""
+
+    @abstractmethod
+    def recorded_pairs(self, *, verdict: str | None = None) -> list[CheckedPair]:
+        """Every pair that was compared, in the order of the statements; with ``verdict``, only pairs judged so."""
 
     # --- journal and metadata ----------------------------------------------------
 
