@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+import sqlite3
 import threading
 import time
 import urllib.error
@@ -208,6 +209,29 @@ def test_session_start_reports_problems(service, api, tmp_path):
     (repo / ".contextgraph.yaml").write_text("version: 1\ngraf: northstar\n", encoding="utf-8")
     answer = api.session_start({"session": "s2", "cwd": str(repo), "source": "startup"})
     assert ".contextgraph.yaml is invalid and was ignored" in answer["context"] and "graf: unknown field" in answer["context"]
+
+
+def test_a_graph_this_version_cannot_open_is_said_out_loud(service, api, cg_home, tmp_path, script):
+    bound(service)
+    service.close()
+    db = sqlite3.connect(paths.data_dir("northstar") / "graph.db")
+    db.execute("PRAGMA user_version=99")
+    db.close()
+    later = Service(embedder=HashEmbedder(), llm=ScriptedLlm(script, tmp_path), background=False)
+    try:
+        refused = "graph.db was written by a newer ContextGraph (file version 99, this version reads up to"
+        started = Api(later, shutdown=lambda: None).session_start({"session": "s1", "cwd": "", "source": "resume"})
+        assert started["context"].startswith('ContextGraph: The graph "northstar" this session is bound to cannot be opened:\n')
+        assert refused in started["context"]
+        text = run(later, later.session("s2"), "northstar")
+        assert text.startswith('Graph "northstar" cannot be opened: ') and refused in text and not later.session("s2").bound
+        repo = tmp_path / "repo"
+        repo.mkdir()
+        (repo / ".contextgraph.yaml").write_text("version: 1\ngraph: northstar\n", encoding="utf-8")
+        started = Api(later, shutdown=lambda: None).session_start({"session": "s1", "cwd": str(repo), "source": "startup"})
+        assert started["context"].count(refused) == 1 and "Could not bind to graph" in started["context"]
+    finally:
+        later.close()
 
 
 def test_compaction_resets_what_the_session_has_seen(service, api):

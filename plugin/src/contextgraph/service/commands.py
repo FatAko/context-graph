@@ -147,6 +147,7 @@ def session_start(service: Service, session: Session, source: str, cwd: str) -> 
         session.memory.clear()  # the context window forgot what it was shown
     repo, problems = service.repo_for(cwd)
     notes: list[str] = []
+    refusal = ""
     if problems:
         notes.append(".contextgraph.yaml is invalid and was ignored:\n" + "\n".join(f"  {p}" for p in problems))
     if repo is not None and (not session.bound or session.repo_file or source == "startup"):
@@ -154,15 +155,22 @@ def session_start(service: Service, session: Session, source: str, cwd: str) -> 
             try:
                 service.bind(session, repo.graph, repo=repo)
             except ContextGraphError as error:
+                refusal = str(error)
                 notes.append(f'Could not bind to graph "{repo.graph}" from .contextgraph.yaml:\n{error}')
         else:
             notes.append(
                 f'.contextgraph.yaml names the graph "{repo.graph}", which does not exist on this machine. '
                 f"Create it with /context-graph new {repo.graph}."
             )
-    if not session.bound:
+    graph: Graph | None = None
+    if session.bound:
+        try:
+            graph = service.graph(session.graph)
+        except ContextGraphError as error:
+            if str(error) != refusal:  # said already
+                notes.append(f'The graph "{session.graph}" this session is bound to cannot be opened:\n{error}')
+    if graph is None:
         return "\n".join(f"ContextGraph: {note}" for note in notes)
-    graph = service.graph(session.graph)
     counts = graph.store.counts()
     focus = f"focus: {graph.path(session.focus)}" if session.focus else "no focus set"
     rules = agent_rules(graph.behavior.capture)
@@ -212,6 +220,8 @@ def _bind(service: Service, session: Session, name: str, cwd: str) -> str:
         graph = service.bind(session, name, repo=repo)
     except ConfigError as error:
         return f'Graph "{name}" cannot be opened, its files are invalid:\n{error}'
+    except StoreError as error:
+        return f'Graph "{name}" cannot be opened: {error}'
     return _bound_text(graph, session, problems)
 
 
