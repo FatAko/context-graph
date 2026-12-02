@@ -21,7 +21,6 @@ from __future__ import annotations
 
 import ast
 import io
-import json
 import os
 import random
 import re
@@ -42,6 +41,7 @@ from contextgraph.service.core import Service
 from contextgraph.writer import Proposal
 
 from .catalog import CATALOG
+from .stats import BOOTSTRAP_RESAMPLES, bootstrap
 
 GRAPH = "atlas"
 AGENT_SYSTEM = (
@@ -60,7 +60,7 @@ def _tree(code: str) -> ast.AST | None:
         return None
 
 
-def _functions(code: str) -> list[ast.FunctionDef]:
+def _functions(code: str) -> list[ast.FunctionDef | ast.AsyncFunctionDef]:
     tree = _tree(code)
     return [n for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))] if tree else []
 
@@ -253,8 +253,8 @@ def applicable(node: str, activity: str) -> list[Rule]:
     replaced = {rule.replaces for rule in RULES if rule.replaces}
     wanted = {"code"} if activity == "code" else {"code", "test"}
     chain = [node]
-    while PARENT[chain[-1]] is not None:
-        chain.append(PARENT[chain[-1]])
+    while (above := PARENT[chain[-1]]) is not None:
+        chain.append(above)
     chosen: dict[str, Rule] = {}
     for place in chain:
         for rule in RULES:
@@ -328,7 +328,8 @@ def distractors(count: int, seed: int = 7) -> list[tuple[str, str, str, str]]:
                 "Test Convention", "Coverage", "Commit Format", "Branch Scheme", "Review Policy", "Runtime",
                 "Package Manager", "Framework", "Database", "Purpose", "Known Issue"}  # fmt: skip
     aspects = [spec for name, spec in CATALOG.items() if name in software and spec.values]
-    made, seen = [], set()
+    made: list[tuple[str, str, str, str]] = []
+    seen: set[tuple[str, ...]] = set()
     while len(made) < count:
         component, spec = rng.choice(components), rng.choice(aspects)
         value = rng.choice(spec.values)
@@ -434,42 +435,37 @@ def run(bench: Bench, model: str, llm: Llm, conditions=("none", "dump", "graph",
         task, condition = job
         context = context_for(bench, task, condition)
         prompt = "\n\n".join(part for part in (context, location(task), f"Task: {task.text}") if part)
-        code = extract_code(llm.ask(prompt, system=AGENT_SYSTEM, model=model, environment=environment).text)
+        reply = llm.ask(prompt, system=AGENT_SYSTEM, model=model, environment=environment)
+        code = extract_code(reply.text)
         checks = {rule.key: bool(rule.check(code)) for rule in task.rules}
-        return {"task": task.key, "condition": condition, "context_chars": len(context), "checks": checks}
+        # An answer from the cache is the answer of an earlier run: the same sample, read again.
+        return {"task": task.key, "condition": condition, "context_chars": len(context), "checks": checks, "cached": reply.cached}
 
     with ThreadPoolExecutor(max_workers=workers) as pool:
         rows = list(pool.map(one, jobs))
     return {"model": model, "scale": bench.scale, "tasks": len(tasks()), "rows": rows, "summary": summarize(rows)}
 
 
-def summarize(rows: list[dict], resamples: int = 2000, seed: int = 3) -> dict:
-    rng = random.Random(seed)
+def summarize(rows: list[dict], resamples: int = BOOTSTRAP_RESAMPLES, seed: int = 3) -> dict:
+    """Per condition: the share of applicable rules that were followed, with an interval over tasks."""
+    rng = random.Random(seed)  # one generator through all conditions: the recorded intervals were drawn this way
     summary = {}
     for condition in dict.fromkeys(row["condition"] for row in rows):
         mine = [row for row in rows if row["condition"] == condition]
         per_task = [(sum(r["checks"].values()), len(r["checks"])) for r in mine]
         passed, total = sum(p for p, _ in per_task), sum(t for _, t in per_task)
-        boots = []
-        for _ in range(resamples):
-            sample = [rng.choice(per_task) for _ in per_task]
-            boots.append(sum(p for p, _ in sample) / sum(t for _, t in sample))
-        boots.sort()
         by_rule: dict[str, list[bool]] = {}
         for row in mine:
             for key, ok in row["checks"].items():
                 by_rule.setdefault(key, []).append(ok)
         summary[condition] = {
             "compliance": passed / total,
-            "ci95": [boots[int(0.025 * resamples)], boots[int(0.975 * resamples)]],
+            "ci95": list(bootstrap(per_task, rng, resamples)),
             "all_rules_met": sum(p == t for p, t in per_task) / len(per_task),
             "context_chars_mean": statistics.mean(r["context_chars"] for r in mine),
             "context_tokens_estimate": round(statistics.mean(r["context_chars"] for r in mine) / 4),
             "by_rule": {key: sum(values) / len(values) for key, values in sorted(by_rule.items())},
         }
+        if any("cached" in row for row in mine):
+            summary[condition]["answers_from_cache"] = sum(bool(row.get("cached")) for row in mine)
     return summary
-
-
-def save(result: dict, path: Path) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(result, indent=1, ensure_ascii=False), encoding="utf-8")
