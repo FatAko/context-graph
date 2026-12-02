@@ -17,9 +17,11 @@ previous layout up to it; ``_SCHEMA`` always describes the current one.
 
 from __future__ import annotations
 
+import fcntl
 import hashlib
 import json
 import logging
+import os
 import re
 import sqlite3
 import threading
@@ -28,6 +30,7 @@ from collections import deque
 from collections.abc import Callable, Collection, Iterable, Iterator, Sequence
 from contextlib import contextmanager
 from pathlib import Path
+from typing import TextIO
 
 import numpy as np
 
@@ -66,6 +69,8 @@ SCHEMA_VERSION = 2
 #: queries when rarer terms remain: they cost time and carry no signal.
 COMMON_TERM_DOCS = 2000
 
+#: The lock that says "this graph file is in use" lies beside the file under this suffix.
+_LOCK_SUFFIX = ".lock"
 _CHUNK = 500
 _JOURNAL_KEEP = 5000
 #: ``aspect_usage`` shows this many values per aspect.
@@ -248,18 +253,60 @@ class SQLiteStore(GraphStore):
 
     def __init__(self, path: str | Path = ":memory:"):
         self.path = str(path)
-        if self.path != ":memory:":
-            Path(self.path).parent.mkdir(parents=True, exist_ok=True)
         self._lock = threading.RLock()
         self._depth = 0
-        self._db = sqlite3.connect(self.path, check_same_thread=False, isolation_level=None)
+        self._mutations = 0
+        self._held = self._claim_file()
+        try:
+            self._db = sqlite3.connect(self.path, check_same_thread=False, isolation_level=None)
+        except BaseException:
+            self._release_file()
+            raise
+        try:
+            self._prepare()
+            self._load_derived_state()
+        except BaseException:
+            self.close()
+            raise
+
+    def _claim_file(self) -> TextIO | None:
+        """One process - one store - per graph file, enforced by a lock beside it.
+
+        The node tree and the vector indexes live in memory. A second store on the same
+        file would answer from its own copy and never see what the first one writes.
+        The lock is the kernel's, so it ends with the process, however that ends.
+        """
+        if self.path == ":memory:":
+            return None
+        Path(self.path).parent.mkdir(parents=True, exist_ok=True)
+        handle = Path(self.path).with_suffix(_LOCK_SUFFIX).open("a+", encoding="utf-8")
+        try:
+            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            handle.seek(0)
+            holder = handle.read().strip()
+            handle.close()
+            where = "this process" if holder == str(os.getpid()) else f"another process (pid {holder or 'unknown'})"
+            raise StoreError(
+                f"{self.path} is already open in {where}. One process at a time works on a graph: "
+                "stop that process, or go through the service that holds it."
+            ) from None
+        handle.seek(0)
+        handle.truncate()
+        handle.write(str(os.getpid()))
+        handle.flush()
+        return handle
+
+    def _release_file(self) -> None:
+        if self._held is not None:
+            self._held.close()
+            self._held = None
+
+    def _prepare(self) -> None:
+        """Bring the file to the current layout and make sure the root node is there."""
         self._db.execute("PRAGMA busy_timeout=5000")
         self._db.execute("PRAGMA foreign_keys=ON")
-        try:
-            self._bring_up_to_date()  # before anything else is written: a refused file stays untouched
-        except BaseException:
-            self._db.close()
-            raise
+        self._bring_up_to_date()  # before anything else is written: a refused file stays untouched
         self._db.execute("PRAGMA journal_mode=WAL")
         self._db.execute("PRAGMA synchronous=NORMAL")
         self._db.executescript(_SCHEMA)
@@ -269,8 +316,6 @@ class SQLiteStore(GraphStore):
                 "INSERT INTO node(id, name, key, type, parent, scaffold, created_at) VALUES(?,?,?,?,NULL,1,?)",
                 (ROOT_ID, ROOT_NAME, match_key(ROOT_NAME), ROOT_TYPE, time.time()),
             )
-        self._mutations = 0
-        self._load_derived_state()
 
     # --- versions ----------------------------------------------------------------
 
@@ -419,6 +464,7 @@ class SQLiteStore(GraphStore):
     def close(self) -> None:
         with self._lock:
             self._db.close()
+            self._release_file()
 
     # --- nodes -------------------------------------------------------------------
 

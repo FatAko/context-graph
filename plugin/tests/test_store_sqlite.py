@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import logging
 import sqlite3
+import subprocess
+import sys
 
 import numpy as np
 import pytest
@@ -175,6 +177,55 @@ def test_version_2_asks_for_what_has_no_vector_without_reading_what_has_one(old_
     statement_plan, section_plan = plans_of(store, lambda: store.missing_vectors(10))
     assert "USING INDEX statement_unembedded" in statement_plan and "USING INDEX section_unembedded" in section_plan
     store.close()
+
+
+# --- one process per file -------------------------------------------------------------
+
+#: A second process: opens the graph file it is given, says so, and holds it until its input ends.
+HOLDER = "import sys; from contextgraph.store import SQLiteStore; held = SQLiteStore(sys.argv[1]); print('open', flush=True); sys.stdin.read()"
+
+
+def test_a_graph_file_is_held_by_one_store_at_a_time(tmp_path):
+    """Node tree and vector index live in memory: a second store on the file would answer from a stale copy."""
+    path = tmp_path / "data" / "graph.db"
+    first = SQLiteStore(path)
+    with pytest.raises(StoreError, match="already open in this process"):
+        SQLiteStore(path)
+    first.create_node(Node("backend", "Backend", "component", ROOT_ID))  # the holder is not disturbed
+    first.close()
+    second = SQLiteStore(path)
+    assert second.get_node("backend") is not None
+    second.close()
+    second.close()  # closing twice is harmless
+
+
+def test_another_process_cannot_open_a_graph_that_is_in_use(tmp_path):
+    path = tmp_path / "data" / "graph.db"
+    holder = subprocess.Popen([sys.executable, "-c", HOLDER, str(path)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+    try:
+        assert holder.stdout.readline().strip() == "open"
+        with pytest.raises(StoreError, match=rf"already open in another process \(pid {holder.pid}\)"):
+            SQLiteStore(path)
+    finally:
+        holder.kill()  # no clean exit: a lock that a crash left behind would keep the graph shut for ever
+        holder.wait()
+        holder.stdin.close()
+        holder.stdout.close()
+    SQLiteStore(path).close()
+
+
+def test_a_store_that_cannot_be_opened_does_not_keep_its_file(tmp_path):
+    path = tmp_path / "graph.db"
+    SQLiteStore(path).close()
+    db = sqlite3.connect(path)
+    db.execute(f"PRAGMA user_version={sqlite_module.SCHEMA_VERSION + 1}")
+    db.close()
+    with pytest.raises(StoreError, match="newer ContextGraph"):
+        SQLiteStore(path)
+    db = sqlite3.connect(path)
+    db.execute(f"PRAGMA user_version={sqlite_module.SCHEMA_VERSION}")
+    db.close()
+    SQLiteStore(path).close()  # not "already open": the failed attempt let go
 
 
 # --- damaged files ------------------------------------------------------------------
