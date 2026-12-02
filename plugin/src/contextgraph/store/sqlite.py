@@ -55,7 +55,7 @@ from ..model import (
 )
 from ..text import fts_terms, is_valid_id, match_key, norm, tokens
 from .base import HIERARCHY_EDGE, Direction, GraphStore, StoreError
-from .vectors import VectorIndex, from_blob, to_blob
+from .vectors import VectorIndex, as_stored, from_blob, to_blob
 
 log = logging.getLogger("contextgraph.store")
 
@@ -691,7 +691,7 @@ class SQLiteStore(GraphStore):
                 self._mutations += 1
                 self._index_text(statement_id, node, draft.aspect, draft.view, draft.value, draft.text)
                 if vector is not None:
-                    self._vectors.add(statement_id, vector, node_row)
+                    self._vectors.add(statement_id, as_stored(vector), node_row)
             return self._statement(statement_id)
 
     def _index_text(self, statement_id: int, node: Node, aspect: str, view: str, value: str, text: str) -> None:
@@ -1081,7 +1081,7 @@ class SQLiteStore(GraphStore):
                 (cursor.lastrowid, _searchable(text), _searchable(title, heading)),
             )
             if vector is not None:
-                self._section_vectors.add(cursor.lastrowid, vector, node_row or 0)
+                self._section_vectors.add(cursor.lastrowid, as_stored(vector), node_row or 0)
 
     def _regroup_sections(self, document_row: int, node_row: int | None) -> None:
         for section_id, blob in self._db.execute("SELECT id, vector FROM section WHERE document=?", (document_row,)):

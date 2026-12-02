@@ -27,6 +27,11 @@ def from_blob(blob: bytes) -> np.ndarray:
     return np.frombuffer(blob, dtype=STORAGE_DTYPE).astype(np.float32)
 
 
+def as_stored(vector: np.ndarray) -> np.ndarray:
+    """A vector as coarse as it is kept on disk: what an index holds must be what a restart would load."""
+    return from_blob(to_blob(vector))
+
+
 class VectorIndex:
     """Unit vectors keyed by integer id, each tagged with an integer group (its node)."""
 

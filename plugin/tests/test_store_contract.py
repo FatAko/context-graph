@@ -653,6 +653,26 @@ def test_everything_survives_a_reopen(tmp_path, open_store):
     second.close()
 
 
+def test_a_similarity_reads_the_same_before_and_after_a_reopen(tmp_path, open_store):
+    """A store may keep vectors more coarsely than they come in - but then from the first moment on."""
+    place = tmp_path / "data" / "graph.db"
+    first = open_store(place)
+    first.create_node(Node("backend", "Backend", "component", ROOT_ID))
+    statement = say(first, "backend", "Note", "a", "tabs versus spaces debate")
+    put(first, "docs/a.md", "Rollback procedure for the backend database.")
+    query, about_documents = fake_embed(["spaces and tabs", "database rollback"])
+    before = first.similarities(query, [statement.id])[statement.id]
+    found_before = first.search_vector(query)[0].score
+    section_before = first.search_documents(vector=about_documents)[0].score
+    first.close()
+
+    second = open_store(place)
+    assert second.similarities(query, [statement.id])[statement.id] == before
+    assert second.search_vector(query)[0].score == found_before
+    assert second.search_documents(vector=about_documents)[0].score == section_before
+    second.close()
+
+
 def test_replace_vectors(world):
     a = say(world, "backend", "Note", "a", "alpha")
     section = put(world, "docs/a.md", "alpha doc")
