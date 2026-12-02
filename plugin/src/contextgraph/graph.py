@@ -5,11 +5,8 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass, field
 
-import numpy as np
-
 from . import paths
 from .config import ConfigError, GlobalConfig, GraphFiles, Problem, RepoFile, load_graph_files
-from .constants import META_VECTORS_INCOMPLETE
 from .embedding import Embedder, EmbeddingUnavailable, section_text
 from .focus import default_focus
 from .model import Node
@@ -19,7 +16,9 @@ from .structure import SyncReport, aspects_left_behind, check_against_data, sync
 from .writer import Writer
 
 _FILES_KEY = "files"
+#: Store metadata: the name of the model the stored vectors come from.
 _EMBEDDER_KEY = "embedder"
+#: So many statements and sections are embedded and stored at a time.
 _BATCH = 256
 
 
@@ -70,10 +69,12 @@ class Graph:
             graph = cls(name, store, GraphFiles.from_snapshot(json.loads(snapshot)), embedder)
             graph.load_problems = error.problems
             graph.repo = repo
+            graph._follow_embedder()
             return graph
         graph = cls(name, store, files, embedder)
         graph.repo = repo
         graph._activate(files)
+        graph._follow_embedder()
         return graph
 
     def reload(self, repo: RepoFile | None = None, config: GlobalConfig | None = None) -> SyncReport:
@@ -156,38 +157,44 @@ class Graph:
     # --- vectors ---------------------------------------------------------------------
 
     def ensure_vectors(self) -> int:
-        """Embed whatever has no (current) vector: after the model changed, or after
-        writes that happened while the model was unavailable. Returns how many were embedded."""
+        """Embed whatever has no vector of the model in use: what was written while the model
+        was unavailable, and everything after the model changed. Returns how many were embedded.
+
+        The service asks every open graph every few seconds. With nothing to do the answer
+        costs two small queries; with work to do the store is held one batch at a time, and
+        what is done stays done if the model goes away in the middle.
+        """
         if self.embedder is None:
             return 0
-        model_changed = self.store.get_meta(_EMBEDDER_KEY) != self.embedder.name
-        incomplete = self.store.get_meta(META_VECTORS_INCOMPLETE) == "1"
-        statements = self.store.statements_for(None)
-        if not model_changed:
-            if not incomplete:
-                return 0
-            probe = np.zeros(self.embedder.dim, dtype=np.float32)
-            have = self.store.similarities(probe, [s.id for s in statements])
-            statements = [s for s in statements if s.id not in have]
-        sections = [s for d in self.store.list_documents() for s in self.store.sections_of(d.key)]
-        try:
-            statement_vectors = self._embed([s.text for s in statements])
-            section_vectors = self._embed([section_text(s.title, s.heading, s.text) for s in sections])
-        except EmbeddingUnavailable:
-            return 0
-        self.store.replace_vectors(
-            {s.id: v for s, v in zip(statements, statement_vectors, strict=True)},
-            {s.id: v for s, v in zip(sections, section_vectors, strict=True)},
-        )
-        self.store.set_meta(_EMBEDDER_KEY, self.embedder.name)
-        self.store.set_meta(META_VECTORS_INCOMPLETE, "0")
-        return len(statements) + len(sections)
+        self._follow_embedder()
+        embedded = 0
+        while True:
+            statements, sections = self.store.missing_vectors(_BATCH)
+            texts = [s.text for s in statements] + [section_text(s.title, s.heading, s.text) for s in sections]
+            if not texts:
+                return embedded
+            try:
+                vectors = self.embedder.embed(texts)
+            except EmbeddingUnavailable:
+                return embedded
+            self.store.replace_vectors(
+                {statement.id: vector for statement, vector in zip(statements, vectors, strict=False)},
+                {section.id: vector for section, vector in zip(sections, vectors[len(statements) :], strict=True)},
+            )
+            embedded += len(texts)
 
-    def _embed(self, texts: list[str]) -> list[np.ndarray]:
-        vectors: list[np.ndarray] = []
-        for start in range(0, len(texts), _BATCH):
-            vectors.extend(self.embedder.embed(texts[start : start + _BATCH]))
-        return vectors
+    def _follow_embedder(self) -> None:
+        """Drop the vectors of another model than the one in use: they compare nothing.
+
+        This needs the model's name only, so it happens as soon as a graph is opened - also
+        while the model is still loading. From then on no reader meets a stale vector and
+        no writer a vector of another size; ``ensure_vectors`` fills in the new ones.
+        """
+        if self.embedder is None or self.store.get_meta(_EMBEDDER_KEY) == self.embedder.name:
+            return
+        with self.store.transaction():
+            self.store.clear_vectors()
+            self.store.set_meta(_EMBEDDER_KEY, self.embedder.name)
 
 
 def _load(name: str, repo: RepoFile | None, config: GlobalConfig | None, store: GraphStore) -> GraphFiles:

@@ -1,0 +1,210 @@
+"""One open graph and its vectors: what is embedded when, and what that costs while there is nothing to do."""
+
+from __future__ import annotations
+
+import pytest
+
+from contextgraph import graph as graph_module
+from contextgraph.documents import write_document
+from contextgraph.embedding import EmbeddingUnavailable, HashEmbedder
+from contextgraph.graph import Graph
+from contextgraph.store import SQLiteStore
+from contextgraph.writer import Proposal
+from helpers import write_graph
+
+
+class Recording(HashEmbedder):
+    """The offline embedder, noting every text it is given. It can be away like a model that still loads."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.ready = True
+        #: With a number: the model goes away after so many more calls.
+        self.calls_left: int | None = None
+        self.embedded: list[str] = []
+
+    def embed(self, texts):
+        if not self.ready or self.calls_left == 0:
+            raise EmbeddingUnavailable("the model is still loading")
+        if self.calls_left is not None:
+            self.calls_left -= 1
+        self.embedded += list(texts)
+        return super().embed(texts)
+
+
+class Negated(Recording):
+    """Another model of the same size: what it finds alike, the first one finds opposite."""
+
+    name = "negated-384"
+
+    def embed(self, texts):
+        return -super().embed(texts)
+
+
+class Wide(Recording):
+    """A model whose vectors have another dimension."""
+
+    name = "wide-768"
+    dim = 768
+
+
+@pytest.fixture
+def embedder() -> Recording:
+    return Recording()
+
+
+@pytest.fixture
+def graph(cg_home, embedder):
+    write_graph()
+    opened = Graph.open("northstar", embedder=embedder, store=SQLiteStore(":memory:"))
+    yield opened
+    opened.close()
+
+
+def on_disk(embedder) -> Graph:
+    """The graph in its file, so that it can be closed and opened again - with another model, for one."""
+    return Graph.open("northstar", embedder=embedder)
+
+
+def say(graph: Graph, aspect: str, value: str, text: str):
+    proposal = Proposal(aspect=aspect, value=value, text=text)
+    return graph.writer.write(proposal, source="extraction", focus=graph.default_focus()).statement
+
+
+def without_vector(graph: Graph) -> list[int]:
+    return [statement.id for statement in graph.store.missing_vectors(100)[0]]
+
+
+# --- the idle check ----------------------------------------------------------------
+
+
+def test_with_nothing_to_embed_the_vector_check_reads_no_statement(graph, embedder, monkeypatch):
+    """The service asks every open graph every few seconds, holding the lock every reader needs."""
+    say(graph, "Indentation", "2 spaces", "We indent with two spaces.")
+    write_document(graph, "docs/deploy.md", "# Deploy\nDeploy with the pipeline only.")
+    assert graph.ensure_vectors() == 0
+    embedder.embedded.clear()
+
+    def forbidden(*args, **kwargs):
+        raise AssertionError("the idle vector check must not load statements or sections")
+
+    for reader in ("statements_for", "get_statements", "list_documents", "sections_of", "get_sections", "similarities"):
+        monkeypatch.setattr(graph.store, reader, forbidden)
+    assert graph.ensure_vectors() == 0 and embedder.embedded == []
+
+
+def test_only_what_has_no_vector_is_embedded(graph, embedder):
+    """Not every section again because one statement was written while the model was away."""
+    kept = say(graph, "Indentation", "2 spaces", "We indent with two spaces.")
+    write_document(graph, "docs/deploy.md", "# Deploy\nDeploy with the pipeline only.")
+    embedder.ready = False
+    late = say(graph, "Forbidden Library", "requests", "Never use requests here.")
+    write_document(graph, "docs/rollback.md", "# Rollback\nRoll back with make rollback.")
+    assert graph.ensure_vectors() == 0  # still away: nothing can be done yet, and nothing breaks
+    embedder.ready = True
+    embedder.embedded.clear()
+
+    assert graph.ensure_vectors() == 2
+    assert embedder.embedded == ["Never use requests here.", "Rollback: Roll back with make rollback."]
+    found = graph.store.search_vector(embedder.embed(["Never use requests here."])[0])
+    assert found[0].id == late.id and {hit.id for hit in found} == {kept.id, late.id}
+    assert len(graph.store.search_documents(vector=embedder.embed(["rollback"])[0])) == 2
+    assert graph.ensure_vectors() == 0
+
+
+def test_a_model_that_goes_away_in_the_middle_keeps_what_was_done(graph, embedder, monkeypatch):
+    monkeypatch.setattr(graph_module, "_BATCH", 2)
+    embedder.ready = False
+    written = [say(graph, "Forbidden Library", f"lib{n}", f"Never use library number{n}.") for n in range(5)]
+    embedder.ready, embedder.calls_left = True, 2
+    assert graph.ensure_vectors() == 4 and without_vector(graph) == [written[4].id]
+    embedder.calls_left = None
+    assert graph.ensure_vectors() == 1 and without_vector(graph) == []
+
+
+def test_statements_that_are_not_active_get_their_vector_too(graph, embedder):
+    """One that returns to active must be searchable at once - with a vector of the model in use."""
+    embedder.ready = False
+    first = say(graph, "Indentation", "2 spaces", "We indent with two spaces.")
+    duplicate = say(graph, "Indentation", "2 spaces", "Two spaces is our indentation.")
+    assert duplicate.status == "merged"
+    embedder.ready = True
+    assert graph.ensure_vectors() == 2
+    graph.store.set_status(duplicate.id, "active")
+    found = graph.store.search_vector(embedder.embed([duplicate.text])[0])
+    assert found[0].id == duplicate.id and found[0].score == pytest.approx(1.0, abs=1e-3)
+    assert {hit.id for hit in found} == {first.id, duplicate.id}
+
+
+# --- another model -------------------------------------------------------------------
+
+
+def test_after_a_model_change_everything_is_embedded_again_also_what_is_not_active(cg_home):
+    """A statement that returns later must not come back with a vector of the model before."""
+    write_graph()
+    graph = on_disk(Recording())
+    rejected = say(graph, "Indentation", "2 spaces", "We indent with two spaces.")
+    active = say(graph, "Forbidden Library", "requests", "Never use requests here.")
+    write_document(graph, "docs/deploy.md", "# Deploy\nDeploy with the pipeline only.")
+    graph.store.set_status(rejected.id, "rejected")
+    graph.close()
+
+    new_model = Negated()
+    graph = on_disk(new_model)
+    assert graph.ensure_vectors() == 3
+    assert new_model.embedded == [rejected.text, active.text, "Deploy: Deploy with the pipeline only."]
+    assert graph.ensure_vectors() == 0
+    graph.store.set_status(rejected.id, "active")
+    as_the_new_model_sees_it = new_model.embed([rejected.text])[0]
+    assert graph.store.similarities(as_the_new_model_sees_it, [rejected.id])[rejected.id] == pytest.approx(1.0, abs=1e-3)
+    about_deploying = new_model.embed(["Deploy: Deploy with the pipeline only."])[0]
+    assert graph.store.search_documents(vector=about_deploying)[0].score == pytest.approx(1.0, abs=1e-3)
+    graph.close()
+
+    same_model = Negated()
+    graph = on_disk(same_model)  # nothing is dropped, nothing embedded
+    assert without_vector(graph) == [] and graph.ensure_vectors() == 0 and same_model.embedded == []
+    assert graph.store.similarities(as_the_new_model_sees_it, [rejected.id])[rejected.id] == pytest.approx(1.0, abs=1e-3)
+    graph.close()
+
+
+def test_stale_vectors_are_gone_as_soon_as_the_graph_is_opened_with_another_model(cg_home):
+    """The new model may take minutes to load. Until then nothing may be compared with the old vectors."""
+    write_graph()
+    old_model = Recording()
+    graph = on_disk(old_model)
+    statement = say(graph, "Indentation", "2 spaces", "We indent with two spaces.")
+    as_the_old_model_saw_it = old_model.embed([statement.text])[0]
+    assert graph.store.search_vector(as_the_old_model_saw_it)[0].id == statement.id
+    graph.close()
+
+    new_model = Negated()
+    new_model.ready = False
+    graph = on_disk(new_model)
+    assert graph.store.search_vector(as_the_old_model_saw_it) == []
+    assert graph.store.similarities(as_the_old_model_saw_it, [statement.id]) == {}
+    assert graph.ensure_vectors() == 0 and without_vector(graph) == [statement.id]
+    assert [hit.id for hit in graph.store.search_text("indent spaces")] == [statement.id]  # full text carries on
+    new_model.ready = True
+    assert graph.ensure_vectors() == 1
+    assert graph.store.search_vector(new_model.embed([statement.text])[0])[0].score == pytest.approx(1.0, abs=1e-3)
+    graph.close()
+
+
+def test_a_model_of_another_dimension_can_take_over(cg_home):
+    """It used to make every write fail: the index only took vectors of the size it was built for."""
+    write_graph()
+    graph = on_disk(Recording())
+    old = say(graph, "Indentation", "2 spaces", "We indent with two spaces.")
+    write_document(graph, "docs/deploy.md", "# Deploy\nDeploy with the pipeline only.")
+    graph.close()
+
+    wide = Wide()
+    graph = on_disk(wide)
+    new = say(graph, "Forbidden Library", "requests", "Never use requests here.")
+    assert wide.embed([new.text]).shape == (1, 768)
+    assert [hit.id for hit in graph.store.search_vector(wide.embed([new.text])[0])] == [new.id]
+    assert graph.ensure_vectors() == 2
+    assert [hit.id for hit in graph.store.search_vector(wide.embed([old.text])[0])] == [old.id, new.id]
+    assert len(graph.store.search_documents(vector=wide.embed(["deploy pipeline"])[0])) == 1
+    graph.close()
