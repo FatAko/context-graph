@@ -3,12 +3,18 @@
 from __future__ import annotations
 
 import json
+import sqlite3
 import textwrap
+import time
 from collections.abc import Callable
 from pathlib import Path
 
 from contextgraph import paths
+from contextgraph.constants import ROOT_ID, ROOT_NAME, ROOT_TYPE
 from contextgraph.llm import Llm
+
+#: The layout ContextGraph 1.0 created. Migration tests start from it, whatever the layout is today.
+SCHEMA_V1 = (Path(__file__).parent / "data" / "graph-v1.sql").read_text(encoding="utf-8")
 
 SCAFFOLD = """
 version: 1
@@ -151,6 +157,22 @@ def edit(path: Path, old: str, new: str) -> None:
     text = path.read_text(encoding="utf-8")
     assert old in text, f"{old!r} not found in {path.name}"
     path.write_text(text.replace(old, new, 1), encoding="utf-8")
+
+
+def version_1_file(path: Path) -> sqlite3.Connection:
+    """A graph database exactly as ContextGraph 1.0 left it: the first layout, the root node, no version number.
+
+    Returns the open connection so that a test can add the rows it needs; close it before opening a store.
+    """
+    path.parent.mkdir(parents=True, exist_ok=True)
+    db = sqlite3.connect(path, isolation_level=None)
+    db.execute("PRAGMA journal_mode=WAL")
+    db.executescript(SCHEMA_V1)
+    db.execute(
+        "INSERT INTO node(id, name, key, type, parent, scaffold, created_at) VALUES(?,?,?,?,NULL,1,?)",
+        (ROOT_ID, ROOT_NAME, ROOT_NAME.lower(), ROOT_TYPE, time.time()),
+    )
+    return db
 
 
 class ScriptedLlm(Llm):

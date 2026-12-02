@@ -9,18 +9,23 @@ and kept in step by this module only:
   subtrees and name lookups free of SQL.
 
 After a rollback all derived state is rebuilt from the database.
+
+The file carries the version of its layout (``PRAGMA user_version``). Every
+change to a table raises ``SCHEMA_VERSION`` and adds the step that brings the
+previous layout up to it; ``_SCHEMA`` always describes the current one.
 """
 
 from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import re
 import sqlite3
 import threading
 import time
 from collections import deque
-from collections.abc import Collection, Iterable, Iterator, Sequence
+from collections.abc import Callable, Collection, Iterable, Iterator, Sequence
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -50,6 +55,15 @@ from ..model import (
 from ..text import fts_terms, is_valid_id, match_key, norm, tokens
 from .base import Direction, GraphStore, StoreError
 from .vectors import VectorIndex, from_blob, to_blob
+
+log = logging.getLogger("contextgraph.store")
+
+#: The layout this code reads and writes. A file of an older version is migrated when it
+#: is opened, a newer one is refused.
+SCHEMA_VERSION = 1
+#: version -> the step that turns a file of that version into the next one. A step gets
+#: the connection inside the transaction of the whole migration and must not end it.
+_MIGRATIONS: dict[int, Callable[[sqlite3.Connection], None]] = {}
 
 #: Pseudo edge type for the hierarchy in neighbourhoods (child -> parent).
 HIERARCHY_EDGE = "CHILD_OF"
@@ -227,10 +241,15 @@ class SQLiteStore(GraphStore):
         self._depth = 0
         self._dim = dim
         self._db = sqlite3.connect(self.path, check_same_thread=False, isolation_level=None)
-        self._db.execute("PRAGMA journal_mode=WAL")
-        self._db.execute("PRAGMA synchronous=NORMAL")
         self._db.execute("PRAGMA busy_timeout=5000")
         self._db.execute("PRAGMA foreign_keys=ON")
+        try:
+            self._bring_up_to_date()  # before anything else is written: a refused file stays untouched
+        except BaseException:
+            self._db.close()
+            raise
+        self._db.execute("PRAGMA journal_mode=WAL")
+        self._db.execute("PRAGMA synchronous=NORMAL")
         self._db.executescript(_SCHEMA)
         self._db.execute("CREATE TEMP TABLE IF NOT EXISTS scope(node INTEGER PRIMARY KEY)")
         if self._db.execute("SELECT 1 FROM node WHERE id=?", (ROOT_ID,)).fetchone() is None:
@@ -241,6 +260,39 @@ class SQLiteStore(GraphStore):
         self._revision = 0
         self._mutations = 0
         self._load_derived_state()
+
+    # --- versions ----------------------------------------------------------------
+
+    def _bring_up_to_date(self) -> None:
+        """A new file starts at the current version, an older one is migrated, a newer one refused.
+
+        Every step and the new version number are written in one transaction: after a
+        failure the file is exactly what it was, and the version that wrote it still opens it.
+        """
+        stamped = self._db.execute("PRAGMA user_version").fetchone()[0]
+        if stamped == SCHEMA_VERSION:
+            return
+        if stamped > SCHEMA_VERSION:
+            raise StoreError(
+                f"{self.path} was written by a newer ContextGraph (file version {stamped}, this version reads "
+                f"up to {SCHEMA_VERSION}). Update the plugin; the file was not touched."
+            )
+        new = not self._db.execute("SELECT COUNT(*) FROM sqlite_master").fetchone()[0]
+        # ContextGraph 1.0 wrote no number: a file with tables and without one is version 1.
+        version = SCHEMA_VERSION if new else stamped or 1
+        self._db.execute("BEGIN IMMEDIATE")
+        try:
+            for step in range(version, SCHEMA_VERSION):
+                _MIGRATIONS[step](self._db)
+            self._db.execute(f"PRAGMA user_version={SCHEMA_VERSION}")
+        except Exception as error:
+            self._db.execute("ROLLBACK")
+            log.exception("migrating %s from version %d to %d failed", self.path, version, SCHEMA_VERSION)
+            raise StoreError(
+                f"{self.path} could not be brought from version {version} to {SCHEMA_VERSION} "
+                f"({type(error).__name__}: {error}). The file is unchanged."
+            ) from error
+        self._db.execute("COMMIT")
 
     # --- derived state -----------------------------------------------------------
 

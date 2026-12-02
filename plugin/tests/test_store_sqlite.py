@@ -1,0 +1,112 @@
+"""What is particular to the SQLite store: the version of a file and the way from an older one."""
+
+from __future__ import annotations
+
+import logging
+import sqlite3
+
+import pytest
+
+from contextgraph.constants import ROOT_ID
+from contextgraph.model import Node
+from contextgraph.store import SQLiteStore, StoreError
+from contextgraph.store import sqlite as sqlite_module
+from helpers import version_1_file
+
+
+def version_of(path) -> int:
+    db = sqlite3.connect(path)
+    try:
+        return db.execute("PRAGMA user_version").fetchone()[0]
+    finally:
+        db.close()
+
+
+def columns_of(path, table: str) -> list[str]:
+    db = sqlite3.connect(path)
+    try:
+        return [row[1] for row in db.execute(f"PRAGMA table_info({table})")]
+    finally:
+        db.close()
+
+
+@pytest.fixture
+def old_file(tmp_path):
+    """A version-1 file with one node in it."""
+    path = tmp_path / "data" / "graph.db"
+    db = version_1_file(path)
+    db.execute(
+        "INSERT INTO node(id, name, key, type, parent, created_at) VALUES('backend', 'Backend', 'backend', 'component', 1, 1.0)"
+    )
+    db.close()
+    return path
+
+
+def add_a_column(db: sqlite3.Connection) -> None:
+    db.execute("ALTER TABLE node ADD COLUMN color TEXT NOT NULL DEFAULT ''")
+
+
+def fill_the_column(db: sqlite3.Connection) -> None:
+    db.execute("UPDATE node SET color='blue' WHERE id='backend'")
+
+
+def test_a_new_file_starts_at_the_current_version(tmp_path):
+    path = tmp_path / "graph.db"
+    SQLiteStore(path).close()
+    assert version_of(path) == sqlite_module.SCHEMA_VERSION >= 1
+
+
+def test_a_file_without_a_number_is_version_1_and_keeps_its_content(old_file):
+    assert version_of(old_file) == 0  # 1.0 wrote none
+    store = SQLiteStore(old_file)
+    assert store.get_node("backend").parent == ROOT_ID
+    store.close()
+    assert version_of(old_file) == sqlite_module.SCHEMA_VERSION
+
+
+def test_an_older_file_is_brought_up_step_by_step(old_file, monkeypatch):
+    monkeypatch.setattr(sqlite_module, "SCHEMA_VERSION", sqlite_module.SCHEMA_VERSION + 2)
+    current = sqlite_module.SCHEMA_VERSION
+    monkeypatch.setattr(sqlite_module, "_MIGRATIONS", {**sqlite_module._MIGRATIONS, current - 2: add_a_column, current - 1: fill_the_column})
+    store = SQLiteStore(old_file)
+    store.create_node(Node("frontend", "Frontend", "component", ROOT_ID))  # the store works on the migrated file
+    store.close()
+    assert version_of(old_file) == current and "color" in columns_of(old_file, "node")
+    db = sqlite3.connect(old_file)
+    assert db.execute("SELECT id, color FROM node WHERE id IN ('backend', 'frontend') ORDER BY id").fetchall() == [("backend", "blue"), ("frontend", "")]
+    db.close()
+    SQLiteStore(old_file).close()  # a current file is opened as it is: no step runs twice
+    assert columns_of(old_file, "node").count("color") == 1
+
+
+def test_a_failing_step_leaves_the_file_as_it_was(old_file, monkeypatch, caplog):
+    def broken(db: sqlite3.Connection) -> None:
+        db.execute("UPDATE node SET color='red'")
+        raise KeyError("no such thing")
+
+    SQLiteStore(old_file).close()
+    before = version_of(old_file)
+    monkeypatch.setattr(sqlite_module, "SCHEMA_VERSION", before + 2)
+    monkeypatch.setattr(sqlite_module, "_MIGRATIONS", {**sqlite_module._MIGRATIONS, before: add_a_column, before + 1: broken})
+    with caplog.at_level(logging.ERROR, logger="contextgraph.store"), pytest.raises(StoreError) as caught:
+        SQLiteStore(old_file)
+    message = str(caught.value)
+    assert f"from version {before} to {before + 2}" in message and "KeyError: 'no such thing'" in message and "unchanged" in message
+    assert version_of(old_file) == before and "color" not in columns_of(old_file, "node")  # the first step is undone too
+    assert [record.exc_info[0] for record in caplog.records] == [KeyError]  # a failed migration is a defect: it leaves a trace
+    monkeypatch.undo()
+    SQLiteStore(old_file).close()  # and the file still opens with the code that wrote it
+
+
+def test_a_file_of_a_newer_version_is_refused_and_not_touched(tmp_path):
+    path = tmp_path / "graph.db"
+    SQLiteStore(path).close()
+    newer = sqlite_module.SCHEMA_VERSION + 98
+    db = sqlite3.connect(path)
+    db.execute(f"PRAGMA user_version={newer}")
+    db.execute("PRAGMA journal_mode=DELETE")
+    db.close()
+    content = path.read_bytes()
+    with pytest.raises(StoreError, match=rf"written by a newer ContextGraph \(file version {newer}, this version reads up to {sqlite_module.SCHEMA_VERSION}\)"):
+        SQLiteStore(path)
+    assert path.read_bytes() == content
