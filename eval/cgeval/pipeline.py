@@ -101,12 +101,16 @@ def run_pipeline(
     llm: Llm | None = None,
     embedder: Embedder | None = None,
     progress: Callable[[int, int], None] | None = None,
+    limit: int | None = None,
 ) -> Run:
-    """Say everything in the world to the service, in order, as its authors would."""
+    """Say everything in the world to the service, in order, as its authors would.
+
+    ``limit`` stops after that many utterances: a trial of the machinery, not a measurement.
+    """
     run = open_run(world, home, llm=llm, embedder=embedder)
     service, graph = run.service, run.graph
     started = time.time()
-    statements = world.statements[: int(os.environ.get("CGEVAL_LIMIT", "0")) or None]
+    statements = world.statements[:limit]
     for index, statement in enumerate(statements):
         session = service.session(f"eval-{statement.author}")
         if session.graph != world.name:
