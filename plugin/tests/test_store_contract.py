@@ -294,6 +294,7 @@ def test_merging_a_node_moves_what_it_carried_and_leaves_its_names_behind(twins)
     }
     assert [s.id for s in world.statements_for(["importer"], active_only=False)] == [own.id, moved.id, gone.id]
     assert world.get_statement(gone.id).status == STATUS_REJECTED  # as it was: a merge changes no status
+    assert [(c.statement, c.status) for c in world.history(node="importer")] == [(gone.id, STATUS_REJECTED)]  # its past came along
     # Each is found under every name of the one node now: what was moved under the name it came to, the rest under the one that came.
     assert {h.id for h in world.search_text("bestell")} == {own.id, moved.id} == {h.id for h in world.search_text("oi")}
     by_meaning = world.search_vector(fake_embed([moved.text])[0], scope=["importer"])
@@ -1168,6 +1169,9 @@ def test_a_similarity_reads_the_same_before_and_after_a_reopen(tmp_path, open_st
     assert third.similarities(query, [statement.id])[statement.id] == replaced
     assert third.search_documents(vector=about_documents)[0].score == section_replaced
     third.close()
+
+
+# --- vectors that come later, or again ---------------------------------------------
 
 
 def test_replace_vectors(world):
