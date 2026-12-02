@@ -74,10 +74,7 @@ def agent_rules(capture: bool) -> str:
 
 def run(service: Service, session: Session, arguments: str, cwd: str = "") -> str:
     """Execute one ``/context-graph`` command line (without the command name itself)."""
-    try:
-        words = shlex.split(arguments)
-    except ValueError:
-        words = arguments.split()
+    words = _words(arguments)
     if not words:
         return _list_graphs(service, session)
     head, rest = words[0].lower(), words[1:]
@@ -115,6 +112,14 @@ def run(service: Service, session: Session, arguments: str, cwd: str = "") -> st
     return _status(service, session)
 
 
+def _words(arguments: str) -> list[str]:
+    """A command line split the way a shell would; an unfinished quote is taken literally."""
+    try:
+        return shlex.split(arguments)
+    except ValueError:
+        return arguments.split()
+
+
 def choose(service: Service, session: Session, text: str, cwd: str = "") -> str | None:
     """If the previous command offered a choice of graphs and this prompt picks one, bind it.
 
@@ -131,7 +136,7 @@ def choose(service: Service, session: Session, text: str, cwd: str = "") -> str 
     if answer in offered:
         return _bind(service, session, answer, cwd)
     if _NEW.match(answer):
-        return _new(service, session, shlex.split(answer)[1:], cwd)
+        return _new(service, session, _words(answer)[1:], cwd)
     return None
 
 

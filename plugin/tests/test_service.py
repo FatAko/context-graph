@@ -101,6 +101,12 @@ def test_listing_graphs_offers_a_choice_that_the_next_prompt_can_take(service, a
     assert 'Created the context graph "fresh" from template "minimal"' in created["context"] and session.graph == "fresh"
 
 
+def test_an_unfinished_quote_in_the_answer_to_an_offer_is_taken_literally(service, api):
+    run(service, service.session("s1"), "")
+    answer = api.prompt({"session": "s1", "text": 'new "abc'})
+    assert answer["command"] and "invalid graph name '\"abc'" in answer["context"]
+
+
 def test_no_graphs_yet(cg_home, tmp_path, script):
     empty = Service(embedder=HashEmbedder(), llm=ScriptedLlm(script, tmp_path), background=False)
     assert run(empty, empty.session("s1"), "").startswith("There are no context graphs on this machine yet.")
