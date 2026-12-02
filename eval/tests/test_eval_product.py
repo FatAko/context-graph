@@ -9,6 +9,7 @@ from cgeval import product
 
 from contextgraph import llm as product_llm
 from contextgraph.llm import Llm
+from contextgraph.model import Conflict
 
 
 def _answering(command, prompt, environment, timeout):
@@ -37,3 +38,13 @@ def test_the_evaluation_never_drops_a_cached_answer(tmp_path, monkeypatch):
     product.llm(tmp_path / "evaluation").ask("a new question", system="s", model="m", environment={})
     kept = sorted(path.name for path in (tmp_path / "evaluation").iterdir())
     assert set(recorded) <= set(kept) and len(kept) == 6
+
+
+def test_a_conflict_a_person_decided_is_told_from_one_the_write_path_closed():
+    def conflict(status: str, note: str) -> Conflict:
+        return Conflict(id=1, kind="contradiction", statements=(1, 2), status=status, note=note)
+
+    assert product.decided_by_a_person(conflict("resolved", "decided by dana"))
+    assert not product.decided_by_a_person(conflict("resolved", "settled by #7"))
+    assert not product.decided_by_a_person(conflict("resolved", "two values without an explicit change"))
+    assert not product.decided_by_a_person(conflict("open", "decided by dana"))
