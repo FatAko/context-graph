@@ -293,6 +293,20 @@ def test_search_text_ranks_and_respects_scope(world):
     assert hits[0].id == b.id and hits[0].score > 0
 
 
+def test_one_scoped_search_leaves_nothing_behind_for_the_next(world):
+    """The nodes one request is restricted to must not widen what the next request may see."""
+    a = say(world, "frontend", "Indentation", "2 spaces", "Use 2 spaces for indentation in the frontend.")
+    b = say(world, "importer", "Indentation", "4 spaces", "Indentation is 4 spaces in the importer.")
+    assert [h.id for h in world.search_text("indentation", scope=["frontend"])] == [a.id]
+    assert [h.id for h in world.search_text("indentation", scope=["importer"])] == [b.id]
+    put(world, "docs/frontend.md", "Indentation rules of the frontend.", node="frontend")
+    put(world, "docs/importer.md", "Indentation rules of the importer.", node="importer")
+    frontend, importer = (world.sections_of(key)[0].id for key in ("docs/frontend.md", "docs/importer.md"))
+    assert [h.id for h in world.search_documents(query="indentation", scope=["frontend"])] == [frontend]
+    assert [h.id for h in world.search_documents(query="indentation", scope=["importer"])] == [importer]
+    assert [h.id for h in world.search_text("indentation", scope=["frontend"])] == [a.id]  # nor from a document search
+
+
 def test_search_text_matches_the_node_context(world):
     statement = say(world, "importer", "Owner", "Anna", "Anna is responsible.")
     assert [h.id for h in world.search_text("Bestell-Importer")] == [statement.id]
@@ -331,6 +345,24 @@ def test_search_vector_breaks_ties_by_id(world):
     ids = [say(world, "backend", "Note", str(i), "identical text").id for i in range(5)]
     hits = world.search_vector(fake_embed(["identical text"])[0], limit=3)
     assert [h.id for h in hits] == ids[:3]
+
+
+def test_vector_search_holds_more_statements_than_it_started_with_room_for(world):
+    """A graph outgrows whatever room its vector search began with; no vector may get lost on the way."""
+    with world.transaction():
+        written = [
+            say(world, "frontend" if number == 0 else "backend", "Note", str(number), f"alpha{number} beta{number}")
+            for number in range(1100)
+        ]
+    first, last = written[0], written[-1]
+    for statement in (first, written[600], last):
+        hits = world.search_vector(fake_embed([statement.text])[0], limit=1)
+        assert [h.id for h in hits] == [statement.id] and hits[0].score == pytest.approx(1.0, abs=1e-3)
+    assert [h.id for h in world.search_vector(fake_embed([last.text])[0], scope=["frontend"])] == [first.id]
+    assert set(world.similarities(fake_embed([last.text])[0], [first.id, last.id])) == {first.id, last.id}
+    world.set_status(first.id, STATUS_REJECTED)  # the last vector takes the freed place: it must still be found
+    assert [h.id for h in world.search_vector(fake_embed([last.text])[0], limit=1)] == [last.id]
+    assert world.search_vector(fake_embed([first.text])[0], scope=["frontend"]) == []
 
 
 def test_similarities_and_term_statistics(world):
