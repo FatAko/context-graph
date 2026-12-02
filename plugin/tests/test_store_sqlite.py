@@ -124,6 +124,32 @@ def test_a_file_of_a_newer_version_is_refused_and_not_touched(tmp_path):
     assert path.read_bytes() == content
 
 
+# --- damaged files ------------------------------------------------------------------
+
+
+def test_a_cycle_among_the_parents_ends_every_chain_and_subtree(tmp_path):
+    """``move_node`` refuses to make one, so only a damaged file has it - and then nothing may walk it for ever."""
+    path = tmp_path / "graph.db"
+    store = SQLiteStore(path)
+    store.create_node(Node("backend", "Backend", "component", ROOT_ID))
+    store.create_node(Node("importer", "Importer", "component", "backend"))
+    store.create_node(Node("parser", "Parser", "component", "importer"))
+    store.close()
+    db = sqlite3.connect(path)
+    db.execute("UPDATE node SET parent=(SELECT rowid FROM node WHERE id='importer') WHERE id='backend'")
+    db.commit()
+    db.close()
+
+    store = SQLiteStore(path)
+    assert [n.id for n in store.ancestors("importer")] == ["backend"]  # the next one would be the importer again
+    assert [n.id for n in store.ancestors("parser")] == ["importer", "backend"]
+    assert [n.id for n in store.descendants("backend")] == ["importer", "parser"]
+    assert store.descendants(ROOT_ID) == []  # the cycle hangs on nothing
+    with pytest.raises(StoreError, match="cycle"):
+        store.move_node("importer", "parser")
+    store.close()
+
+
 # --- tuning -----------------------------------------------------------------------
 
 

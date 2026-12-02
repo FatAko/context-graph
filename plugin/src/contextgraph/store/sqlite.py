@@ -606,12 +606,15 @@ class SQLiteStore(GraphStore):
 
     def ancestors(self, node_id: str) -> list[Node]:
         with self._lock:
-            chain, current = [], self._nodes.get(node_id)
-            while current is not None and current.parent is not None:
+            # A damaged file may hold a cycle among the parents: the chain ends where it would repeat.
+            chain: list[Node] = []
+            seen = {node_id}
+            current = self._nodes.get(node_id)
+            while current is not None and current.parent is not None and current.parent not in seen:
                 current = self._nodes.get(current.parent)
-                if current is None or len(chain) > 64:
-                    break
-                chain.append(current)
+                if current is not None:
+                    seen.add(current.id)
+                    chain.append(current)
             return chain
 
     def children(self, node_id: str) -> list[Node]:
@@ -620,9 +623,14 @@ class SQLiteStore(GraphStore):
 
     def descendants(self, node_id: str) -> list[Node]:
         with self._lock:
-            found, queue = [], deque(self._children.get(node_id, ()))
+            found: list[Node] = []
+            seen = {node_id}
+            queue = deque(self._children.get(node_id, ()))
             while queue:
                 current = queue.popleft()
+                if current in seen:
+                    continue  # only in a damaged file, see ``ancestors``
+                seen.add(current)
                 found.append(self._nodes[current])
                 queue.extend(self._children.get(current, ()))
             return found
