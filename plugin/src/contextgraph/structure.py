@@ -1,8 +1,10 @@
 """Bringing validated files and stored data together.
 
 ``check_against_data`` enforces that nothing data depends on can vanish from
-the files; ``sync_scaffold`` makes the scaffold nodes in the store match
-scaffold.yaml. Nodes created by statements are never touched.
+the files; ``aspects_left_behind`` says which aspects statements still stand on
+although the files no longer cover them; ``sync_scaffold`` makes the scaffold
+nodes in the store match scaffold.yaml. Nodes created by statements are never
+touched.
 """
 
 from __future__ import annotations
@@ -14,6 +16,7 @@ from .config import GraphFiles, Problem, Scaffold
 from .constants import ROOT_ID
 from .model import Node
 from .store import GraphStore
+from .text import name_key
 
 
 def check_against_data(files: GraphFiles, store: GraphStore) -> list[Problem]:
@@ -41,6 +44,27 @@ def check_against_data(files: GraphFiles, store: GraphStore) -> list[Problem]:
                 )
             )
     return problems
+
+
+def aspects_left_behind(files: GraphFiles, store: GraphStore) -> list[str]:
+    """Warnings for aspects that active statements stand on and the files no longer cover.
+
+    A statement is covered if ontology.yaml declares its aspect, or if it was written as a
+    free aspect and the graph still allows those. Removing or renaming an aspect is
+    legitimate, so this is no problem that blocks a reload - but the statements stay
+    active under a name nothing describes any more, and that must not happen silently.
+    """
+    free_allowed = files.settings.behavior.free_aspects != "reject"
+    spelling: dict[str, str] = {}
+    left: Counter[str] = Counter()
+    for use in store.aspect_usage(except_aspects=files.ontology.aspects):
+        name = spelling.setdefault(name_key(use.aspect), use.aspect)  # one aspect, whatever its views
+        left[name] += (use.statements - use.free) if free_allowed else use.statements
+    if free_allowed:
+        what = "is no longer declared in ontology.yaml, but {} active statement(s) were written for it; they count as a free aspect now"
+    else:
+        what = "is not declared in ontology.yaml and free aspects are rejected, but {} active statement(s) use it"
+    return [f"aspect '{name}' {what.format(count)}" for name, count in sorted(left.items()) if count]
 
 
 @dataclass(slots=True)

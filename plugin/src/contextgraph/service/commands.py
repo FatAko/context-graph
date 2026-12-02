@@ -320,7 +320,7 @@ def _reload(service: Service, session: Session, graph: Graph, cwd: str) -> str:
     for label, ids in (("created", report.created), ("updated", report.updated), ("moved", report.moved), ("removed", report.removed), ("adopted", report.adopted)):
         if ids:
             lines.append(f"Scaffold nodes {label}: {', '.join(ids)}")
-    lines += [f"Warning: {w}" for w in graph.files.warnings]
+    lines += [f"Warning: {w}" for w in graph.warnings()]
     if repo_problems:
         lines.append(".contextgraph.yaml is invalid and was ignored:\n" + "\n".join(f"  {p}" for p in repo_problems))
     if session.focus and graph.store.get_node(session.focus) is None:

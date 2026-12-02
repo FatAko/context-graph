@@ -434,6 +434,14 @@ def test_reload_reports_changes_and_keeps_the_last_valid_state_on_errors(service
     assert run(service, session, "validate").startswith("The files are valid.")
 
 
+def test_validate_and_reload_say_which_aspects_were_left_behind(service, api, cg_home):
+    session = bound(service)
+    api.tool_remember({"session": "s1", "arguments": {"statement": "Indent with 2 spaces.", "aspect": "Indentation", "value": "2 spaces"}})
+    edit(cg_home / "graphs" / "northstar" / "ontology.yaml", "  Indentation:\n", "  Indent Style:\n")
+    warning = "Warning: aspect 'Indentation' is no longer declared in ontology.yaml, but 1 active statement(s) were written for it"
+    assert warning in run(service, session, "validate") and warning in run(service, session, "reload")
+
+
 def test_validate_shows_drift_and_move_fixes_unassigned(service, api):
     session = bound(service)
     api.tool_remember({"session": "s1", "arguments": {"statement": "S9.1 is open.", "node": "S9.1 Loyalty", "type": "epic", "aspect": "Status", "value": "open"}})

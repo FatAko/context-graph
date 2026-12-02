@@ -15,7 +15,7 @@ from .focus import default_focus
 from .model import Node
 from .placement import Placer
 from .store import GraphStore, SQLiteStore
-from .structure import SyncReport, check_against_data, sync_scaffold
+from .structure import SyncReport, aspects_left_behind, check_against_data, sync_scaffold
 from .writer import Writer
 
 _FILES_KEY = "files"
@@ -110,7 +110,12 @@ class Graph:
             return ValidationReport(problems=error.problems)
         problems = check_against_data(files, self.store)
         drift = [] if problems else Placer(self.store, files.ontology).drift()
-        return ValidationReport(problems=problems, warnings=list(files.warnings), drift=drift)
+        warnings = [*files.warnings, *aspects_left_behind(files, self.store)]
+        return ValidationReport(problems=problems, warnings=warnings, drift=drift)
+
+    def warnings(self) -> list[str]:
+        """What is worth saying about the active files and the data, although nothing is wrong."""
+        return [*self.files.warnings, *aspects_left_behind(self.files, self.store)]
 
     def close(self) -> None:
         self.store.close()

@@ -13,7 +13,7 @@ from contextgraph.graph import Graph
 from contextgraph.model import Document, Edge, Node
 from contextgraph.store import SQLiteStore
 from contextgraph.writer import Proposal
-from helpers import ONTOLOGY, edit, write_graph
+from helpers import ONTOLOGY, SETTINGS, edit, write_graph
 
 
 def say(graph, node, aspect, value, **more):
@@ -134,6 +134,32 @@ def test_scaffold_id_with_only_a_document_cannot_disappear(cg_home):
 
 
 # --- last valid state ---------------------------------------------------------------
+
+
+def test_an_aspect_that_statements_stand_on_does_not_vanish_silently(cg_home):
+    folder = write_graph()
+    graph = open_on_disk()
+    say(graph, None, "Indentation", "2 spaces")
+    second = say(graph, "team", "Indentation", "tabs").statement
+    say(graph, None, "Cache Layer", "Redis")  # free from the start, and allowed: nothing to say
+    assert graph.validate().warnings == [] and graph.warnings() == []
+
+    edit(folder / "ontology.yaml", "  Indentation:\n", "  Indent Style:\n")  # renamed: the statements stay behind
+    left = "aspect 'Indentation' is no longer declared in ontology.yaml, but {} active statement(s) were written for it; they count as a free aspect now"
+    assert graph.validate().warnings == [left.format(2)]  # said before the files are loaded ...
+    graph.reload()
+    assert graph.warnings() == [left.format(2)]  # ... and after
+    graph.writer.forget(second.id)
+    assert graph.warnings() == [left.format(1)]  # only what is active counts
+    edit(folder / "ontology.yaml", "  Indent Style:\n", "  Indentation:\n")
+    assert graph.validate().warnings == []
+
+    # Where free aspects are rejected, nothing may stand on an aspect that is not declared.
+    (folder / "settings.yaml").write_text(SETTINGS.replace("allow_marked", "reject").lstrip(), encoding="utf-8")
+    assert graph.validate().warnings == [
+        "aspect 'Cache Layer' is not declared in ontology.yaml and free aspects are rejected, but 1 active statement(s) use it"
+    ]
+    graph.close()
 
 
 def test_invalid_files_keep_the_last_valid_state_across_restarts(cg_home):
