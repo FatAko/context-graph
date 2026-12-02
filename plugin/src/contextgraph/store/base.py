@@ -46,6 +46,7 @@ from ..model import (
     Section,
     Statement,
     StatementDraft,
+    StatusChange,
 )
 
 Direction = Literal["out", "in", "both"]
@@ -149,8 +150,14 @@ class GraphStore(ABC):
     # --- statements --------------------------------------------------------------
 
     @abstractmethod
-    def add_statement(self, draft: StatementDraft, vector: np.ndarray | None = None) -> Statement:
-        """Store a statement. Its id is higher than that of every statement written before."""
+    def add_statement(
+        self, draft: StatementDraft, vector: np.ndarray | None = None, *, by: str = "", reason: str = ""
+    ) -> Statement:
+        """Store a statement. Its id is higher than that of every statement written before.
+
+        One that is written in another status than ``active`` starts its history with
+        that: ``by`` whom and for what ``reason`` it never stood.
+        """
 
     @abstractmethod
     def get_statement(self, statement_id: int) -> Statement | None: ...
@@ -160,9 +167,39 @@ class GraphStore(ABC):
         """Statements in the order asked for; unknown ids are skipped."""
 
     @abstractmethod
-    def set_status(self, statement_id: int, status: str, *, replaced_by: int | None = None) -> Statement:
+    def set_status(
+        self,
+        statement_id: int,
+        status: str,
+        *,
+        replaced_by: int | None = None,
+        by: str = "",
+        reason: str = "",
+        caused_by: int | None = None,
+        conflict: int | None = None,
+    ) -> Statement:
         """Change the status. Leaving ``active`` removes the statement from every index and
-        deactivates the edges it created; returning to ``active`` restores both."""
+        deactivates the edges it created; returning to ``active`` restores both.
+
+        Every change goes into the statement's history, which is never shortened: ``by``
+        whom (a person's name, ``agent``, ``checker``), for what ``reason``, and which
+        statement (``caused_by``) or decision (``conflict``) brought it about. What the
+        caller does not say is recorded as unknown. A call that changes nothing records nothing.
+        """
+
+    @abstractmethod
+    def history(
+        self,
+        *,
+        statement: int | None = None,
+        node: str | None = None,
+        aspect: str | None = None,
+        view: str | None = None,
+        limit: int | None = None,
+    ) -> list[StatusChange]:
+        """Status changes, oldest first: of one statement, of the statements on a node, or -
+        with ``aspect`` and ``view`` as in ``statements_for`` - of a slot. Several conditions
+        all have to hold; ``limit`` keeps the latest entries."""
 
     @abstractmethod
     def statements_for(

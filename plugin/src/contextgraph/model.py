@@ -121,6 +121,29 @@ class Statement:
 
 
 @dataclass(frozen=True, slots=True)
+class StatusChange:
+    """One entry in the history of a statement: its status changed - when, by whom, why.
+
+    A statement that was written in another status than ``active`` (a duplicate is
+    stored as ``merged``) has one entry for that, with an empty ``old_status``.
+    """
+
+    id: int
+    statement: int
+    at: float
+    old_status: str
+    status: str
+    replaced_by: int | None = None
+    #: A person's name, ``agent`` or ``checker``; empty if the caller named nobody.
+    by: str = ""
+    reason: str = ""
+    #: The statement whose arrival caused the change, if one did.
+    caused_by: int | None = None
+    #: The conflict whose decision caused the change, if one did.
+    conflict: int | None = None
+
+
+@dataclass(frozen=True, slots=True)
 class AspectUse:
     """How much active statements use one aspect and view."""
 

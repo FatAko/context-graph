@@ -179,6 +179,31 @@ def test_version_2_asks_for_what_has_no_vector_without_reading_what_has_one(old_
     store.close()
 
 
+def test_version_3_keeps_a_history_from_now_on_and_invents_none_for_before(old_file):
+    db = sqlite3.connect(old_file)
+    current = v1_statement(db, "We deploy on Tuesdays.")
+    earlier = v1_statement(db, "We deploy on Fridays.", status="superseded")
+    db.execute("UPDATE statement SET replaced_by=? WHERE id=?", (current, earlier))
+    db.commit()
+    db.close()
+
+    store = SQLiteStore(old_file)
+    assert store.history() == []  # when, by whom and why it was replaced was never written down
+    assert (store.get_statement(earlier).status, store.get_statement(earlier).replaced_by) == ("superseded", current)
+    store.set_status(earlier, "active", by="Fatih", reason="restored")
+    store.set_status(current, "rejected", by="Fatih", reason="it was Fridays after all")
+    store.close()
+
+    store = SQLiteStore(old_file)
+    assert [(c.statement, c.old_status, c.status, c.by, c.reason) for c in store.history(node="backend")] == [
+        (earlier, "superseded", "active", "Fatih", "restored"),
+        (current, "active", "rejected", "Fatih", "it was Fridays after all"),
+    ]
+    plan = plan_of(store, lambda: store.history(node="backend", aspect="Note"))
+    assert "INDEX statement_slot (node=? AND aspect_key=?" in plan and "INDEX history_statement (statement=?" in plan
+    store.close()
+
+
 # --- one process per file -------------------------------------------------------------
 
 #: A second process: opens the graph file it is given, says so, and holds it until its input ends.

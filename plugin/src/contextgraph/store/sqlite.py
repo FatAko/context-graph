@@ -53,6 +53,7 @@ from ..model import (
     Section,
     Statement,
     StatementDraft,
+    StatusChange,
     aspect_label,
 )
 from ..text import fts_terms, is_valid_id, match_key, norm, tokens
@@ -63,7 +64,7 @@ log = logging.getLogger("contextgraph.store")
 
 #: The layout this code reads and writes. A file of an older version is migrated when it
 #: is opened, a newer one is refused.
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 
 #: Terms that occur in more statements than this are dropped from full-text
 #: queries when rarer terms remain: they cost time and carry no signal.
@@ -71,6 +72,8 @@ COMMON_TERM_DOCS = 2000
 
 #: The lock that says "this graph file is in use" lies beside the file under this suffix.
 _LOCK_SUFFIX = ".lock"
+#: What SQLite takes for "no LIMIT".
+_NO_LIMIT = -1
 _CHUNK = 500
 _JOURNAL_KEEP = 5000
 #: ``aspect_usage`` shows this many values per aspect.
@@ -131,6 +134,20 @@ CREATE INDEX IF NOT EXISTS statement_unembedded ON statement(id) WHERE vector IS
 CREATE VIRTUAL TABLE IF NOT EXISTS statement_fts
   USING fts5(text, context, tokenize="unicode61 remove_diacritics 0");
 CREATE VIRTUAL TABLE IF NOT EXISTS statement_vocab USING fts5vocab(statement_fts, 'row');
+
+CREATE TABLE IF NOT EXISTS history(
+  id INTEGER PRIMARY KEY,
+  statement INTEGER NOT NULL,
+  at REAL NOT NULL,
+  old_status TEXT NOT NULL,
+  status TEXT NOT NULL,
+  replaced_by INTEGER,
+  changed_by TEXT NOT NULL DEFAULT '',
+  reason TEXT NOT NULL DEFAULT '',
+  caused_by INTEGER,
+  conflict INTEGER
+);
+CREATE INDEX IF NOT EXISTS history_statement ON history(statement);
 
 CREATE TABLE IF NOT EXISTS edge(
   id INTEGER PRIMARY KEY,
@@ -220,11 +237,23 @@ def _index_what_has_no_vector(db: sqlite3.Connection) -> None:
     db.execute("CREATE INDEX section_unembedded ON section(id) WHERE vector IS NULL")
 
 
+def _keep_a_history(db: sqlite3.Connection) -> None:
+    """To version 3: every status change gets an entry that stays. What changed before has none -
+    the statement still says what it became and through which statement, not when, by whom or why."""
+    db.execute(
+        "CREATE TABLE history(id INTEGER PRIMARY KEY, statement INTEGER NOT NULL, at REAL NOT NULL, "
+        "old_status TEXT NOT NULL, status TEXT NOT NULL, replaced_by INTEGER, changed_by TEXT NOT NULL DEFAULT '', "
+        "reason TEXT NOT NULL DEFAULT '', caused_by INTEGER, conflict INTEGER)"
+    )
+    db.execute("CREATE INDEX history_statement ON history(statement)")
+
+
 #: version -> the step that turns a file of that version into the next one. A step gets
 #: the connection inside the transaction of the whole migration and must not end it. What
 #: a step creates is written out in it: ``_SCHEMA`` moves on, the step must not.
 _MIGRATIONS: dict[int, Callable[[sqlite3.Connection], None]] = {
     1: _index_what_has_no_vector,
+    2: _keep_a_history,
 }
 
 _STATEMENT_COLUMNS = (
@@ -707,7 +736,9 @@ class SQLiteStore(GraphStore):
 
     # --- statements --------------------------------------------------------------
 
-    def add_statement(self, draft: StatementDraft, vector: np.ndarray | None = None) -> Statement:
+    def add_statement(
+        self, draft: StatementDraft, vector: np.ndarray | None = None, *, by: str = "", reason: str = ""
+    ) -> Statement:
         if draft.status not in STATUSES:
             raise StoreError(f"unknown status '{draft.status}'")
         with self.transaction():
@@ -750,6 +781,8 @@ class SQLiteStore(GraphStore):
                 self._index_text(statement_id, node, draft.aspect, draft.view, draft.value, draft.text)
                 if vector is not None:
                     self._vectors.add(statement_id, as_stored(vector), node_row)
+            else:
+                self._record_change(statement_id, created_at, "", draft.status, draft.replaced_by, by, reason)
             return self._statement(statement_id)
 
     def _index_text(self, statement_id: int, node: Node, aspect: str, view: str, value: str, text: str) -> None:
@@ -813,20 +846,33 @@ class SQLiteStore(GraphStore):
                     found[row[0]] = self._to_statement(row)
             return [found[i] for i in ids if i in found]
 
-    def set_status(self, statement_id: int, status: str, *, replaced_by: int | None = None) -> Statement:
+    def set_status(
+        self,
+        statement_id: int,
+        status: str,
+        *,
+        replaced_by: int | None = None,
+        by: str = "",
+        reason: str = "",
+        caused_by: int | None = None,
+        conflict: int | None = None,
+    ) -> Statement:
         if status not in STATUSES:
             raise StoreError(f"unknown status '{status}'")
         with self.transaction():
             row = self._db.execute(
-                "SELECT status, node, aspect, view, value, text, vector FROM statement WHERE id=?", (statement_id,)
+                "SELECT status, replaced_by, node, aspect, view, value, text, vector FROM statement WHERE id=?",
+                (statement_id,),
             ).fetchone()
             if row is None:
                 raise NotFound(f"unknown statement #{statement_id}")
-            old_status, node_row, aspect, view, value, text, blob = row
-            self._db.execute(
-                "UPDATE statement SET status=?, replaced_by=? WHERE id=?",
-                (status, None if status == STATUS_ACTIVE else replaced_by, statement_id),
-            )
+            old_status, old_replaced_by, node_row, aspect, view, value, text, blob = row
+            if status == STATUS_ACTIVE:
+                replaced_by = None  # what stands is replaced by nothing
+            if (status, replaced_by) == (old_status, old_replaced_by):
+                return self._statement(statement_id)
+            self._db.execute("UPDATE statement SET status=?, replaced_by=? WHERE id=?", (status, replaced_by, statement_id))
+            self._record_change(statement_id, time.time(), old_status, status, replaced_by, by, reason, caused_by, conflict)
             was_active, is_active = old_status == STATUS_ACTIVE, status == STATUS_ACTIVE
             self._mutations += was_active != is_active
             if was_active and not is_active:
@@ -874,6 +920,60 @@ class SQLiteStore(GraphStore):
                     ).fetchall()
             rows.sort(key=lambda row: row[0])
             return [self._to_statement(row) for row in rows]
+
+    # --- history -----------------------------------------------------------------
+
+    def _record_change(
+        self,
+        statement_id: int,
+        at: float,
+        old_status: str,
+        status: str,
+        replaced_by: int | None,
+        by: str,
+        reason: str,
+        caused_by: int | None = None,
+        conflict: int | None = None,
+    ) -> None:
+        self._db.execute(
+            "INSERT INTO history(statement, at, old_status, status, replaced_by, changed_by, reason, caused_by, conflict) "
+            "VALUES(?,?,?,?,?,?,?,?,?)",
+            (statement_id, at, old_status, status, replaced_by, by, reason, caused_by, conflict),
+        )
+
+    def history(
+        self,
+        *,
+        statement: int | None = None,
+        node: str | None = None,
+        aspect: str | None = None,
+        view: str | None = None,
+        limit: int | None = None,
+    ) -> list[StatusChange]:
+        conditions, arguments = [], []
+        if statement is not None:
+            conditions.append("h.statement=?")
+            arguments.append(statement)
+        if aspect is not None:
+            conditions.append("s.aspect_key=?")
+            arguments.append(norm(aspect))
+        if view is not None:
+            conditions.append("s.view_key=?")
+            arguments.append(norm(view))
+        with self._lock:
+            if node is not None:
+                if node not in self._row_of:
+                    return []
+                conditions.append("s.node=?")
+                arguments.append(self._row_of[node])
+            where_it_stands = "" if (node, aspect, view) == (None, None, None) else "JOIN statement s ON s.id=h.statement"
+            where = f"WHERE {' AND '.join(conditions)}" if conditions else ""
+            rows = self._db.execute(
+                "SELECT h.id, h.statement, h.at, h.old_status, h.status, h.replaced_by, h.changed_by, h.reason, "
+                f"h.caused_by, h.conflict FROM history h {where_it_stands} {where} ORDER BY h.id DESC LIMIT ?",
+                [*arguments, _NO_LIMIT if limit is None else limit],
+            ).fetchall()
+            return [StatusChange(*row) for row in reversed(rows)]
 
     # --- search ------------------------------------------------------------------
 

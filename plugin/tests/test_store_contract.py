@@ -16,7 +16,7 @@ import numpy as np
 import pytest
 
 from conftest import fake_embed
-from contextgraph.constants import ROOT_ID, STATUS_ACTIVE, STATUS_REJECTED, STATUS_SUPERSEDED
+from contextgraph.constants import ROOT_ID, STATUS_ACTIVE, STATUS_MERGED, STATUS_REJECTED, STATUS_SUPERSEDED
 from contextgraph.errors import NotFound
 from contextgraph.model import AspectUse, Document, Edge, Node, StatementDraft
 from contextgraph.store import HIERARCHY_EDGE, GraphStore, SQLiteStore, StoreError
@@ -276,6 +276,91 @@ def test_inactive_statements_are_never_indexed(world):
     stored = world.add_statement(draft, fake_embed(["Oracle was discussed."])[0])
     assert stored.status == "merged" and world.search_text("oracle") == []
     assert world.search_vector(fake_embed(["Oracle was discussed."])[0]) == []
+
+
+# --- history -----------------------------------------------------------------------
+
+
+def told(change):
+    """A history entry without its number and time."""
+    return (change.statement, change.old_status, change.status, change.replaced_by, change.by, change.reason, change.caused_by, change.conflict)
+
+
+def test_every_status_change_is_recorded_with_who_why_and_what_caused_it(world):
+    old = say(world, "backend", "Database", "MySQL")
+    new = say(world, "backend", "Database", "PostgreSQL")
+    before = time.time()
+    world.set_status(old.id, STATUS_SUPERSEDED, replaced_by=new.id, by="agent", reason="explicit change", caused_by=new.id)
+    conflict = world.open_conflict("contradiction", [old.id, new.id])
+    world.set_status(new.id, STATUS_REJECTED, by="Fatih", reason="decided for MySQL", conflict=conflict.id)
+    world.set_status(old.id, STATUS_ACTIVE, by="Fatih", reason="restored")
+    world.set_status(new.id, STATUS_MERGED, replaced_by=old.id)  # nobody named: recorded as unknown, but recorded
+
+    assert [told(c) for c in world.history(statement=old.id)] == [
+        (old.id, STATUS_ACTIVE, STATUS_SUPERSEDED, new.id, "agent", "explicit change", new.id, None),
+        (old.id, STATUS_SUPERSEDED, STATUS_ACTIVE, None, "Fatih", "restored", None, None),
+    ]
+    assert [told(c) for c in world.history(statement=new.id)] == [
+        (new.id, STATUS_ACTIVE, STATUS_REJECTED, None, "Fatih", "decided for MySQL", None, conflict.id),
+        (new.id, STATUS_REJECTED, STATUS_MERGED, old.id, "", "", None, None),
+    ]
+    everything = world.history()
+    assert [c.id for c in everything] == sorted(c.id for c in everything) and len(everything) == 4  # oldest first
+    assert all(before <= c.at <= time.time() for c in everything)
+    assert world.history(statement=4711) == []
+
+
+def test_a_call_that_changes_nothing_leaves_no_entry_and_a_failed_one_neither(world):
+    statement = say(world, "backend", "Database", "MySQL")
+    world.set_status(statement.id, STATUS_ACTIVE, by="Fatih", reason="restored")
+    assert world.history() == []
+    world.set_status(statement.id, STATUS_REJECTED, by="Fatih")
+    world.set_status(statement.id, STATUS_REJECTED, by="agent")  # it is rejected already
+    with pytest.raises(RuntimeError), world.transaction():
+        world.set_status(statement.id, STATUS_ACTIVE, by="agent")
+        raise RuntimeError("boom")
+    assert [(c.status, c.by) for c in world.history()] == [(STATUS_REJECTED, "Fatih")]
+    other = say(world, "backend", "Database", "PostgreSQL")
+    world.set_status(statement.id, STATUS_REJECTED, replaced_by=other.id, by="agent")  # the same status, pointing elsewhere
+    assert [(c.old_status, c.status, c.replaced_by, c.by) for c in world.history()][1:] == [
+        (STATUS_REJECTED, STATUS_REJECTED, other.id, "agent")
+    ]
+
+
+def test_a_statement_written_in_another_status_than_active_starts_its_history_with_that(world):
+    kept = say(world, "backend", "Database", "PostgreSQL")
+    twin = StatementDraft(node="backend", aspect="Database", value="Postgres", text="We use Postgres.", status="merged", replaced_by=kept.id, created_at=1_800_000_000.0)
+    stored = world.add_statement(twin, by="Dana", reason="says the same as an existing statement")
+    (written,) = world.history(statement=stored.id)
+    assert told(written) == (stored.id, "", STATUS_MERGED, kept.id, "Dana", "says the same as an existing statement", None, None)
+    assert written.at == 1_800_000_000.0  # it happened when the statement was made
+    assert world.history(statement=kept.id) == []  # written as active: the statement itself is the record
+
+
+def test_history_of_a_node_and_of_a_slot(world):
+    mysql = say(world, "backend", "Database", "MySQL")
+    postgres = say(world, "backend", "Database", "PostgreSQL")
+    jira = say(world, "backend", "Status", "open", view="Jira")
+    plan = say(world, "backend", "Status", "open", view="Plan")
+    elsewhere = say(world, "importer", "Database", "SQLite")
+    world.set_status(mysql.id, STATUS_SUPERSEDED, replaced_by=postgres.id, caused_by=postgres.id)
+    world.set_status(jira.id, STATUS_REJECTED)
+    world.set_status(elsewhere.id, STATUS_REJECTED)
+    world.set_status(plan.id, STATUS_REJECTED)
+    world.set_status(mysql.id, STATUS_ACTIVE)
+
+    def of(**where):
+        return [(c.statement, c.status) for c in world.history(**where)]
+
+    backend = [(mysql.id, STATUS_SUPERSEDED), (jira.id, STATUS_REJECTED), (plan.id, STATUS_REJECTED), (mysql.id, STATUS_ACTIVE)]
+    assert of(node="backend") == backend and of(node="importer") == [(elsewhere.id, STATUS_REJECTED)]
+    assert of(node="backend", aspect="database") == [(mysql.id, STATUS_SUPERSEDED), (mysql.id, STATUS_ACTIVE)]
+    assert of(node="backend", aspect="Status") == [(jira.id, STATUS_REJECTED), (plan.id, STATUS_REJECTED)]
+    assert of(node="backend", aspect="Status", view="jira") == [(jira.id, STATUS_REJECTED)]
+    assert of(node="backend", aspect="Status", view="") == [] and of(node="ghost") == [] and of(node="frontend") == []
+    assert of(aspect="Database") == [(mysql.id, STATUS_SUPERSEDED), (elsewhere.id, STATUS_REJECTED), (mysql.id, STATUS_ACTIVE)]
+    assert of(node="backend", limit=2) == backend[-2:]  # the latest ones, still oldest first
+    assert of(statement=mysql.id, node="importer") == []  # every condition has to hold
 
 
 # --- search ----------------------------------------------------------------------
