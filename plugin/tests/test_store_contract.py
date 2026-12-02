@@ -709,6 +709,31 @@ def test_check_queue_and_checked_pairs(world):
     assert world.checked_pairs(5) == {2, 7} and world.checked_pairs(2) == {5} and world.checked_pairs(1) == set()
 
 
+def test_a_check_that_keeps_failing_is_parked_and_stops_holding_up_the_queue(world):
+    """The queue is worked off oldest first: one statement whose check always fails must not be the end of it."""
+    for statement in (3, 5, 8):
+        world.enqueue_check(statement)
+    assert world.fail_check(3, "the model did not return JSON", park_after=3) == 1
+    assert world.pending_checks() == [3, 5, 8] and world.parked_checks() == {}
+    assert world.fail_check(3, "the model did not return JSON", park_after=3) == 2
+    assert world.fail_check(3, "still no JSON", park_after=3) == 3
+    assert world.pending_checks() == [5, 8] and world.parked_checks() == {3: "still no JSON"}
+    assert world.counts()["check_queue"] == 2 and world.counts()["checks_parked"] == 1
+    parked = world.journal(kind="check_parked")[0]
+    assert (parked["statement"], parked["attempts"], parked["error"]) == (3, 3, "still no JSON")
+
+    for _ in range(4):  # nobody says when to park: the model being away is not the statement's fault
+        world.fail_check(5, "the model cannot be reached")
+    assert world.pending_checks() == [5, 8]
+    world.enqueue_check(5)  # it waits already: nothing changes, its failures stay counted
+    assert world.fail_check(5, "the model cannot be reached") == 5
+    world.enqueue_check(3)  # a parked one gets a fresh start
+    assert world.pending_checks() == [3, 5, 8] and world.parked_checks() == {}
+    assert world.fail_check(3, "no JSON", park_after=3) == 1
+    world.finish_check(3)
+    assert world.fail_check(3, "it is not queued any more") == 0 and world.pending_checks() == [5, 8]
+
+
 def test_journal_and_meta(world):
     world.log("rejected", {"reason": "protected aspect", "aspect": "Budget"})
     world.log("placed", {"node": "importer"})

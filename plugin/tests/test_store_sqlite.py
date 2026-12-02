@@ -214,6 +214,19 @@ def test_version_4_gives_an_old_file_a_capture_queue(old_file):
     store.close()
 
 
+def test_version_5_takes_the_waiting_checks_along_as_not_failed_yet(old_file):
+    db = sqlite3.connect(old_file)
+    db.executemany("INSERT INTO check_queue(statement, queued_at) VALUES(?, 1.0)", [(4,), (7,)])
+    db.commit()
+    db.close()
+
+    store = SQLiteStore(old_file)
+    assert store.pending_checks() == [4, 7] and store.parked_checks() == {}
+    assert store.fail_check(4, "no JSON", park_after=2) == 1 and store.fail_check(4, "no JSON", park_after=2) == 2
+    assert store.pending_checks() == [7] and store.parked_checks() == {4: "no JSON"}
+    store.close()
+
+
 # --- one process per file -------------------------------------------------------------
 
 #: A second process: opens the graph file it is given, says so, and holds it until its input ends.

@@ -65,7 +65,7 @@ log = logging.getLogger("contextgraph.store")
 
 #: The layout this code reads and writes. A file of an older version is migrated when it
 #: is opened, a newer one is refused.
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
 
 #: Terms that occur in more statements than this are dropped from full-text
 #: queries when rarer terms remain: they cost time and carry no signal.
@@ -231,7 +231,13 @@ CREATE TABLE IF NOT EXISTS capture_queue(
   parked INTEGER NOT NULL DEFAULT 0
 );
 
-CREATE TABLE IF NOT EXISTS check_queue(statement INTEGER PRIMARY KEY, queued_at REAL NOT NULL);
+CREATE TABLE IF NOT EXISTS check_queue(
+  statement INTEGER PRIMARY KEY,
+  queued_at REAL NOT NULL,
+  attempts INTEGER NOT NULL DEFAULT 0,
+  last_error TEXT NOT NULL DEFAULT '',
+  parked INTEGER NOT NULL DEFAULT 0
+);
 CREATE TABLE IF NOT EXISTS checked_pair(
   a INTEGER NOT NULL,
   b INTEGER NOT NULL,
@@ -272,6 +278,14 @@ def _queue_what_was_said(db: sqlite3.Connection) -> None:
     )
 
 
+def _count_failed_checks(db: sqlite3.Connection) -> None:
+    """To version 5: a queued check knows how often it failed and can be parked. Whatever waits
+    in an older file has not failed yet, as far as anybody wrote down."""
+    db.execute("ALTER TABLE check_queue ADD COLUMN attempts INTEGER NOT NULL DEFAULT 0")
+    db.execute("ALTER TABLE check_queue ADD COLUMN last_error TEXT NOT NULL DEFAULT ''")
+    db.execute("ALTER TABLE check_queue ADD COLUMN parked INTEGER NOT NULL DEFAULT 0")
+
+
 #: version -> the step that turns a file of that version into the next one. A step gets
 #: the connection inside the transaction of the whole migration and must not end it. What
 #: a step creates is written out in it: ``_SCHEMA`` moves on, the step must not.
@@ -279,6 +293,7 @@ _MIGRATIONS: dict[int, Callable[[sqlite3.Connection], None]] = {
     1: _index_what_has_no_vector,
     2: _keep_a_history,
     3: _queue_what_was_said,
+    4: _count_failed_checks,
 }
 
 _STATEMENT_COLUMNS = (
@@ -1111,7 +1126,8 @@ class SQLiteStore(GraphStore):
                 "edges": one("SELECT COUNT(*) FROM edge WHERE active=1"),
                 "documents": one("SELECT COUNT(*) FROM document"),
                 "conflicts_open": one("SELECT COUNT(*) FROM conflict WHERE status='open'"),
-                "check_queue": one("SELECT COUNT(*) FROM check_queue"),
+                "check_queue": one("SELECT COUNT(*) FROM check_queue WHERE parked=0"),
+                "checks_parked": one("SELECT COUNT(*) FROM check_queue WHERE parked=1"),
                 "capture_queue": one("SELECT COUNT(*) FROM capture_queue WHERE parked=0"),
                 "captures_parked": one("SELECT COUNT(*) FROM capture_queue WHERE parked=1"),
             }
@@ -1540,16 +1556,38 @@ class SQLiteStore(GraphStore):
     def enqueue_check(self, statement_id: int) -> None:
         with self.transaction():
             self._db.execute(
-                "INSERT OR IGNORE INTO check_queue(statement, queued_at) VALUES(?,?)", (statement_id, time.time())
+                "INSERT INTO check_queue(statement, queued_at) VALUES(?,?) ON CONFLICT(statement) DO UPDATE "
+                "SET queued_at=excluded.queued_at, attempts=0, parked=0 WHERE parked=1",
+                (statement_id, time.time()),
             )
 
     def pending_checks(self, limit: int = 50) -> list[int]:
         with self._lock:
-            return [s for (s,) in self._db.execute("SELECT statement FROM check_queue ORDER BY statement LIMIT ?", (limit,))]
+            rows = self._db.execute("SELECT statement FROM check_queue WHERE parked=0 ORDER BY statement LIMIT ?", (limit,))
+            return [statement for (statement,) in rows]
 
     def finish_check(self, statement_id: int) -> None:
         with self.transaction():
             self._db.execute("DELETE FROM check_queue WHERE statement=?", (statement_id,))
+
+    def fail_check(self, statement_id: int, error: str, *, park_after: int | None = None) -> int:
+        with self.transaction():
+            row = self._db.execute("SELECT attempts FROM check_queue WHERE statement=?", (statement_id,)).fetchone()
+            if row is None:
+                return 0
+            attempts = row[0] + 1
+            parked = park_after is not None and attempts >= park_after
+            self._db.execute(
+                "UPDATE check_queue SET attempts=?, last_error=?, parked=? WHERE statement=?",
+                (attempts, error, int(parked), statement_id),
+            )
+            if parked:
+                self.log("check_parked", {"statement": statement_id, "attempts": attempts, "error": error})
+            return attempts
+
+    def parked_checks(self) -> dict[int, str]:
+        with self._lock:
+            return dict(self._db.execute("SELECT statement, last_error FROM check_queue WHERE parked=1 ORDER BY statement"))
 
     def record_pair(self, a: int, b: int, verdict: str) -> None:
         low, high = sorted((a, b))

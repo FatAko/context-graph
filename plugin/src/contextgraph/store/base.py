@@ -402,13 +402,30 @@ class GraphStore(ABC):
     # --- checker bookkeeping -----------------------------------------------------
 
     @abstractmethod
-    def enqueue_check(self, statement_id: int) -> None: ...
+    def enqueue_check(self, statement_id: int) -> None:
+        """Let a statement wait for the checker. One that waits already stays as it is;
+        one that was parked waits again, with no failures counted against it."""
 
     @abstractmethod
-    def pending_checks(self, limit: int = 50) -> list[int]: ...
+    def pending_checks(self, limit: int = 50) -> list[int]:
+        """The statements that wait for the checker, oldest first. Parked ones are not among them."""
 
     @abstractmethod
     def finish_check(self, statement_id: int) -> None: ...
+
+    @abstractmethod
+    def fail_check(self, statement_id: int, error: str, *, park_after: int | None = None) -> int:
+        """Count a failed check of a waiting statement and keep what it failed with; returns
+        how often it has failed now (0 if the statement does not wait).
+
+        The statement keeps waiting - unless ``park_after`` is given and this was at least
+        that many failures: then it is parked, so that the statements behind it get their
+        turn. Without ``park_after`` it is tried for ever.
+        """
+
+    @abstractmethod
+    def parked_checks(self) -> dict[int, str]:
+        """statement id -> what its check failed with last, for every check that was parked."""
 
     @abstractmethod
     def record_pair(self, a: int, b: int, verdict: str) -> None: ...
