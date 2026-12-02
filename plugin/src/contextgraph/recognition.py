@@ -28,6 +28,15 @@ _ENDINGS = ("s", "es", "e", "n", "en")
 _MIN_STEM = 5
 
 
+def _stands_out(word: str) -> bool:
+    """A very short word is looked up only if its spelling marks it as a name: "UI", not "ui".
+
+    Capitals are the mark where a script has them. A word in a script without upper and
+    lower case (张伟) cannot carry it; it is looked up, and has to match a name exactly.
+    """
+    return word.isupper() or not (word.isascii() or word.lower() != word.upper())
+
+
 @dataclass(frozen=True, slots=True)
 class Mention:
     node: Node
@@ -138,7 +147,7 @@ class Recognizer:
                 part = keys[start : start + length]
                 if not all(part):
                     break
-                if length == 1 and (part[0] in STOPWORDS or (len(part[0]) < 3 and not raw[start].isupper())):
+                if length == 1 and (part[0] in STOPWORDS or (len(part[0]) < 3 and not _stands_out(raw[start]))):
                     continue
                 literal = " ".join(raw[start : start + length])
                 candidates.append((" ".join(part), start, length, literal))

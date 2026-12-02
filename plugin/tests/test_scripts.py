@@ -185,6 +185,14 @@ def test_a_node_is_found_again_by_its_name(graph, script):
     assert [n.id for n in Recognizer(graph.store, graph.ontology).recognize(prompt).nodes] == [first.node.id]
 
 
+def test_a_short_name_in_a_script_without_capitals_is_a_name(graph):
+    """Capitals tell "UI" from "ui"; a script that has none cannot be asked for them."""
+    person = say(graph, "张伟", "Forbidden Library", "x", type="person").node
+    recognizer = Recognizer(graph.store, graph.ontology)
+    assert [n.id for n in recognizer.recognize("请 张伟 检查导入").nodes] == [person.id]
+    say(graph, "UI", "Definition", "user interface", type="term")
+    assert recognizer.recognize("the ui is slow, ask 42").nodes == []  # unchanged for Latin text and numbers
+
 
 # --- search ----------------------------------------------------------------------------
 
