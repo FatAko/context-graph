@@ -5,6 +5,10 @@ Three normal forms are kept strictly apart:
 ``norm``       comparison form of free text (case, accents and punctuation removed)
 ``match_key``  lookup key for node names and aliases (``norm`` plus umlaut digraphs)
 ``norm_value`` comparison form of statement values (``norm`` plus number words)
+
+Content may be in any language. ``norm`` keeps the letters and digits of every
+script; what it does to Latin text is frozen, because existing databases hold
+keys in exactly that form.
 """
 
 from __future__ import annotations
@@ -19,6 +23,11 @@ from typing import Literal
 
 _NON_ALNUM = re.compile(r"[^0-9a-z]+")
 _ID_SAFE = re.compile(r"[^a-z0-9]+")
+_PLAIN = frozenset("0123456789abcdefghijklmnopqrstuvwxyz")
+#: Up to here lie the Latin blocks and the marks that combine with Latin letters.
+_FIRST_OTHER_SCRIPT = 0x0370
+#: A sign that Latin text uses and that casefolds into a Greek letter. It never counted in a key.
+_MICRO_SIGN = "\u00b5"
 ID_PATTERN = re.compile(r"^[a-z][a-z0-9_-]{0,63}$")
 
 STOPWORDS: frozenset[str] = frozenset(
@@ -48,11 +57,50 @@ ValueRelation = Literal["equal", "unclear", "different"]
 
 
 def norm(text: object) -> str:
-    """Lower-case, strip accents and punctuation, collapse whitespace."""
-    raw = str(text or "").casefold().replace("ß", "ss")
-    decomposed = unicodedata.normalize("NFKD", raw)
-    plain = "".join(ch for ch in decomposed if not unicodedata.combining(ch))
-    return _NON_ALNUM.sub(" ", plain).strip()
+    """Lower-case, strip accents and punctuation, collapse whitespace.
+
+    Letters and digits of every script count. Of the Latin script only what reduces
+    to ``a-z`` does: ``é`` is ``e``, but ``ø`` and ``ł`` separate words like punctuation.
+    That is not what one would choose today; it is the form of the keys in every
+    existing database, and changing it would orphan them.
+    """
+    raw = str(text or "")
+    if raw.isascii():
+        return _NON_ALNUM.sub(" ", raw.lower()).strip()
+    decomposed = unicodedata.normalize("NFKD", raw.replace(_MICRO_SIGN, " ").casefold())
+    kept: list[str] = []
+    in_word = False  # the last character kept is a letter of another script, or a mark on one
+    for ch in decomposed:
+        role, alone = _role(ch)
+        if role == "mark":
+            kept.append(ch if in_word else alone)
+        else:
+            kept.append(alone)
+            in_word = role == "word"
+    return unicodedata.normalize("NFC", " ".join("".join(kept).split()))
+
+
+@lru_cache(maxsize=16384)
+def _role(ch: str) -> tuple[str, str]:
+    """How one character of folded text enters a key: its role, and what it contributes on its own.
+
+    ``plain``  a-z, 0-9, and the decimal digits of any script as 0-9
+    ``word``   a letter of a script other than Latin
+    ``mark``   an accent or vowel sign: part of a word of another script (か and が are two
+               letters), nothing after a Latin letter (é is e)
+    ``gap``    everything else: it separates words
+    """
+    if ch in _PLAIN:
+        return "plain", ch
+    category = unicodedata.category(ch)
+    if category[0] == "M":
+        return "mark", "" if unicodedata.combining(ch) else " "
+    if ord(ch) >= _FIRST_OTHER_SCRIPT and not unicodedata.name(ch, "").startswith("LATIN"):
+        if category == "Nd":
+            return "plain", str(unicodedata.decimal(ch))
+        if category[0] == "L" or category == "Nl":
+            return "word", ch
+    return "gap", " "
 
 
 @lru_cache(maxsize=4096)
