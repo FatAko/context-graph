@@ -8,6 +8,7 @@ import unicodedata
 
 import pytest
 
+from contextgraph.activity import ActivityEstimator
 from contextgraph.config import load_graph_files
 from contextgraph.model import StatementDraft
 from contextgraph.reader import Reader
@@ -207,3 +208,13 @@ def test_full_text_search_finds_words_of_every_script(graph, script):
     assert total == 1 and set(frequency.values()) == {1}
     reading = Reader(graph).read(f"{word}?")
     assert [scored.statement.id for scored in reading.statements] == [statement.id]
+
+
+@pytest.mark.parametrize(
+    ("prompt", "question"),
+    [("谁负责导入器？", True), ("من يملك المستورد؟", True), ("Кто отвечает за импортёр?", True), ("Добавь повторные попытки в импортёр", False)],
+)
+def test_a_prompt_in_another_script_is_work_unless_it_asks(prompt, question):
+    intent = ActivityEstimator().estimate(prompt)
+    assert (intent.question, intent.work_order) == (question, not question)
+    assert intent.weights == ({} if question else {"code": 1.0, "design": 0.7})

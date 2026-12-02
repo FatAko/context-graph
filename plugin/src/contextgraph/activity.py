@@ -74,6 +74,9 @@ _QUESTION_START = (
     "does", "do", "did", "has", "have",
 )  # fmt: skip
 
+#: As Latin, Chinese and Japanese, and Arabic write it.
+_QUESTION_MARKS = ("?", "？", "؟")
+
 #: A question that asks how something is done here, not for a fact.
 _HOW_TO = re.compile(
     r"^(?:how (?!many |much |long |old |often |big |far |come )"
@@ -204,7 +207,7 @@ class ActivityEstimator:
 
     @staticmethod
     def _is_question(text: str, flat: str) -> bool:
-        if text.rstrip().endswith("?"):
+        if text.rstrip().endswith(_QUESTION_MARKS):
             return True
         first = flat.split(" ", 2)
         return first[0] in _QUESTION_START or " ".join(first[:2]) in _QUESTION_START
