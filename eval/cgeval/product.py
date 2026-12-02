@@ -8,10 +8,15 @@ adapting it is one edit in this file.
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
+from contextgraph import checker, extraction
 from contextgraph.llm import Llm
 from contextgraph.model import Conflict
+
+#: A quoted phrase; a prompt may break its line in the middle of one.
+_QUOTED = re.compile(r'"([^"]+)"')
 
 
 class _KeepingLlm(Llm):
@@ -38,3 +43,21 @@ def decided_by_a_person(conflict: Conflict) -> bool:
     when the write path closed a conflict that had nothing left to decide.
     """
     return not conflict.open and conflict.note.startswith("decided by")
+
+
+def revision_cues() -> frozenset[str]:
+    """The phrases the product's own prompts name as the sign of an explicit change."""
+    prompts = (extraction._REVISION_CHECK, _revision_instruction(extraction._INTRO), _supersedes_instruction(checker.SYSTEM))
+    return frozenset(" ".join(phrase.lower().split()) for prompt in prompts for phrase in _QUOTED.findall(prompt))
+
+
+def _revision_instruction(intro: str) -> str:
+    """The lines of the extraction prompt that say when ``revision`` is true."""
+    start = intro.index('- "revision"')
+    return intro[start : intro.index('- "text"', start)].split(":", 1)[1]
+
+
+def _supersedes_instruction(system: str) -> str:
+    """The lines of the checker prompt that say what ``supersedes`` means."""
+    start = system.index('- "supersedes"')
+    return system[start : system.index('- "contradiction"', start)].split(":", 1)[1]
