@@ -219,9 +219,9 @@ def command_pipeline(arguments: argparse.Namespace) -> int:
     finally:
         run.close()
     result["answers"] = "sampled anew (--fresh)" if arguments.fresh else "from the cache where it has them"
-    if trial:
-        result["trial_of_utterances"] = arguments.limit
     show(result)
+    if trial:
+        print(f"  a trial of the first {arguments.limit} utterances: the numbers above measure nothing")
     record.save(result)
     print(f"  the graph is kept in {kept}")
     return _failed(result)

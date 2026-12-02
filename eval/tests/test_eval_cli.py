@@ -107,5 +107,6 @@ def test_a_trial_of_part_of_a_world_is_never_stored(records, monkeypatch, tmp_pa
     monkeypatch.setattr(cli, "run_pipeline", fake_pipeline)
     assert cli.main(["pipeline", "dev", "--limit", "3", "--label", "looks-official"]) == 0
     assert list(records.iterdir()) == []
-    assert "not stored" in capsys.readouterr().out
+    printed = capsys.readouterr().out
+    assert "a trial of the first 3 utterances: the numbers above measure nothing" in printed and "not stored" in printed
     assert (records.parent / ".work" / "trial" / "home").is_dir()
