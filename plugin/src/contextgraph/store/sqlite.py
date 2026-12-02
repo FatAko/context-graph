@@ -1142,7 +1142,8 @@ class SQLiteStore(GraphStore):
         view: str | None = None,
         limit: int | None = None,
     ) -> list[StatusChange]:
-        conditions, arguments = [], []
+        conditions: list[str] = []
+        arguments: list[int | str] = []
         if statement is not None:
             conditions.append("h.statement=?")
             arguments.append(statement)
