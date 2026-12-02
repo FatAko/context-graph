@@ -1,6 +1,16 @@
-"""The GraphStore contract. Any implementation has to pass this file unchanged."""
+"""The GraphStore contract. Any implementation has to pass this file unchanged.
+
+Nothing below knows which implementation it runs against: a second one is
+entered in ``STORES`` and gets every test. What only SQLite does - the version of
+a file, the lock on it, its tuning - is tested in ``test_store_sqlite.py``.
+"""
 
 from __future__ import annotations
+
+import threading
+import time
+from collections.abc import Callable
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -9,14 +19,23 @@ from conftest import fake_embed
 from contextgraph.constants import ROOT_ID, STATUS_ACTIVE, STATUS_REJECTED, STATUS_SUPERSEDED
 from contextgraph.errors import NotFound
 from contextgraph.model import AspectUse, Document, Edge, Node, StatementDraft
-from contextgraph.store import HIERARCHY_EDGE, SQLiteStore, StoreError
-from contextgraph.store import sqlite as sqlite_module
+from contextgraph.store import HIERARCHY_EDGE, GraphStore, SQLiteStore, StoreError
 from contextgraph.text import norm_value
+
+#: name -> how to open a store of that implementation: at a place that outlives it, or (None) in memory.
+STORES: dict[str, Callable[[Path | None], GraphStore]] = {
+    "sqlite": lambda place: SQLiteStore(place or ":memory:"),
+}
+
+
+@pytest.fixture(params=sorted(STORES))
+def open_store(request) -> Callable[[Path | None], GraphStore]:
+    return STORES[request.param]
 
 
 @pytest.fixture
-def store():
-    opened = SQLiteStore(":memory:")
+def store(open_store):
+    opened = open_store(None)
     yield opened
     opened.close()
 
@@ -194,6 +213,18 @@ def test_get_statements_keeps_order_and_skips_unknown(world):
     assert [s.id for s in world.get_statements([b.id, 4711, a.id, b.id])] == [b.id, a.id]
 
 
+def test_statement_ids_rise_with_the_order_of_writing(world):
+    """The checker reads "older" off the id, and the check queue is worked off by it."""
+    first = say(world, "backend", "Database", "MySQL")
+    with pytest.raises(RuntimeError), world.transaction():
+        say(world, "backend", "Database", "Oracle")
+        raise RuntimeError("never written")
+    second = say(world, "frontend", "Framework", "React", status=STATUS_REJECTED)
+    third = say(world, "backend", "Database", "PostgreSQL")
+    assert first.id < second.id < third.id
+    assert [s.id for s in world.statements_for(None, active_only=False)] == [first.id, second.id, third.id]
+
+
 def test_statements_for_filters_by_node_status_and_slot(world):
     a = say(world, "backend", "Database", "MySQL")
     b = say(world, "backend", "Database", "PostgreSQL")
@@ -279,15 +310,6 @@ def test_search_text_handles_identifiers_umlauts_and_expansion(world):
     assert [h.id for h in world.search_text("unrelated words", expand=["MAX_RETRY"])] == [b.id]
 
 
-def test_search_text_drops_very_common_terms(world, monkeypatch):
-    monkeypatch.setattr(sqlite_module, "COMMON_TERM_DOCS", 2)
-    for index in range(4):
-        say(world, "backend", "Note", f"n{index}", f"Service note number {index}.")
-    rare = say(world, "backend", "Note", "special", "Service quirk about zebras.")
-    assert [h.id for h in world.search_text("service zebras")] == [rare.id]
-    assert len(world.search_text("service")) == 5  # alone, a common term is still searched
-
-
 def test_search_text_survives_a_pasted_wall_of_text(world):
     wanted = say(world, "backend", "Note", "x", "The zebra crossing needs repainting.")
     wall = "zebra " + " ".join(f"word{i}" for i in range(5000))
@@ -318,6 +340,17 @@ def test_similarities_and_term_statistics(world):
     assert set(scores) == {a.id, b.id} and scores[a.id] > scores[b.id]
     total, frequencies = world.term_statistics(["alpha", "beta", "delta"])
     assert total == 2 and frequencies == {"alpha": 2, "beta": 1}
+
+
+def test_a_statement_without_a_vector_is_left_out_of_every_similarity(world):
+    """Left out, not scored 0: "cannot be compared" must not read as "is not similar"."""
+    with_vector = say(world, "backend", "Note", "a", "alpha beta")
+    draft = StatementDraft(node="backend", aspect="Note", value="b", text="alpha beta")
+    without = world.add_statement(draft)
+    query = fake_embed(["alpha beta"])[0]
+    assert set(world.similarities(query, [with_vector.id, without.id])) == {with_vector.id}
+    assert [h.id for h in world.search_vector(query)] == [with_vector.id]
+    assert {h.id for h in world.search_text("alpha")} == {with_vector.id, without.id}  # full text does not need one
 
 
 def test_aspect_usage_and_counts(world):
@@ -541,9 +574,33 @@ def test_nested_transaction_failure_keeps_the_outer_work(world):
     assert world.get_node("kept") is not None and world.get_node("dropped") is None
 
 
-def test_everything_survives_a_reopen(tmp_path):
+def test_a_transaction_keeps_other_writers_out(world):
+    """Read a slot, decide, write: the write path is only right if nobody writes in between."""
+    contenders = 6
+    together = threading.Barrier(contenders)
+    failures: list[BaseException] = []
+
+    def take_the_slot(name: str) -> None:
+        try:
+            together.wait(timeout=10)
+            with world.transaction():
+                if not world.statements_for(["backend"], aspect="Owner"):
+                    time.sleep(0.005)  # long enough for every other thread to read the empty slot too
+                    say(world, "backend", "Owner", name)
+        except BaseException as error:
+            failures.append(error)
+
+    threads = [threading.Thread(target=take_the_slot, args=(f"person {number}",)) for number in range(contenders)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(timeout=30)
+    assert failures == [] and len(world.statements_for(["backend"], aspect="Owner")) == 1
+
+
+def test_everything_survives_a_reopen(tmp_path, open_store):
     path = tmp_path / "data" / "graph.db"
-    first = SQLiteStore(path)
+    first = open_store(path)
     first.create_node(Node("northstar", "Northstar", "project", ROOT_ID, aliases=("NSP",), scaffold=True))
     first.create_node(Node("backend", "Backend", "component", "northstar", unassigned=True))
     active = say(first, "backend", "Database", "PostgreSQL", "PostgreSQL it is.")
@@ -553,7 +610,7 @@ def test_everything_survives_a_reopen(tmp_path):
     first.set_meta("k", "v")
     first.close()
 
-    second = SQLiteStore(path)
+    second = open_store(path)
     assert [n.id for n in second.ancestors("backend")] == ["northstar", ROOT_ID]
     assert second.get_node("backend").unassigned and second.get_node("northstar").aliases == ("NSP",)
     assert [h.id for h in second.search_text("postgresql")] == [active.id]

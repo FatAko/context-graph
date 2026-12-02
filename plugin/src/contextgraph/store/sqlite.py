@@ -54,7 +54,7 @@ from ..model import (
     aspect_label,
 )
 from ..text import fts_terms, is_valid_id, match_key, norm, tokens
-from .base import Direction, GraphStore, StoreError
+from .base import HIERARCHY_EDGE, Direction, GraphStore, StoreError
 from .vectors import VectorIndex, from_blob, to_blob
 
 log = logging.getLogger("contextgraph.store")
@@ -65,9 +65,6 @@ SCHEMA_VERSION = 1
 #: version -> the step that turns a file of that version into the next one. A step gets
 #: the connection inside the transaction of the whole migration and must not end it.
 _MIGRATIONS: dict[int, Callable[[sqlite3.Connection], None]] = {}
-
-#: Pseudo edge type for the hierarchy in neighbourhoods (child -> parent).
-HIERARCHY_EDGE = "CHILD_OF"
 
 #: Terms that occur in more statements than this are dropped from full-text
 #: queries when rarer terms remain: they cost time and carry no signal.

@@ -11,6 +11,18 @@ Rules of the contract:
 * Nothing is deleted: statements only change their status.
 * Only active statements are searchable; a status change takes effect at once.
 * Writes that belong together run inside ``transaction()``.
+
+Three more that the core relies on without asking:
+
+* Inside ``transaction()`` nobody else writes. The write path reads a slot,
+  decides and writes; that is only right if what it read still holds when it
+  writes.
+* Statement ids rise with the order of writing. "Older" is "has the lower id":
+  the checker compares a statement with older ones only, and the check queue is
+  worked off in that order.
+* A statement without a vector is missing from every answer about similarity -
+  it is left out, never scored 0. Callers tell "not similar" from "not
+  comparable" by that.
 """
 
 from __future__ import annotations
@@ -38,6 +50,9 @@ from ..model import (
 
 Direction = Literal["out", "in", "both"]
 
+#: Pseudo edge type for the hierarchy in neighbourhoods (child -> parent).
+HIERARCHY_EDGE = "CHILD_OF"
+
 
 class StoreError(ContextGraphError):
     """A request the store cannot fulfil (cycle, duplicate id, a file it cannot read ...).
@@ -51,7 +66,11 @@ class GraphStore(ABC):
 
     @abstractmethod
     def transaction(self) -> AbstractContextManager[None]:
-        """Group writes: all of them happen, or none. Re-entrant."""
+        """Group writes: all of them happen, or none. Re-entrant.
+
+        While it is open, no other thread or caller writes to this store: what is
+        read inside still holds when it is written.
+        """
 
     @abstractmethod
     def close(self) -> None: ...
@@ -130,7 +149,8 @@ class GraphStore(ABC):
     # --- statements --------------------------------------------------------------
 
     @abstractmethod
-    def add_statement(self, draft: StatementDraft, vector: np.ndarray | None = None) -> Statement: ...
+    def add_statement(self, draft: StatementDraft, vector: np.ndarray | None = None) -> Statement:
+        """Store a statement. Its id is higher than that of every statement written before."""
 
     @abstractmethod
     def get_statement(self, statement_id: int) -> Statement | None: ...
@@ -170,7 +190,10 @@ class GraphStore(ABC):
 
     @abstractmethod
     def similarities(self, vector: np.ndarray, statement_ids: Collection[int]) -> dict[int, float]:
-        """Cosine similarity of ``vector`` to specific active statements."""
+        """Cosine similarity of ``vector`` to specific active statements.
+
+        Statements that are unknown, not active or have no vector are left out.
+        """
 
     @abstractmethod
     def term_statistics(self, terms: Collection[str]) -> tuple[int, dict[str, int]]:

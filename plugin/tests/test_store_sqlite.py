@@ -1,4 +1,4 @@
-"""What is particular to the SQLite store: the version of a file and the way from an older one."""
+"""What is particular to the SQLite store: the version of a file, the way from an older one, its tuning."""
 
 from __future__ import annotations
 
@@ -8,10 +8,22 @@ import sqlite3
 import pytest
 
 from contextgraph.constants import ROOT_ID
-from contextgraph.model import Node
+from contextgraph.model import Node, StatementDraft
 from contextgraph.store import SQLiteStore, StoreError
 from contextgraph.store import sqlite as sqlite_module
 from helpers import version_1_file
+
+
+@pytest.fixture
+def store():
+    opened = SQLiteStore(":memory:")
+    opened.create_node(Node("backend", "Backend", "component", ROOT_ID))
+    yield opened
+    opened.close()
+
+
+def note(store: SQLiteStore, text: str, **more):
+    return store.add_statement(StatementDraft(node="backend", aspect="Note", value=text, text=text, **more))
 
 
 def version_of(path) -> int:
@@ -110,3 +122,15 @@ def test_a_file_of_a_newer_version_is_refused_and_not_touched(tmp_path):
     with pytest.raises(StoreError, match=rf"written by a newer ContextGraph \(file version {newer}, this version reads up to {sqlite_module.SCHEMA_VERSION}\)"):
         SQLiteStore(path)
     assert path.read_bytes() == content
+
+
+# --- tuning -----------------------------------------------------------------------
+
+
+def test_search_text_drops_very_common_terms(store, monkeypatch):
+    monkeypatch.setattr(sqlite_module, "COMMON_TERM_DOCS", 2)
+    for index in range(4):
+        note(store, f"Service note number {index}.")
+    rare = note(store, "Service quirk about zebras.")
+    assert [h.id for h in store.search_text("service zebras")] == [rare.id]
+    assert len(store.search_text("service")) == 5  # alone, a common term is still searched
