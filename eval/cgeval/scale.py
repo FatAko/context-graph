@@ -48,7 +48,7 @@ from contextgraph.writer import Proposal
 from . import live, product, records
 from .catalog import CATALOG
 from .checks import invariants, violated
-from .stats import percentile, proportion
+from .stats import percentile, proportion, spread
 
 GRAPH = "meridian"
 AGENT_MODEL = "claude-haiku-5-5"
@@ -213,7 +213,7 @@ def run(home: Path, *, agent_statements: int = 3000, total: int = 10500, workers
         result.update(look(graph, agent_nodes, outcomes))
         result["placement_sample"] = placement_sample(graph, agent_nodes)
         result["conflict_sample"] = conflict_sample(graph)
-        hook_prompts = [text for text, _ in prompts(agent_nodes, HOOK_PROMPTS)]
+        hook_prompts = [text for text, _ in prompts(asked_about(graph, agent_nodes), HOOK_PROMPTS)]
     finally:
         server.shutdown()
         server.server_close()
@@ -242,7 +242,7 @@ def remeasure(home: Path, recorded: dict, *, hook: bool = False) -> dict:
         agent_nodes = created[: recorded.get("agent_nodes", by_agents)]
         result["agent_nodes"] = len(agent_nodes)
         result.update(look(graph, agent_nodes, recorded["agent_outcomes"]))
-        hook_prompts = [text for text, _ in prompts(agent_nodes, HOOK_PROMPTS)]
+        hook_prompts = [text for text, _ in prompts(asked_about(graph, agent_nodes), HOOK_PROMPTS)]
     finally:
         service.close()
     if hook:
@@ -299,6 +299,11 @@ def parked(graph: Graph, agent_nodes: list[Node]) -> dict:
     }
 
 
+def asked_about(graph: Graph, agent_nodes: list[Node]) -> list[Node]:
+    """The nodes the timed prompts name: the agents' own - or, if every call of theirs failed, what is there."""
+    return agent_nodes or graph.store.nodes(scaffold=False)
+
+
 def prompts(nodes: list[Node], count: int, seed: int = 9) -> list[tuple[str, str | None]]:
     """Questions and work orders about the graph's components, never the same prompt twice: (text, focus)."""
     rng = random.Random(seed)
@@ -306,7 +311,7 @@ def prompts(nodes: list[Node], count: int, seed: int = 9) -> list[tuple[str, str
     aspects = ["indentation", "owner", "database", "test framework", "error handling", "purpose", "status", "linter"]
     verbs = ["Implement retry handling in", "Refactor the input validation of", "Write unit tests for", "Fix the timeout bug in", "Deploy the new version of"]
     made: list[tuple[str, str | None]] = []
-    for index in range(count):
+    for index in range(count if components else 0):
         node = rng.choice(components)
         if index % 2:
             made.append((f"What is the {rng.choice(aspects)} of {node.name}? ({index})", None))
@@ -328,22 +333,23 @@ def latency(graph: Graph, nodes: list[Node], count: int = READ_PROMPTS) -> dict:
     timings: list[float] = []
     formatted: list[float] = []
     sizes: list[int] = []
-    for text, focus in prompts(nodes, count):
+    for text, focus in prompts(asked_about(graph, nodes), count):
         reading = reader.read(text, focus=focus)
         started = time.perf_counter()
         format_reading(graph, reading)
         timings.append(reading.milliseconds)
         formatted.append(reading.milliseconds + (time.perf_counter() - started) * 1000)
         sizes.append(len(reading.statements))
+    read, with_formatting = spread(timings), spread(formatted)
     return {
-        "read_prompts": count,
+        "read_prompts": len(timings),
         "read_measures": "Reader.read alone, one-sentence prompts, no session memory; without formatting, HTTP and the hook process",
-        "read_ms_p50": round(statistics.median(timings), 2),
-        "read_ms_p95": round(percentile(timings, 0.95), 2),
-        "read_ms_max": round(max(timings), 2),
-        "read_formatted_ms_p50": round(statistics.median(formatted), 2),
-        "read_formatted_ms_p95": round(percentile(formatted, 0.95), 2),
-        "read_statements_mean": round(statistics.mean(sizes), 1),
+        "read_ms_p50": read["p50"],
+        "read_ms_p95": read["p95"],
+        "read_ms_max": read["max"],
+        "read_formatted_ms_p50": with_formatting["p50"],
+        "read_formatted_ms_p95": with_formatting["p95"],
+        "read_statements_mean": round(statistics.mean(sizes), 1) if sizes else 0.0,
     }
 
 

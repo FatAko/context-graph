@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import os
+
 import pytest
 from cgeval import __main__ as cli
 from cgeval import checks, scale
@@ -156,6 +158,20 @@ def test_a_hook_timing_that_fails_does_not_cost_the_run(monkeypatch, tmp_path):
 
     monkeypatch.setattr(scale.live, "hook_latency", broken)
     assert scale.timed_hook(tmp_path, ["a prompt"]) == {"error": "RuntimeError: the service did not start"}
+
+
+def test_a_run_whose_agents_wrote_nothing_still_ends_with_a_result(home, monkeypatch):
+    # No round for the agents, so no model is asked: the service, its HTTP door, the filler through
+    # the write path and everything that is looked at afterwards run as in a real run.
+    monkeypatch.setenv("CG_PORT", os.environ["CG_PORT"])  # the run points it at its own server
+    result = scale.run(home, agent_statements=0, total=12, hook=False)
+    assert result["parent_rules_added"] == {"task": ["feature", "bug"]}
+    assert result["agent_statements_produced"] == 0 and result["agent_nodes"] == 0
+    assert result["statements_total"] == 12 and result["filler_statements"] == 12
+    assert result["read_prompts"] == scale.READ_PROMPTS  # asked about the filler's components instead
+    assert result["unassigned_possible_for"] == ["task"] and result["unassigned_share"] is None
+    assert result["conflicts_by_origin"] == {} and checks.violated(result["checks"]) == []
+    assert result["llm"]["calls"] == 0 and "hook" not in result
 
 
 # --- a kept graph, measured again ----------------------------------------------------------
