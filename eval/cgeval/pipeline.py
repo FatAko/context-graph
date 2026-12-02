@@ -23,6 +23,7 @@ from contextgraph.llm import Llm
 from contextgraph.service.core import Service
 from contextgraph.writer import Proposal
 
+from . import product
 from .catalog import ROOT
 from .world import TruthStatement, World
 
@@ -84,7 +85,7 @@ def prepare(
 def open_run(world: World, home: Path, *, llm: Llm | None = None, embedder: Embedder | None = None, **settings) -> Run:
     """Open (or reopen) the graph of a world in a home."""
     prepare(world, home, **settings)
-    service = Service(embedder=embedder or get_embedder(), llm=llm or Llm(), background=False)
+    service = Service(embedder=embedder or get_embedder(), llm=llm or product.llm(), background=False)
     return Run(world, service, service.graph(world.name))
 
 

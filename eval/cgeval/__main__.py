@@ -34,9 +34,8 @@ os.environ.setdefault(
     "CG_MODEL_CACHE", str(_INSTALLED_MODELS if _INSTALLED_MODELS.is_dir() else Path.home() / ".cache" / "contextgraph" / "models")
 )
 
-from contextgraph.llm import Llm  # noqa: E402
-
 from . import measure as measures  # noqa: E402
+from . import product  # noqa: E402
 from .formulate import formulate  # noqa: E402
 from .pipeline import Run, open_run, run_pipeline, run_truth  # noqa: E402
 from .world import WORLDS, World, generate  # noqa: E402
@@ -87,7 +86,7 @@ def show(result: dict) -> None:
 
 def command_world(name: str) -> None:
     theme, seed = WORLDS[name]
-    world = formulate(generate(name, theme, seed), Llm())
+    world = formulate(generate(name, theme, seed), product.llm())
     WORLDS_DIR.mkdir(parents=True, exist_ok=True)
     world.save(WORLDS_DIR / f"{name}.json")
     print(f"{name}: {len(world.statements)} utterances, {len(world.questions)} questions, {len(world.work_orders)} work orders")
@@ -169,11 +168,11 @@ def command_benefit(scale: int = 0, model: str = "claude-haiku-5-5") -> dict:
     from . import benefit
 
     with tempfile.TemporaryDirectory(prefix="cg-benefit-") as home:
-        bench = benefit.build(Path(home), scale, Llm())
+        bench = benefit.build(Path(home), scale, product.llm())
         try:
             counts = bench.graph.store.counts()
             print(f"graph: {counts['nodes']} nodes, {counts['statements_active']} active statements, {counts['conflicts_open']} open conflicts")
-            result = benefit.run(bench, model, Llm())
+            result = benefit.run(bench, model, product.llm())
             result["graph_counts"] = counts
         finally:
             bench.close()
@@ -237,7 +236,7 @@ def command_phrasing(label: str = "current", show_failures: bool = False) -> dic
 
     path = WORLDS_DIR / "phrasing.json"
     if not path.is_file():
-        phrasing.save(phrasing.generate(Llm()), path)
+        phrasing.save(phrasing.generate(product.llm()), path)
     prompts = phrasing.load(path)
     result = {split: phrasing.measure(prompts, split) for split in ("dev", "test")}
     store = RESULTS_DIR / "phrasing.json"

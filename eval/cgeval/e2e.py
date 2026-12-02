@@ -23,10 +23,10 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from contextgraph import client, paths
-from contextgraph.llm import SESSION_VARIABLES, Llm
+from contextgraph.llm import SESSION_VARIABLES
 from contextgraph.text import slugify
 
-from . import benefit
+from . import benefit, product
 
 PLUGIN = Path(__file__).resolve().parents[2] / "plugin"
 ARMS = ("without plugin", "with plugin")
@@ -90,7 +90,7 @@ def run(work: Path, *, count: int = 24, model: str = "claude-haiku-5-5", workers
     port = free_port()
 
     # 1. The team's rules, said to the graph through the production write path.
-    bench = benefit.build(home, 0, Llm())
+    bench = benefit.build(home, 0, product.llm())
     counts = bench.graph.store.counts()
     bench.close()
     settings = paths.graph_dir(benefit.GRAPH) / "settings.yaml"

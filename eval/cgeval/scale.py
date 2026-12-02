@@ -31,13 +31,14 @@ from pathlib import Path
 
 from contextgraph import client, templates
 from contextgraph.config.settings import GlobalConfig
-from contextgraph.llm import Llm, LlmError, route
+from contextgraph.llm import LlmError, route
 from contextgraph.reader import Reader
 from contextgraph.service import commands
 from contextgraph.service.core import Service
 from contextgraph.service.http import make_server
 from contextgraph.writer import Proposal
 
+from . import product
 from .catalog import CATALOG
 from .measure import percentile
 
@@ -112,7 +113,7 @@ def filler(count: int, seed: int = 5) -> list[Proposal]:
 def run(home: Path, *, agent_statements: int = 3000, total: int = 10500, workers: int = 8) -> dict:
     os.environ["CG_HOME"] = str(home)
     templates.create_graph(GRAPH, "software")
-    service = Service(llm=Llm(), background=True, idle_hours=0)
+    service = Service(llm=product.llm(), background=True, idle_hours=0)
     server = make_server(service, port=0)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     os.environ["CG_PORT"] = str(server.server_address[1])
@@ -123,7 +124,7 @@ def run(home: Path, *, agent_statements: int = 3000, total: int = 10500, workers
         service.bind(session, GRAPH)
         vocabulary = commands.ontology_text(service, graph, with_guide=False)
         environment = route("auto", GlobalConfig()).environment
-        llm = Llm()
+        llm = product.llm()
         outcomes: dict[str, int] = {}
         lock = threading.Lock()
         write_ms: list[float] = []
