@@ -60,24 +60,37 @@ class Graph:
         config: GlobalConfig | None = None,
         store: GraphStore | None = None,
     ) -> Graph:
-        """Open a graph. Invalid files fall back to the last valid state, if there ever was one."""
+        """Open a graph. Invalid files fall back to the last valid state, if there ever was one.
+
+        The graph owns its store from here on, also one it was given: if opening fails for
+        whatever reason, the store is closed and its file is free again.
+        """
         store = store or SQLiteStore(paths.data_dir(name) / "graph.db")
+        try:
+            graph = cls._on(store, name, repo, embedder, config)
+        except BaseException:
+            store.close()
+            raise
+        graph.repo = repo
+        graph._follow_embedder()
+        return graph
+
+    @classmethod
+    def _on(
+        cls, store: GraphStore, name: str, repo: RepoFile | None, embedder: Embedder | None, config: GlobalConfig | None
+    ) -> Graph:
+        """The graph on an open store, with the files on disk or - if those are invalid - the last valid ones."""
         try:
             files = _load(name, repo, config, store)
         except ConfigError as error:
             snapshot = store.get_meta(_FILES_KEY)
             if snapshot is None:
-                store.close()
                 raise
             graph = cls(name, store, GraphFiles.from_snapshot(json.loads(snapshot)), embedder)
             graph.load_problems = error.problems
-            graph.repo = repo
-            graph._follow_embedder()
             return graph
         graph = cls(name, store, files, embedder)
-        graph.repo = repo
         graph._activate(files)
-        graph._follow_embedder()
         return graph
 
     def reload(self, repo: RepoFile | None = None, config: GlobalConfig | None = None) -> SyncReport:

@@ -1,10 +1,14 @@
-"""One open graph and its vectors: what is embedded when, and what that costs while there is nothing to do."""
+"""One open graph: what opening it leaves behind when it fails, and its vectors - what is embedded
+when, and what that costs while there is nothing to do."""
 
 from __future__ import annotations
+
+import sqlite3
 
 import pytest
 
 from contextgraph import graph as graph_module
+from contextgraph.config import ConfigError
 from contextgraph.documents import write_document
 from contextgraph.embedding import EmbeddingUnavailable, HashEmbedder
 from contextgraph.graph import Graph
@@ -73,6 +77,46 @@ def say(graph: Graph, aspect: str, value: str, text: str):
 
 def without_vector(graph: Graph) -> list[int]:
     return [statement.id for statement in graph.store.missing_vectors(100)[0]]
+
+
+# --- opening -------------------------------------------------------------------------
+
+
+def is_closed(store: SQLiteStore) -> bool:
+    try:
+        store.counts()
+    except sqlite3.ProgrammingError:  # "Cannot operate on a closed database."
+        return True
+    return False
+
+
+@pytest.mark.parametrize("own_store", [True, False], ids=["a store it was given", "the store it opened itself"])
+def test_a_graph_that_fails_to_open_closes_its_store_whatever_went_wrong(cg_home, monkeypatch, own_store):
+    """Not only invalid files end an open half way; the file must not stay open - and held - after any of it."""
+    write_graph()
+    opened: list[SQLiteStore] = []
+
+    def remembering(path):
+        opened.append(SQLiteStore(path))
+        return opened[-1]
+
+    def broken(scaffold, store):
+        raise RuntimeError("the scaffold could not be brought into the store")
+
+    monkeypatch.setattr(graph_module, "SQLiteStore", remembering)
+    monkeypatch.setattr(graph_module, "sync_scaffold", broken)
+    given = None if own_store else remembering(":memory:")
+    with pytest.raises(RuntimeError, match="scaffold could not"):
+        Graph.open("northstar", store=given)
+    assert len(opened) == 1 and is_closed(opened[0])
+
+
+def test_invalid_files_without_an_earlier_valid_state_close_the_store_too(cg_home):
+    write_graph(ontology="version: 1\ntypes: {}\naspects: {}\nnonsense: true\n")
+    store = SQLiteStore(":memory:")
+    with pytest.raises(ConfigError):
+        Graph.open("northstar", store=store)
+    assert is_closed(store)
 
 
 # --- the idle check ----------------------------------------------------------------
