@@ -3,9 +3,11 @@
 No known truth here - this complements the synthetic worlds, it does not
 replace them. Measured:
 
-* read latency (p50, p95) on a graph of 10,000 statements and more,
+* read latency on a graph of 10,000 statements and more: the reader alone, the
+  reader with formatting, and what a prompt really waits for - a whole hook call,
 * the share of nodes parked as unassigned,
-* conflicts per 1,000 statements,
+* conflicts per 1,000 statements, and where they come from,
+* that the graph is in a state the product promises (``checks``),
 * a sample of 50 placements, written to a file for a human to judge.
 
 Agents are instances of the extraction-class model, each responsible for its
@@ -19,7 +21,6 @@ is not put to the checker.
 
 from __future__ import annotations
 
-import json
 import os
 import random
 import statistics
@@ -29,22 +30,37 @@ from concurrent.futures import ThreadPoolExecutor
 from itertools import combinations
 from pathlib import Path
 
-from contextgraph import client, templates
+import yaml
+
+from contextgraph import client, paths, templates
 from contextgraph.config.settings import GlobalConfig
+from contextgraph.formatting import format_reading
+from contextgraph.graph import Graph
 from contextgraph.llm import LlmError, route
+from contextgraph.model import Node
+from contextgraph.placement import fits_parent
 from contextgraph.reader import Reader
 from contextgraph.service import commands
 from contextgraph.service.core import Service
 from contextgraph.service.http import make_server
 from contextgraph.writer import Proposal
 
-from . import product
+from . import live, product, records
 from .catalog import CATALOG
-from .measure import percentile
+from .checks import invariants, violated
+from .stats import percentile, proportion
 
 GRAPH = "meridian"
 AGENT_MODEL = "claude-haiku-5-5"
 BATCH = 25
+READ_PROMPTS = 300
+#: A whole hook call takes a tenth of a second; this many are enough for a percentile.
+HOOK_PROMPTS = 150
+#: The software template parks nothing: none of its types has a parent rule that its
+#: anchor does not satisfy, so "no node unassigned" could not come out differently. With
+#: this rule a task belongs to a feature or a bug, and a task that an agent invents
+#: without saying to which one is left for a human to hang.
+PARENT_RULES = {"task": ["feature", "bug"]}
 
 AREAS = [
     ("Payments", ["Card Gateway", "Refund Service", "Payout Scheduler", "Fraud Scoring", "Ledger Sync"]),
@@ -110,14 +126,24 @@ def filler(count: int, seed: int = 5) -> list[Proposal]:
     return made
 
 
-def run(home: Path, *, agent_statements: int = 3000, total: int = 10500, workers: int = 8) -> dict:
+def add_parent_rules(graph: str) -> dict[str, list[str]]:
+    """Give the graph's ontology the parent rules of this test. Returns what was changed."""
+    path = paths.graph_dir(graph) / "ontology.yaml"
+    ontology = yaml.safe_load(path.read_text(encoding="utf-8"))
+    for type_id, parents in PARENT_RULES.items():
+        ontology["types"][type_id]["parents"] = list(parents)
+    path.write_text(yaml.safe_dump(ontology, sort_keys=False, allow_unicode=True), encoding="utf-8")
+    return {type_id: list(parents) for type_id, parents in PARENT_RULES.items()}
+
+
+def run(home: Path, *, agent_statements: int = 3000, total: int = 10500, workers: int = 8, hook: bool = True) -> dict:
     os.environ["CG_HOME"] = str(home)
     templates.create_graph(GRAPH, "software")
+    result: dict = {"agent_statements_asked": agent_statements, "target_total": total, "parent_rules_added": add_parent_rules(GRAPH)}
     service = Service(llm=product.llm(), background=True, idle_hours=0)
     server = make_server(service, port=0)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     os.environ["CG_PORT"] = str(server.server_address[1])
-    result: dict = {"agent_statements_asked": agent_statements, "target_total": total}
     try:
         graph = service.graph(GRAPH)
         session = service.session("scale")
@@ -170,7 +196,7 @@ def run(home: Path, *, agent_statements: int = 3000, total: int = 10500, workers
         after_agents = graph.store.counts()
         result["after_agents"] = after_agents
         agent_nodes = graph.store.nodes(scaffold=False)
-        result["unassigned_share"] = after_agents["unassigned"] / max(1, after_agents["nodes"])
+        result["agent_nodes"] = len(agent_nodes)
 
         missing = max(0, total - sum(v for k, v in after_agents.items() if k.startswith("statements_")))
         started = time.time()
@@ -183,69 +209,162 @@ def run(home: Path, *, agent_statements: int = 3000, total: int = 10500, workers
         result["filler_seconds"] = round(time.time() - started, 1)
 
         service.drain(timeout=3600, check=True)
-        counts = graph.store.counts()
-        stored = sum(v for k, v in counts.items() if k.startswith("statements_"))
-        result["counts"] = counts
-        result["statements_total"] = stored
-        agent_total = max(1, sum(outcomes.values()) - outcomes.get("refused", 0) - outcomes.get("error", 0))
-        result["conflicts_per_1000_agent_statements"] = 1000 * counts["conflicts_open"] / agent_total
         result["llm"] = service.llm.statistics()
-
-        result.update(latency(graph, agent_nodes))
-        result.update(conflict_breakdown(graph))
+        result.update(look(graph, agent_nodes, outcomes))
         result["placement_sample"] = placement_sample(graph, agent_nodes)
         result["conflict_sample"] = conflict_sample(graph)
+        hook_prompts = [text for text, _ in prompts(agent_nodes, HOOK_PROMPTS)]
     finally:
         server.shutdown()
         server.server_close()
         service.close()
+    if hook:
+        result["hook"] = timed_hook(home, hook_prompts)
     return result
 
 
-def latency(graph, nodes, prompts: int = 300, seed: int = 9) -> dict:
-    """Read latency on the full graph: questions and work orders, with and without focus, never the same prompt twice."""
+def remeasure(home: Path, recorded: dict, *, hook: bool = False) -> dict:
+    """Everything the kept graph of a scale run can still tell, without a model.
+
+    What only the run itself knew - how the agents fared, how long writing took - is
+    carried over from its record.
+    """
+    os.environ["CG_HOME"] = str(home)
+    service = Service(llm=product.llm(), background=False)
+    kept = ("agent_statements_asked", "target_total", "parent_rules_added", "agent_seconds", "agent_statements_produced",
+            "agent_outcomes", "write_ms_p50", "write_ms_p95", "after_agents", "filler_statements", "filler_seconds", "llm")  # fmt: skip
+    result: dict = {key: recorded[key] for key in kept if key in recorded}
+    try:
+        graph = service.graph(GRAPH)
+        created = graph.store.nodes(scaffold=False)  # in the order they were created: the agents' first
+        # A record from before the number was kept: the nodes after the agents, less the scaffold (the root is in neither count).
+        by_agents = recorded["after_agents"]["nodes"] - (len(graph.store.nodes(scaffold=True)) - 1)
+        agent_nodes = created[: recorded.get("agent_nodes", by_agents)]
+        result["agent_nodes"] = len(agent_nodes)
+        result.update(look(graph, agent_nodes, recorded["agent_outcomes"]))
+        hook_prompts = [text for text, _ in prompts(agent_nodes, HOOK_PROMPTS)]
+    finally:
+        service.close()
+    if hook:
+        result["hook"] = timed_hook(home, hook_prompts)
+    return result
+
+
+def look(graph: Graph, agent_nodes: list[Node], outcomes: dict[str, int]) -> dict:
+    """What the filled graph shows: sizes, conflicts and their origin, parked nodes, the reader's time, the checks."""
+    counts = graph.store.counts()
+    stored = sum(v for k, v in counts.items() if k.startswith("statements_"))
+    agent_total = max(1, sum(outcomes.values()) - outcomes.get("refused", 0) - outcomes.get("error", 0))
+    result: dict = {
+        "counts": counts,
+        "statements_total": stored,
+        "conflicts_per_1000_agent_statements": 1000 * counts["conflicts_open"] / agent_total,
+    }
+    result.update(parked(graph, agent_nodes))
+    result.update(latency(graph, agent_nodes))
+    result.update(conflict_breakdown(graph))
+    result["checks"] = invariants(graph.store)
+    return result
+
+
+def timed_hook(home: Path, hook_prompts: list[str]) -> dict:
+    """Whole hook calls against the real service. Comes last and must never cost the run:
+    if the service cannot be started or the hook does not bind, the result says so."""
+    try:
+        return live.hook_latency(home, GRAPH, hook_prompts)
+    except Exception as error:
+        return {"error": f"{type(error).__name__}: {error}"}
+
+
+def parked(graph: Graph, agent_nodes: list[Node]) -> dict:
+    """The share of nodes parked as unassigned - and whether the ontology can park any at all.
+
+    A type can be parked only if it has a parent rule that one of its anchors does not
+    satisfy. Where no type is like that, a share of zero says nothing and none is reported.
+    """
+    store = graph.store
+    can_be_parked = sorted(
+        definition.id
+        for definition in graph.ontology.creatable_types
+        if definition.parents
+        and any(not fits_parent(definition, anchor.type) for anchor in map(store.get_node, definition.anchor) if anchor is not None)
+    )
+    now = [node for node in (store.get_node(node.id) for node in agent_nodes) if node is not None]
+    waiting = sum(node.unassigned for node in now)
+    of_those = proportion(waiting, sum(node.type in can_be_parked for node in now))
+    return {
+        "unassigned_possible_for": can_be_parked,
+        "unassigned_share": waiting / len(now) if can_be_parked and now else None,
+        "unassigned_among_those_types": of_those if can_be_parked else None,
+    }
+
+
+def prompts(nodes: list[Node], count: int, seed: int = 9) -> list[tuple[str, str | None]]:
+    """Questions and work orders about the graph's components, never the same prompt twice: (text, focus)."""
     rng = random.Random(seed)
-    reader = Reader(graph)
     components = [n for n in nodes if n.type == "component"] or nodes
     aspects = ["indentation", "owner", "database", "test framework", "error handling", "purpose", "status", "linter"]
     verbs = ["Implement retry handling in", "Refactor the input validation of", "Write unit tests for", "Fix the timeout bug in", "Deploy the new version of"]
-    reader.read("warm up the reader")
-    timings: list[float] = []
-    sizes: list[int] = []
-    for index in range(prompts):
+    made: list[tuple[str, str | None]] = []
+    for index in range(count):
         node = rng.choice(components)
         if index % 2:
-            text, focus = f"What is the {rng.choice(aspects)} of {node.name}? ({index})", None
+            made.append((f"What is the {rng.choice(aspects)} of {node.name}? ({index})", None))
         else:
-            text, focus = f"{rng.choice(verbs)} {node.name} step {index}.", node.id if index % 4 == 0 else None
+            made.append((f"{rng.choice(verbs)} {node.name} step {index}.", node.id if index % 4 == 0 else None))
+    return made
+
+
+def latency(graph: Graph, nodes: list[Node], count: int = READ_PROMPTS) -> dict:
+    """The reader's own time on the full graph: questions and work orders, with and without focus.
+
+    ``read_ms`` is the time inside ``Reader.read`` and nothing else: recognition, search
+    and ranking for one-sentence prompts of sessions without a memory. ``read_formatted_ms``
+    adds turning the reading into the text a session receives. Neither contains the HTTP
+    round trip or the hook process; ``hook`` in the result of a run does.
+    """
+    reader = Reader(graph)
+    reader.read("warm up the reader")
+    timings: list[float] = []
+    formatted: list[float] = []
+    sizes: list[int] = []
+    for text, focus in prompts(nodes, count):
         reading = reader.read(text, focus=focus)
+        started = time.perf_counter()
+        format_reading(graph, reading)
         timings.append(reading.milliseconds)
+        formatted.append(reading.milliseconds + (time.perf_counter() - started) * 1000)
         sizes.append(len(reading.statements))
     return {
-        "read_prompts": prompts,
+        "read_prompts": count,
+        "read_measures": "Reader.read alone, one-sentence prompts, no session memory; without formatting, HTTP and the hook process",
         "read_ms_p50": round(statistics.median(timings), 2),
         "read_ms_p95": round(percentile(timings, 0.95), 2),
         "read_ms_max": round(max(timings), 2),
+        "read_formatted_ms_p50": round(statistics.median(formatted), 2),
+        "read_formatted_ms_p95": round(percentile(formatted, 0.95), 2),
         "read_statements_mean": round(statistics.mean(sizes), 1),
     }
 
 
-def conflict_breakdown(graph) -> dict:
+def conflict_breakdown(graph: Graph) -> dict:
     """Where the open conflicts come from: the deterministic slot check at write time or the
-    checker afterwards (told apart by the journal), and whether they span one node or two."""
+    checker afterwards, and whether they span one node or two.
+
+    A conflict is the checker's if the checker judged one of its pairs incompatible. That
+    is read from the pairs the checker has judged, which are kept for good - the journal
+    is not, and a breakdown that leans on it loses whatever happened before its last
+    5,000 entries.
+    """
     store = graph.store
-    by_checker = {
-        frozenset((entry["new"], entry["old"]))
-        for entry in store.journal(kind="checked", limit=1_000_000)
-        if entry.get("relation") in ("contradicts", "supersedes")
-    }
+    by_checker = product.incompatible_pairs(store)
     origins: dict[str, int] = {}
     project_wide = 0
     contested: set[int] = set()
     largest = 0
     root = graph.default_focus()
     for conflict in store.list_conflicts(open_only=True):
-        nodes = {store.get_statement(statement_id).node for statement_id in conflict.statements}
+        nodes = {statement.node for statement in store.get_statements(conflict.statements)}
         pairs = {frozenset(pair) for pair in combinations(conflict.statements, 2)}
         from_checker = "checker" in conflict.note or bool(pairs & by_checker)
         origin = ("checker, " if from_checker else "slot check, ") + ("two nodes" if len(nodes) > 1 else "one node")
@@ -255,18 +374,19 @@ def conflict_breakdown(graph) -> dict:
         largest = max(largest, len(conflict.statements))
     return {
         "conflicts_by_origin": dict(sorted(origins.items())),
+        "conflicts_origin_from": "the pairs the checker judged",
         "conflicts_on_the_project_node": project_wide,
         "statements_in_conflicts": len(contested),
         "largest_conflict": largest,
     }
 
 
-def conflict_sample(graph, size: int = 30, seed: int = 17) -> list[dict]:
+def conflict_sample(graph: Graph, size: int = 30, seed: int = 17) -> list[dict]:
     rng = random.Random(seed)
     conflicts = graph.store.list_conflicts(open_only=True)
     sample = []
     for conflict in rng.sample(conflicts, min(size, len(conflicts))):
-        statements = [graph.store.get_statement(statement_id) for statement_id in conflict.statements]
+        statements = graph.store.get_statements(conflict.statements)
         sample.append(
             {
                 "kind": conflict.kind,
@@ -277,7 +397,7 @@ def conflict_sample(graph, size: int = 30, seed: int = 17) -> list[dict]:
     return sample
 
 
-def placement_sample(graph, nodes, size: int = 50, seed: int = 13) -> list[dict]:
+def placement_sample(graph: Graph, nodes: list[Node], size: int = 50, seed: int = 13) -> list[dict]:
     rng = random.Random(seed)
     chosen = rng.sample(nodes, min(size, len(nodes)))
     sample = []
@@ -295,7 +415,7 @@ def placement_sample(graph, nodes, size: int = 50, seed: int = 13) -> list[dict]
     return sample
 
 
-def write_sample(result: dict, path: Path) -> None:
+def placements_text(result: dict) -> str:
     lines = [
         "# Scale test: 50 placements for human review",
         "",
@@ -308,10 +428,10 @@ def write_sample(result: dict, path: Path) -> None:
         flag = " (unassigned)" if item["unassigned"] else ""
         statements = "<br>".join(s.replace("|", "/") for s in item["statements"]) or "-"
         lines.append(f"| {index} | {item['node']} | {item['type']} | {item['path']}{flag} | {statements} |  |")
-    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return "\n".join(lines) + "\n"
 
 
-def write_conflicts(result: dict, path: Path) -> None:
+def conflicts_text(result: dict) -> str:
     lines = [
         "# Scale test: open conflicts for human review",
         "",
@@ -323,11 +443,47 @@ def write_conflicts(result: dict, path: Path) -> None:
         lines.append(f"**{index}. {item['kind']}** - {item['note'] or 'no note'}")
         lines += [f"- {statement}" for statement in item["statements"]]
         lines.append("")
-    path.write_text("\n".join(lines), encoding="utf-8")
+    return "\n".join(lines)
 
 
-def save(result: dict, folder: Path) -> None:
-    folder.mkdir(parents=True, exist_ok=True)
-    (folder / "scale.json").write_text(json.dumps(result, indent=1, ensure_ascii=False), encoding="utf-8")
-    write_sample(result, folder / "scale-placements.md")
-    write_conflicts(result, folder / "scale-conflicts.md")
+def write_samples(result: dict, record: Path) -> None:
+    """The two samples for a human, beside the record of the run and under its name."""
+    records.write(record.with_name(f"{record.stem}-placements.md"), placements_text(result))
+    records.write(record.with_name(f"{record.stem}-conflicts.md"), conflicts_text(result))
+
+
+def show(result: dict) -> None:
+    counts = result["counts"]
+    produced = result.get("agent_statements_produced", "?")
+    print(f"scale: {result['statements_total']} statements ({produced} by agents in {result.get('agent_seconds', '?')} s), {counts['nodes']} nodes")
+    print(
+        f"  the reader alone: p50 {result['read_ms_p50']} ms, p95 {result['read_ms_p95']} ms, max {result['read_ms_max']} ms; "
+        f"with formatting p50 {result['read_formatted_ms_p50']} ms, p95 {result['read_formatted_ms_p95']} ms"
+    )
+    hook = result.get("hook")
+    if hook and "error" not in hook:
+        print(
+            f"  a whole hook call: p50 {hook['hook_ms']['p50']} ms, p95 {hook['hook_ms']['p95']} ms "
+            f"(HTTP round trip p50 {hook['http_ms']['p50']} ms; a session that is not bound p50 {hook['hook_unbound_ms']['p50']} ms; "
+            f"bare interpreter p50 {hook['interpreter_ms']['p50']} ms)"
+        )
+    elif hook:
+        print(f"  a whole hook call could not be timed: {hook['error']}")
+    if "write_ms_p50" in result:
+        print(f"  write p50 {result['write_ms_p50']:.1f} ms, p95 {result['write_ms_p95']:.1f} ms; outcomes {result['agent_outcomes']}")
+    if result["unassigned_possible_for"]:
+        among = result["unassigned_among_those_types"]
+        print(
+            f"  unassigned {result['unassigned_share']:.1%} of the agents' nodes; of the {among['of']} that can be parked "
+            f"({', '.join(result['unassigned_possible_for'])}): {among['count']}"
+        )
+    else:
+        print("  unassigned: not measurable - no type of this ontology can be parked")
+    print(
+        f"  {result['conflicts_per_1000_agent_statements']:.1f} open conflicts per 1,000 agent statements; by origin: "
+        f"{result['conflicts_by_origin']}; on the project node alone: {result['conflicts_on_the_project_node']}; "
+        f"{result['statements_in_conflicts']} statements involved, largest conflict {result['largest_conflict']}"
+    )
+    for name in violated(result["checks"]):
+        check = result["checks"][name]
+        print(f"  VIOLATED {name.replace('_', ' ')}: {check['count']}, e.g. {'; '.join(check['examples'][:3])}")

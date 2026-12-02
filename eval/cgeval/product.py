@@ -14,6 +14,7 @@ from pathlib import Path
 from contextgraph import checker, extraction
 from contextgraph.llm import Llm
 from contextgraph.model import Conflict
+from contextgraph.store import GraphStore
 
 #: A quoted phrase; a prompt may break its line in the middle of one.
 _QUOTED = re.compile(r'"([^"]+)"')
@@ -34,6 +35,18 @@ class _KeepingLlm(Llm):
 def llm(cache_dir: Path | None = None) -> Llm:
     """The model door of every evaluation command: the product's own, with a cache that only grows."""
     return _KeepingLlm(cache_dir=cache_dir)
+
+
+def incompatible_pairs(store: GraphStore) -> set[frozenset[int]]:
+    """Every pair of statements the checker judged incompatible, whatever became of it.
+
+    The store keeps each judged pair for good, the journal does not (it forgets beyond
+    its last 5,000 entries). Until the store hands the verdicts out itself, this reads
+    its table.
+    """
+    with store._lock:  # type: ignore[attr-defined]
+        rows = store._db.execute("SELECT a, b FROM checked_pair WHERE verdict = 'incompatible'").fetchall()  # type: ignore[attr-defined]
+    return {frozenset(pair) for pair in rows}
 
 
 def decided_by_a_person(conflict: Conflict) -> bool:
