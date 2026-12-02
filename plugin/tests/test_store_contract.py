@@ -977,7 +977,8 @@ def test_a_capture_that_keeps_failing_is_parked_until_a_person_retries_or_drops_
     dropped = world.drop_capture(stuck.id, by="Dana")
     assert dropped.text == "We use pnpm, never npm." and world.pending_captures() == [behind]
     entry = world.journal(kind="capture_dropped")[0]
-    assert (entry["capture"], entry["by"], entry["text"], entry["author"]) == (stuck.id, "Dana", "We use pnpm, never npm.", "Dana")
+    assert (entry["capture"], entry["by"], entry["author"], entry["characters"]) == (stuck.id, "Dana", "Dana", 23)
+    assert "pnpm" not in str(world.journal(limit=100))  # who drops a capture wants its words gone, not moved
     for gone in (lambda: world.fail_capture(stuck.id, "x"), lambda: world.retry_capture(stuck.id), lambda: world.drop_capture(stuck.id)):
         with pytest.raises(NotFound, match=f"unknown capture {stuck.id}"):
             gone()

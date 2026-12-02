@@ -462,7 +462,11 @@ class GraphStore(ABC):
 
     @abstractmethod
     def drop_capture(self, capture_id: int, *, by: str = "") -> Capture:
-        """Remove a capture for good because a person wants it gone. The journal keeps what it said and who dropped it."""
+        """Remove a capture for good because a person wants it gone. Returns what was dropped.
+
+        The journal notes that it happened and who did it - not the words: whoever drops a
+        capture may want exactly those gone.
+        """
 
     # --- checker bookkeeping -----------------------------------------------------
 

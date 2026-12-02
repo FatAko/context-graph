@@ -10,6 +10,9 @@ and kept in step by this module only:
 
 After a rollback all derived state is rebuilt from the database.
 
+Because two of the three live in memory, a file belongs to one store at a time:
+a lock beside it keeps every other process out while it is open.
+
 The file carries the version of its layout (``PRAGMA user_version``). Every
 change to a table raises ``SCHEMA_VERSION`` and adds the step that brings the
 previous layout up to it; ``_SCHEMA`` always describes the current one.
@@ -1542,9 +1545,7 @@ class SQLiteStore(GraphStore):
                 "INSERT INTO conflict_statement(conflict, statement) VALUES(?,?)",
                 [(cursor.lastrowid, statement) for statement in members],
             )
-            conflict = self.get_conflict(cursor.lastrowid)
-            assert conflict is not None
-            return conflict
+            return self._conflict(cursor.lastrowid)
 
     _CONFLICT_COLUMNS = "id, kind, status, note, winner, created_at, resolved_at, assessment, outcome, decided_by"
 
@@ -1725,14 +1726,16 @@ class SQLiteStore(GraphStore):
         with self.transaction():
             dropped = self._capture(capture_id)
             self._db.execute("DELETE FROM capture_queue WHERE id=?", (capture_id,))
+            # Whoever drops a capture wants its words gone - a pasted secret, for one. The journal
+            # says that something was dropped, by whom and why it had not been worked off; not what.
             self.log(
                 "capture_dropped",
                 {
                     "capture": capture_id,
                     "by": by,
-                    "text": dropped.text,
                     "author": dropped.author,
                     "said_at": dropped.said_at,
+                    "characters": len(dropped.text),
                     "error": dropped.last_error,
                 },
             )
@@ -1831,7 +1834,7 @@ class SQLiteStore(GraphStore):
                 f"SELECT id, at, kind, data FROM journal {where} ORDER BY id DESC LIMIT ?", [*arguments, limit]
             ).fetchall()
             # What makes the entry - its number, time and kind - is not for its data to overwrite.
-            return [{**json.loads(data), "id": entry, "at": at, "kind": kind_} for entry, at, kind_, data in rows]
+            return [{**json.loads(data), "id": number, "at": at, "kind": of_kind} for number, at, of_kind, data in rows]
 
     def get_meta(self, key: str) -> str | None:
         with self._lock:
