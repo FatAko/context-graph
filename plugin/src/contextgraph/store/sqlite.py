@@ -792,7 +792,10 @@ class SQLiteStore(GraphStore):
     ) -> list[Statement]:
         conditions, arguments = [], []
         if active_only:
-            conditions.append("s.status=?")
+            # Nearly every statement is active, so the status says almost nothing - but its index
+            # looks as good to the planner as the one that starts with the node. The unary plus
+            # keeps the status out of the choice; ``statement_slot`` still checks it without the row.
+            conditions.append("s.status=?" if node_ids is None else "+s.status=?")
             arguments.append(STATUS_ACTIVE)
         if aspect is not None:
             conditions.append("s.aspect_key=?")

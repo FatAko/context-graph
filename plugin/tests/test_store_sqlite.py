@@ -150,6 +150,34 @@ def test_a_cycle_among_the_parents_ends_every_chain_and_subtree(tmp_path):
     store.close()
 
 
+# --- query plans ---------------------------------------------------------------------
+
+
+def plan_of(store: SQLiteStore, call) -> str:
+    """How SQLite carries out the (first) query a store call sends."""
+    sent: list[str] = []
+    store._db.set_trace_callback(sent.append)
+    try:
+        call()
+    finally:
+        store._db.set_trace_callback(None)
+    query = next(sql for sql in sent if sql.lstrip().upper().startswith("SELECT"))
+    return " | ".join(row[3] for row in store._db.execute(f"EXPLAIN QUERY PLAN {query}"))
+
+
+def test_the_statements_of_a_node_are_looked_up_by_the_node(store):
+    """Nearly every statement is active. Looking them up by status reads the whole graph - once per node of a chain."""
+    note(store, "Deploys happen on Tuesdays.")
+    for call in (
+        lambda: store.statements_for(["backend"]),
+        lambda: store.statements_for(["backend", ROOT_ID], aspect="Note"),
+        lambda: store.statements_for(["backend"], aspect="Note", view=""),
+        lambda: store.statements_for(["backend"], active_only=False),
+    ):
+        plan = plan_of(store, call)
+        assert "USING INDEX statement_slot (node=?" in plan and "statement_status" not in plan
+
+
 # --- tuning -----------------------------------------------------------------------
 
 
