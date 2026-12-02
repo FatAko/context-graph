@@ -35,6 +35,7 @@ from .constants import (
     STATUS_SUPERSEDED,
 )
 from .embedding import Embedder, EmbeddingUnavailable
+from .errors import Invalid, NotFound
 from .model import Conflict, Edge, Node, Statement, StatementDraft
 from .placement import NodeRef, Placer
 from .slots import Decision, decide, relate
@@ -63,7 +64,7 @@ def _slot_of(statement: Statement) -> tuple[str, str, str]:
     return statement.node, statement.aspect.lower(), statement.view.lower()
 
 
-class ProposalError(ValueError):
+class ProposalError(Invalid):
     """A proposal that cannot become a statement at all."""
 
 
@@ -194,7 +195,7 @@ class _Slot:
     definition: AspectDef | None
 
 
-class _Refused(Exception):
+class _Refused(Invalid):
     """Internal: the proposal is not written; the message says why."""
 
 
@@ -220,7 +221,7 @@ class Writer:
         document: str = "",
     ) -> WriteResult:
         if source not in SOURCES:
-            raise ValueError(f"unknown source '{source}'")
+            raise Invalid(f"unknown source '{source}'")
         try:
             with self.store.transaction():
                 return self._write(proposal, source, author, session, focus, created_at, document)
@@ -436,7 +437,7 @@ class Writer:
         with self.store.transaction():
             statement = self.store.get_statement(statement_id)
             if statement is None:
-                raise LookupError(f"unknown statement #{statement_id}")
+                raise NotFound(f"unknown statement #{statement_id}")
             updated = self.store.set_status(statement_id, STATUS_REJECTED)
             self._close_settled_conflicts([statement_id], statement_id)
             self.store.log("forgotten", {"statement": statement_id, "by": by})
@@ -447,12 +448,12 @@ class Writer:
         with self.store.transaction():
             conflict = self.store.get_conflict(conflict_id)
             if conflict is None:
-                raise LookupError(f"unknown conflict C{conflict_id}")
+                raise NotFound(f"unknown conflict C{conflict_id}")
             if not conflict.open:
-                raise ValueError(f"conflict C{conflict_id} is already resolved")
+                raise Invalid(f"conflict C{conflict_id} is already resolved")
             if winner not in conflict.statements:
                 listed = ", ".join(f"#{s}" for s in conflict.statements)
-                raise ValueError(f"statement #{winner} is not part of conflict C{conflict_id} (choose from {listed})")
+                raise Invalid(f"statement #{winner} is not part of conflict C{conflict_id} (choose from {listed})")
             statements = {s.id: s for s in self.store.get_statements(conflict.statements)}
             kept = statements[winner]
             if not kept.active:

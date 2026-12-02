@@ -14,18 +14,18 @@ from collections.abc import Callable
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from .. import paths
-from ..config import ConfigError
 from ..constants import SOURCE_AGENT, SOURCE_HUMAN, SOURCES
+from ..errors import ContextGraphError, Invalid, NotFound
 from ..llm import LlmError
 from ..loader import load_jsonl
-from ..store import StoreError
-from ..writer import ProposalError
 from . import commands
 from .core import Service
 
 log = logging.getLogger("contextgraph.http")
 
 MAX_BODY_BYTES = 8 * 1024 * 1024
+#: ``/drain`` waits this long unless the caller says otherwise.
+DRAIN_TIMEOUT_SECONDS = 600.0
 _LOCAL_HOSTS = ("127.0.0.1", "localhost")
 
 
@@ -99,12 +99,12 @@ class Api:
     def tool_search(self, payload: dict) -> dict:
         session, graph = self._bound(payload)
         arguments = payload.get("arguments") or {}
-        return {"text": self.service.search(session, graph, str(arguments.get("query") or ""), arguments.get("limit") or 10)}
+        return {"text": self.service.search(session, graph, str(arguments.get("query") or ""), _integer(arguments, "limit", 10))}
 
     def tool_neighborhood(self, payload: dict) -> dict:
         session, graph = self._bound(payload)
         arguments = payload.get("arguments") or {}
-        return {"text": self.service.neighborhood(session, graph, str(arguments.get("node") or ""), arguments.get("depth") or 1)}
+        return {"text": self.service.neighborhood(session, graph, str(arguments.get("node") or ""), _integer(arguments, "depth", 1))}
 
     def tool_remember(self, payload: dict) -> dict:
         return self._remember(payload, SOURCE_AGENT)
@@ -113,7 +113,7 @@ class Api:
         """The command line writes as a human unless it says otherwise."""
         source = str(payload.get("source") or SOURCE_HUMAN)
         if source not in SOURCES:
-            raise ValueError(f"unknown source '{source}'")
+            raise Invalid(f"unknown source '{source}'")
         return self._remember(payload, source)
 
     def _remember(self, payload: dict, source: str) -> dict:
@@ -166,7 +166,10 @@ class Api:
         return load_jsonl(graph, str(payload.get("path") or ""))
 
     def drain(self, payload: dict) -> dict:
-        done = self.service.drain(float(payload.get("timeout") or 600.0), check=bool(payload.get("check", True)))
+        timeout = payload.get("timeout") or DRAIN_TIMEOUT_SECONDS
+        if not isinstance(timeout, (int, float)):
+            raise Invalid("'timeout' must be a number of seconds")
+        done = self.service.drain(float(timeout), check=bool(payload.get("check", True)))
         return {"done": done, "queue": self.service.status()["queue"]}
 
     def shutdown(self, payload: dict) -> dict:
@@ -174,12 +177,15 @@ class Api:
         return {"stopping": True}
 
 
-def _integer(arguments: dict, name: str) -> int:
-    value = str(arguments.get(name, "")).strip().lstrip("#CcKk")
+def _integer(arguments: dict, name: str, default: int | None = None) -> int:
+    """A whole number from a request, written as a number or the way ids are shown (``#12``, ``C7``)."""
+    value = arguments.get(name)
+    if default is not None and value in (None, ""):
+        return default
     try:
-        return int(value)
-    except ValueError:
-        raise ValueError(f"'{name}' must be a number") from None
+        return int(value) if isinstance(value, (int, float)) else int(str(value).strip().lstrip("#CcKk"))
+    except (ValueError, OverflowError):
+        raise Invalid(f"'{name}' must be a number") from None
 
 
 class _Handler(BaseHTTPRequestHandler):
@@ -201,22 +207,22 @@ class _Handler(BaseHTTPRequestHandler):
                 self._send(413, {"error": "request too large"})
                 return
             payload = json.loads(self.rfile.read(length) or b"{}")
-            if not isinstance(payload, dict):
-                raise ValueError("the request body must be a JSON object")
         except (ValueError, OSError) as error:
             self._send(400, {"error": f"invalid request: {error}"})
             return
+        if not isinstance(payload, dict):
+            self._send(400, {"error": "invalid request: the request body must be a JSON object"})
+            return
         try:
             self._send(200, handler(payload))
-        except LookupError as error:
-            self._send(404, {"error": str(error).strip("'\"")})
-        except PermissionError as error:
-            self._send(403, {"error": str(error)})
+        except NotFound as error:
+            self._send(404, {"error": str(error)})
         except LlmError as error:
             self._send(502, {"error": f"The language model could not be reached: {error}"})
-        except (ValueError, ConfigError, StoreError, ProposalError) as error:
+        except ContextGraphError as error:
             self._send(400, {"error": str(error)})
         except Exception as error:
+            # Not foreseen, so a defect: it must leave a trace and must not pass for a refusal.
             log.exception("request %s failed", self.path)
             self._send(500, {"error": f"{type(error).__name__}: {error}"})
 

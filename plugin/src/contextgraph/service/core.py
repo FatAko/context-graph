@@ -31,6 +31,7 @@ from ..constants import (
 )
 from ..documents import read_document, write_document
 from ..embedding import Embedder, EmbeddingUnavailable, get_embedder
+from ..errors import ContextGraphError, Invalid, NotFound
 from ..extraction import Context, extract
 from ..focus import focus_scope
 from ..formatting import SEARCH_EXCERPT_CHARS, format_conflicts, format_reading
@@ -38,7 +39,7 @@ from ..graph import Graph
 from ..llm import Llm, LlmError, Route, route
 from ..reader import Reader
 from ..store import HIERARCHY_EDGE
-from ..writer import Proposal, ProposalError, WriteResult
+from ..writer import Proposal, WriteResult
 from .sessions import Session, Sessions
 
 log = logging.getLogger("contextgraph")
@@ -131,7 +132,7 @@ class Service:
             opened = self._graphs.get(name)
             if opened is None:
                 if not paths.graph_dir(name).is_dir():
-                    raise LookupError(f"There is no graph '{name}'. Create it with /context-graph new {name}.")
+                    raise NotFound(f"There is no graph '{name}'. Create it with /context-graph new {name}.")
                 opened = Graph.open(name, repo=repo, embedder=self.embedder, config=self.config)
                 self._graphs[name] = opened
                 self._fill_vectors(opened)
@@ -191,7 +192,7 @@ class Service:
             log.debug("tool call from unbound session %r in %s: falling back to %s", session_id, cwd, fallback and fallback.id)
             session = fallback or session
         if not session.bound:
-            raise LookupError(NOT_BOUND)
+            raise NotFound(NOT_BOUND)
         return session, self.graph(session.graph)
 
     def cli_session(self, graph_name: str, author: str = "") -> Session:
@@ -230,14 +231,14 @@ class Service:
     def set_focus(self, session: Session, reference: str | None, *, save: bool = True) -> str:
         """Set or clear the focus. Returns the display path of the new focus ('' if cleared)."""
         if not session.bound:
-            raise LookupError(NOT_BOUND)
+            raise NotFound(NOT_BOUND)
         graph = self.graph(session.graph)
         if not reference:
             session.focus, session.focus_label = None, ""
         else:
             node = graph.placer.recognize(reference, focus=session.focus or graph.default_focus())
             if node is None:
-                raise LookupError(f"No node '{reference}' in graph '{graph.name}'. Use its id, name or an alias.")
+                raise NotFound(f"No node '{reference}' in graph '{graph.name}'. Use its id, name or an alias.")
             session.focus, session.focus_label = node.id, node.name
         if save:
             self.sessions.save(session)
@@ -286,7 +287,7 @@ class Service:
     def neighborhood(self, session: Session, graph: Graph, reference: str, depth: int = 1) -> str:
         node = graph.placer.recognize(reference, focus=session.focus or graph.default_focus())
         if node is None:
-            raise LookupError(f"No node '{reference}' in graph '{graph.name}'.")
+            raise NotFound(f"No node '{reference}' in graph '{graph.name}'.")
         depth = max(1, min(int(depth or 1), NEIGHBORHOOD_MAX_DEPTH))
         around = graph.store.neighbors(node.id, depth=depth, max_fanout=NEIGHBORHOOD_MAX_FANOUT)
         names = {n.id: n for n, _ in around.nodes}
@@ -340,15 +341,12 @@ class Service:
         """
         statement = (statement or "").strip()
         if not statement:
-            raise ValueError("cg_remember needs a statement.")
+            raise Invalid("cg_remember needs a statement.")
         fields = {k: v for k, v in (fields or {}).items() if v not in (None, "")}
         focus = session.focus or graph.default_focus()
         author = "agent" if source == SOURCE_AGENT else (session.author or "user")
         if fields.get("aspect") and fields.get("value"):
-            try:
-                proposals = [Proposal.from_raw({**fields, "text": statement})]
-            except ProposalError as error:
-                raise ValueError(str(error)) from None
+            proposals = [Proposal.from_raw({**fields, "text": statement})]
         else:
             context = Context(focus=focus, scope=focus_scope(graph.store, focus), author=author)
             proposals = extract(graph, statement, context, self.llm, self.route_for(graph, session.routing)).proposals
@@ -561,11 +559,11 @@ class Service:
     def _note(self, where: str, error: Exception) -> None:
         self.last_error = f"{where}: {type(error).__name__}: {error}"
         self.counters[f"errors_{where}"] += 1
-        log.warning("%s failed: %s", where, error, exc_info=not isinstance(error, (LlmError, ConfigError, LookupError)))
+        log.warning("%s failed: %s", where, error, exc_info=not isinstance(error, ContextGraphError))
 
 
 def graph_exists(name: str) -> bool:
     try:
         return (paths.graph_dir(name) / "ontology.yaml").is_file() or Path(paths.data_dir(name) / "graph.db").is_file()
-    except ValueError:
+    except Invalid:
         return False

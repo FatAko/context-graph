@@ -33,6 +33,7 @@ from typing import Any
 from . import paths
 from .client import VERTEX_REGION_PREFIX, is_routing_variable
 from .config import GlobalConfig
+from .errors import ContextGraphError
 
 #: Variables that select Vertex AI.
 VERTEX_VARIABLES = (
@@ -70,7 +71,7 @@ _CACHE_LIMIT = 4000
 _TIMEOUT_SECONDS = 180
 
 
-class LlmError(Exception):
+class LlmError(ContextGraphError):
     """The model could not be reached or did not answer usably."""
 
 

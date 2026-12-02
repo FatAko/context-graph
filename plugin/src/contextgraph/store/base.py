@@ -22,13 +22,17 @@ from typing import Literal
 
 import numpy as np
 
+from ..errors import ContextGraphError
 from ..model import Conflict, Document, Edge, Hit, Neighborhood, Node, Section, Statement, StatementDraft
 
 Direction = Literal["out", "in", "both"]
 
 
-class StoreError(Exception):
-    """A request the store cannot fulfil (unknown node, cycle, duplicate id ...)."""
+class StoreError(ContextGraphError):
+    """A request the store cannot fulfil (cycle, duplicate id, a file it cannot read ...).
+
+    What a request names and the store does not have is ``errors.NotFound``, as everywhere else.
+    """
 
 
 class GraphStore(ABC):

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import threading
 import time
 import urllib.error
@@ -11,10 +12,14 @@ import urllib.request
 import pytest
 
 from contextgraph import client, paths
+from contextgraph.config import ConfigError, Problem
 from contextgraph.embedding import EmbeddingUnavailable, HashEmbedder
+from contextgraph.errors import Invalid, NotFound
+from contextgraph.llm import LlmError
 from contextgraph.service import commands
 from contextgraph.service.core import NOT_BOUND, Service
 from contextgraph.service.http import Api, make_server
+from contextgraph.store import StoreError
 from helpers import ScriptedLlm, edit, write_graph
 
 STATEMENT = {
@@ -65,6 +70,13 @@ def bound(service, session_id="s1", graph="northstar"):
 
 def run(service, session, line):
     return commands.run(service, session, line)
+
+
+def failing_with(error):
+    def fail(*args, **kwargs):
+        raise error
+
+    return fail
 
 
 # --- binding ---------------------------------------------------------------------------
@@ -314,7 +326,7 @@ def test_remember_free_text_is_structured_by_the_model(service, api, script):
     script.answer = "[]"
     nothing = api.tool_remember({"session": "s1", "arguments": {"statement": "Hello there, how are you?"}})
     assert nothing["text"].startswith("Nothing stored")
-    with pytest.raises(ValueError, match="needs a statement"):
+    with pytest.raises(Invalid, match="needs a statement"):
         api.tool_remember({"session": "s1", "arguments": {"statement": "  "}})
 
 
@@ -331,10 +343,10 @@ def test_search_neighborhood_and_status_tools(service, api):
     assert around.startswith("NEIGHBORHOOD of Northstar Platform › Initiatives › S2.1A Order import [epic] - ")
     assert "- S2.1A Order import -OWNED_BY-> Anna (#1)" in around and "Statements on S2.1A Order import:" in around
     assert "depth 3" in around  # the depth is capped
-    with pytest.raises(LookupError, match="No node 'nope'"):
+    with pytest.raises(NotFound, match="No node 'nope'"):
         api.tool_neighborhood({"session": "s1", "arguments": {"node": "nope"}})
     assert "Graph: northstar" in api.tool_status({"session": "s1"})["text"]
-    with pytest.raises(LookupError, match="not bound"):
+    with pytest.raises(NotFound, match="not bound"):
         api.tool_search({"session": "unbound", "arguments": {"query": "x"}})
 
 
@@ -342,7 +354,7 @@ def test_tools_fall_back_to_the_session_of_the_working_directory(service, api):
     session = service.session("s1", cwd="/work/project")
     commands.run(service, session, "northstar")
     assert api.tool_conflicts({"session": "", "cwd": "/work/project"})["text"] == "No open conflicts."
-    with pytest.raises(LookupError, match="not bound"):
+    with pytest.raises(NotFound, match="not bound"):
         api.tool_conflicts({"session": "", "cwd": "/somewhere/else"})
 
 
@@ -353,7 +365,7 @@ def test_conflicts_resolve_and_forget(service, api):
     listing = api.tool_conflicts({"session": "s1"})["text"]
     assert listing.startswith("1 open conflict(s).") and "C1 (contradiction)" in listing
     assert "⚠ open conflict C1" in api.prompt({"session": "s1", "text": "How do we indent code?"})["context"]
-    with pytest.raises(ValueError, match="'winner' must be a number"):
+    with pytest.raises(Invalid, match="'winner' must be a number"):
         api.tool_resolve({"session": "s1", "arguments": {"conflict": "C1", "winner": "the second"}})
     resolved = api.tool_resolve({"session": "s1", "arguments": {"conflict": "C1", "winner": "#2"}})["text"]
     assert resolved == "Conflict C1 resolved: #2 holds; #1 no longer active."
@@ -481,8 +493,11 @@ def test_jsonl_loader(service, api, tmp_path):
     assert epic.parent == "i2" and set(epic.aliases) == {"Order import", "S2.1A"}
     statement = graph.store.statements_for(["s2-1a"])[0]
     assert (statement.source, statement.author) == ("human", "jira") and statement.created_at == pytest.approx(1796032800.0)
-    with pytest.raises(LookupError):
+    with pytest.raises(NotFound, match="no JSONL file"):
         api.load({"graph": "northstar", "path": str(tmp_path / "missing.jsonl")})
+    (tmp_path / "binary.jsonl").write_bytes(b"\xff\xfe\x00")
+    with pytest.raises(Invalid, match=r"cannot read .*binary\.jsonl"):
+        api.load({"graph": "northstar", "path": str(tmp_path / "binary.jsonl")})
 
 
 # --- HTTP --------------------------------------------------------------------------------
@@ -535,6 +550,45 @@ def test_http_maps_errors_to_status_codes(server):
     client.post("/command", {"session": "s1", "arguments": "northstar"})
     with pytest.raises(client.ServiceError, match="needs a statement") as caught:
         client.post("/tool/remember", {"session": "s1", "arguments": {}})
+    assert caught.value.status == 400
+
+
+@pytest.mark.parametrize(
+    ("error", "status", "message"),
+    [
+        (NotFound("unknown statement #7"), 404, "unknown statement #7"),
+        (Invalid("conflict C1 is already resolved"), 400, "conflict C1 is already resolved"),
+        (StoreError("the root cannot be moved"), 400, "the root cannot be moved"),
+        (ConfigError([Problem("ontology.yaml", 3, "types", "must not be empty")]), 400, "ontology.yaml:3: types: must not be empty"),
+        (LlmError("no answer within 180 s"), 502, "The language model could not be reached: no answer within 180 s"),
+    ],
+    ids=lambda value: type(value).__name__ if isinstance(value, Exception) else None,
+)
+def test_http_answers_what_the_code_refuses_by_its_kind(server, service, monkeypatch, caplog, error, status, message):
+    monkeypatch.setattr(service, "status", failing_with(error))
+    with caplog.at_level(logging.DEBUG, logger="contextgraph.http"):
+        assert raw(server) == (status, {"error": message})
+    assert not [record for record in caplog.records if record.levelno >= logging.WARNING]
+
+
+@pytest.mark.parametrize("defect", [KeyError("x"), ValueError("invalid literal"), IndexError("list index out of range")], ids=lambda e: type(e).__name__)
+def test_http_answers_a_defect_with_500_and_logs_its_traceback(server, service, monkeypatch, caplog, defect):
+    """A stray KeyError below a handler is a bug. It must never pass for "not found" or "bad request"."""
+    monkeypatch.setattr(service, "status", failing_with(defect))
+    with caplog.at_level(logging.ERROR, logger="contextgraph.http"):
+        assert raw(server) == (500, {"error": f"{type(defect).__name__}: {defect}"})
+    [record] = caplog.records
+    assert record.getMessage() == "request /status failed" and record.exc_info[1] is defect
+
+
+def test_http_refuses_arguments_that_are_no_numbers(server):
+    client.post("/command", {"session": "s1", "arguments": "northstar"})
+    for path, arguments in (("/tool/search", {"query": "x", "limit": "many"}), ("/tool/neighborhood", {"node": "team", "depth": "deep"})):
+        with pytest.raises(client.ServiceError, match="must be a number") as caught:
+            client.post(path, {"session": "s1", "arguments": arguments})
+        assert caught.value.status == 400
+    with pytest.raises(client.ServiceError, match="'timeout' must be a number of seconds") as caught:
+        client.post("/drain", {"timeout": "soon"})
     assert caught.value.status == 400
 
 

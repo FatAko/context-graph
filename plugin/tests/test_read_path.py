@@ -11,6 +11,7 @@ from contextgraph.config.settings import Behavior
 from contextgraph.constants import SOURCE_WEIGHT
 from contextgraph.documents import read_document, split_markdown, write_document
 from contextgraph.embedding import HashEmbedder
+from contextgraph.errors import Invalid, NotFound
 from contextgraph.formatting import format_conflicts, format_reading
 from contextgraph.graph import Graph
 from contextgraph.model import Hit
@@ -341,15 +342,15 @@ def test_documents_are_written_versioned_and_read(world):
     )
     assert read_document(world, "deploy", "rollback").endswith("make rollback\n```")
     assert "Alerts go to the pager." in read_document(world, "docs/deploy.md", "alerts")
-    with pytest.raises(LookupError, match="Sections: Monitoring › Alerts; Rollback"):
+    with pytest.raises(NotFound, match="Sections: Monitoring › Alerts; Rollback"):
         read_document(world, "docs/deploy.md", "nothing")
-    with pytest.raises(LookupError, match="no document 'missing'"):
+    with pytest.raises(NotFound, match="no document 'missing'"):
         read_document(world, "missing")
-    with pytest.raises(LookupError, match="unknown node"):
+    with pytest.raises(NotFound, match="unknown node"):
         write_document(world, "docs/x.md", "text", node="Nowhere")
-    with pytest.raises(ValueError, match="document key"):
+    with pytest.raises(Invalid, match="document key"):
         write_document(world, "has spaces.md", "text")
-    with pytest.raises(ValueError, match="empty"):
+    with pytest.raises(Invalid, match="empty"):
         write_document(world, "docs/empty.md", "   ")
 
 

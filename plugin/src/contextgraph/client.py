@@ -19,6 +19,7 @@ import urllib.request
 from pathlib import Path
 
 from . import __version__, paths
+from .errors import ContextGraphError
 
 #: What a client may report about its session's model provider: routing, never credentials.
 ROUTING_VARIABLES = (
@@ -38,7 +39,7 @@ MAX_LOG_BYTES = 5 * 1024 * 1024
 _UV_FALLBACKS = ("~/.local/bin/uv", "/opt/homebrew/bin/uv", "/usr/local/bin/uv", "~/.cargo/bin/uv")
 
 
-class ServiceError(Exception):
+class ServiceError(ContextGraphError):
     """The service answered with an error, or could not be reached."""
 
     def __init__(self, message, status=0):

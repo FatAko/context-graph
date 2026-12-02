@@ -25,13 +25,14 @@ import numpy as np
 
 from . import paths
 from .constants import EMBEDDING_DIM, EMBEDDING_MODEL
+from .errors import ContextGraphError
 from .text import STOPWORDS
 
 _CACHE_SIZE = 512
 _WORD = re.compile(r"\w+", re.UNICODE)
 
 
-class EmbeddingUnavailable(Exception):
+class EmbeddingUnavailable(ContextGraphError):
     """The model cannot be loaded (first start without network, broken cache ...)."""
 
 

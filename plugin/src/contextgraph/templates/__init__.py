@@ -6,14 +6,15 @@ import json
 from importlib import resources
 
 from .. import paths
+from ..errors import Invalid
 from ..text import slugify
 
 DEFAULT_TEMPLATE = "software"
 TEMPLATE_FILES = ("settings.yaml", "scaffold.yaml", "ontology.yaml", "guide.md")
 
 
-class GraphExists(Exception):
-    pass
+class GraphExists(Invalid):
+    """A graph of this name is there already; nothing was written."""
 
 
 def list_templates() -> list[str]:
@@ -33,7 +34,7 @@ def template_text(template: str, file: str, graph: str) -> str:
 def create_graph(name: str, template: str = DEFAULT_TEMPLATE) -> list[str]:
     """Create ``graphs/<name>/`` from a template. Existing graphs are never overwritten."""
     if template not in list_templates():
-        raise ValueError(f"unknown template '{template}' (available: {', '.join(list_templates())})")
+        raise Invalid(f"unknown template '{template}' (available: {', '.join(list_templates())})")
     folder = paths.graph_dir(name)
     if folder.exists() and any(folder.iterdir()):
         raise GraphExists(f"graph '{name}' already exists")

@@ -34,6 +34,7 @@ from ..constants import (
     STATUS_ACTIVE,
     STATUSES,
 )
+from ..errors import NotFound
 from ..model import (
     Conflict,
     Document,
@@ -324,7 +325,7 @@ class SQLiteStore(GraphStore):
         try:
             return self._row_of[node_id]
         except KeyError:
-            raise StoreError(f"unknown node '{node_id}'") from None
+            raise NotFound(f"unknown node '{node_id}'") from None
 
     def _rows(self, node_ids: Collection[str]) -> list[int]:
         return [self._row_of[node_id] for node_id in node_ids if node_id in self._row_of]
@@ -556,7 +557,7 @@ class SQLiteStore(GraphStore):
     def _require(self, node_id: str) -> Node:
         node = self._nodes.get(node_id)
         if node is None:
-            raise StoreError(f"unknown node '{node_id}'")
+            raise NotFound(f"unknown node '{node_id}'")
         return node
 
     def ancestors(self, node_id: str) -> list[Node]:
@@ -656,7 +657,7 @@ class SQLiteStore(GraphStore):
             f"SELECT {_STATEMENT_COLUMNS} FROM statement s WHERE s.id=?", (statement_id,)
         ).fetchone()
         if row is None:
-            raise StoreError(f"unknown statement #{statement_id}")
+            raise NotFound(f"unknown statement #{statement_id}")
         return self._to_statement(row)
 
     def _to_statement(self, row: tuple) -> Statement:
@@ -710,7 +711,7 @@ class SQLiteStore(GraphStore):
                 "SELECT status, node, aspect, view, value, text, vector FROM statement WHERE id=?", (statement_id,)
             ).fetchone()
             if row is None:
-                raise StoreError(f"unknown statement #{statement_id}")
+                raise NotFound(f"unknown statement #{statement_id}")
             old_status, node_row, aspect, view, value, text, blob = row
             self._db.execute(
                 "UPDATE statement SET status=?, replaced_by=? WHERE id=?",
@@ -1207,7 +1208,7 @@ class SQLiteStore(GraphStore):
         with self.transaction():
             conflict = self.get_conflict(conflict_id)
             if conflict is None:
-                raise StoreError(f"unknown conflict C{conflict_id}")
+                raise NotFound(f"unknown conflict C{conflict_id}")
             if winner is not None and winner not in conflict.statements:
                 raise StoreError(f"statement #{winner} is not part of conflict C{conflict_id}")
             self._db.execute(

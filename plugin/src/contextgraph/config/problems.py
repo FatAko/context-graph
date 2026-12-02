@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from ..errors import ContextGraphError
+
 Path_ = tuple[str | int, ...]
 
 
@@ -30,7 +32,7 @@ class Problem:
         return f"{where}: {self.field}: {self.message}" if self.field else f"{where}: {self.message}"
 
 
-class ConfigError(Exception):
+class ConfigError(ContextGraphError):
     """One or more files are invalid. Nothing was changed; the last valid state stays active."""
 
     def __init__(self, problems: list[Problem]):

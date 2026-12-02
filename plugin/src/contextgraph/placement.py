@@ -19,6 +19,7 @@ from dataclasses import dataclass, field
 from .config import Ontology
 from .config.ontology import TypeDef
 from .constants import ROOT_ID
+from .errors import Invalid
 from .focus import common_ancestor_depth, tree_distance
 from .model import Node
 from .store import GraphStore
@@ -194,7 +195,7 @@ class Placer:
             return node
         node = resolution.node
         if node is None:
-            raise ValueError(resolution.error or "nothing to commit")
+            raise Invalid(resolution.error or "nothing to commit")
         if resolution.rename:
             return self.store.update_node(node.id, name=resolution.rename, aliases=[*node.aliases, node.name])
         return node

@@ -8,6 +8,7 @@ import pytest
 
 from contextgraph.constants import ROOT_ID
 from contextgraph.embedding import HashEmbedder
+from contextgraph.errors import Invalid, NotFound
 from contextgraph.graph import Graph
 from contextgraph.model import Node
 from contextgraph.placement import NodeRef
@@ -456,15 +457,15 @@ def test_resolving_a_conflict_keeps_the_winner(graph):
     first = say(graph, None, "Indentation", "2 spaces")
     second = say(graph, None, "Indentation", "tabs")
     conflict = second.conflicts[0]
-    with pytest.raises(ValueError, match="not part of conflict"):
+    with pytest.raises(Invalid, match="not part of conflict"):
         graph.writer.resolve_conflict(conflict.id, 999)
     resolved = graph.writer.resolve_conflict(conflict.id, second.statement.id, by="fatih")
     assert not resolved.open and resolved.winner == second.statement.id
     assert graph.store.get_statement(first.statement.id).status == "rejected"
     assert graph.store.get_statement(second.statement.id).active
-    with pytest.raises(ValueError, match="already resolved"):
+    with pytest.raises(Invalid, match="already resolved"):
         graph.writer.resolve_conflict(conflict.id, first.statement.id)
-    with pytest.raises(LookupError):
+    with pytest.raises(NotFound, match="unknown conflict C99"):
         graph.writer.resolve_conflict(99, 1)
 
 
@@ -535,7 +536,7 @@ def test_forget_rejects_but_keeps_the_statement(graph):
     assert forgotten.status == "rejected" and graph.store.get_statement(second.statement.id).text == "Indentation is tabs."
     assert graph.store.list_conflicts() == []  # nothing left to decide
     assert graph.store.get_statement(first.statement.id).active
-    with pytest.raises(LookupError):
+    with pytest.raises(NotFound, match="unknown statement #999"):
         graph.writer.forget(999)
 
 

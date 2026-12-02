@@ -6,6 +6,8 @@ import os
 import re
 from pathlib import Path
 
+from .errors import Invalid
+
 GRAPH_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$")
 REPO_FILE = ".contextgraph.yaml"
 DEFAULT_PORT = 7438
@@ -34,7 +36,7 @@ def graphs_dir() -> Path:
 
 def graph_dir(name: str) -> Path:
     if not GRAPH_NAME.match(name or ""):
-        raise ValueError(f"invalid graph name {name!r} (allowed: letters, digits, '_', '.', '-'; max 64)")
+        raise Invalid(f"invalid graph name {name!r} (allowed: letters, digits, '_', '.', '-'; max 64)")
     return graphs_dir() / name
 
 

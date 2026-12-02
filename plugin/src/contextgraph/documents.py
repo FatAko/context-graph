@@ -13,6 +13,7 @@ from dataclasses import dataclass
 
 from .constants import ROOT_ID, SECTION_MAX_CHARS
 from .embedding import EmbeddingUnavailable, section_text
+from .errors import Invalid, NotFound
 from .graph import Graph
 from .model import Document, Section
 
@@ -100,14 +101,14 @@ def write_document(graph: Graph, key: str, text: str, *, node: str = "", title: 
     """Store or version a document. ``node`` may be a node id, name or alias."""
     key = key.strip()
     if not _KEY.match(key):
-        raise ValueError("a document key is a short path-like name such as 'docs/deploy.md' (no spaces)")
+        raise Invalid("a document key is a short path-like name such as 'docs/deploy.md' (no spaces)")
     if not text.strip():
-        raise ValueError("the document is empty")
+        raise Invalid("the document is empty")
     node_id: str | None = None
     if node.strip():
         found = graph.placer.recognize(node.strip(), focus=graph.default_focus())
         if found is None:
-            raise LookupError(f"unknown node '{node}'")
+            raise NotFound(f"unknown node '{node}'")
         node_id = None if found.id == ROOT_ID else found.id
     found_title, sections = split_markdown(text)
     title = title.strip() or found_title or key.rsplit("/", 1)[-1]
@@ -141,7 +142,7 @@ def read_document(graph: Graph, key: str, section: str = "") -> str:
     if document is None:
         similar = [d.key for d in graph.store.list_documents() if key.strip().lower() in d.key.lower()][:10]
         hint = f" Did you mean: {', '.join(similar)}?" if similar else ""
-        raise LookupError(f"no document '{key}'.{hint}")
+        raise NotFound(f"no document '{key}'.{hint}")
     where = f" · node {graph.path(document.node)}" if document.node else ""
     head = f"{document.key} · {document.title} · version {document.version}{where}"
     if not section.strip():
@@ -151,6 +152,6 @@ def read_document(graph: Graph, key: str, section: str = "") -> str:
     chosen = [s for s in sections if wanted in s.heading.lower()]
     if not chosen:
         headings = sorted({s.heading for s in sections if s.heading})
-        raise LookupError(f"no section matching '{section}' in {document.key}. Sections: {'; '.join(headings) or '(none)'}")
+        raise NotFound(f"no section matching '{section}' in {document.key}. Sections: {'; '.join(headings) or '(none)'}")
     parts = [f"## {s.heading}\n{s.text}" if s.heading else s.text for s in chosen]
     return f"{head}\n\n" + "\n\n".join(parts)

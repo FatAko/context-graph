@@ -11,6 +11,7 @@ from dataclasses import dataclass
 
 from .. import paths, templates
 from ..config import ConfigError
+from ..errors import ContextGraphError, Invalid, NotFound
 from ..extraction import Context, extract
 from ..focus import focus_scope
 from ..formatting import format_conflicts
@@ -146,7 +147,7 @@ def session_start(service: Service, session: Session, source: str, cwd: str) -> 
         if graph_exists(repo.graph):
             try:
                 service.bind(session, repo.graph, repo=repo)
-            except (ConfigError, LookupError) as error:
+            except ContextGraphError as error:
                 notes.append(f'Could not bind to graph "{repo.graph}" from .contextgraph.yaml:\n{error}')
         else:
             notes.append(
@@ -256,7 +257,7 @@ def _new(service: Service, session: Session, words: list[str], cwd: str) -> str:
         written = templates.create_graph(name, template)
     except templates.GraphExists:
         return f'Graph "{name}" already exists. Bind it with /context-graph {name}.'
-    except ValueError as error:
+    except Invalid as error:
         return str(error)
     graph = service.bind(session, name)
     folder = paths.graph_dir(name)
@@ -278,7 +279,7 @@ def _focus(service: Service, session: Session, graph: Graph, words: list[str]) -
         return "Focus cleared."
     try:
         path = service.set_focus(session, reference)
-    except LookupError as error:
+    except NotFound as error:
         return str(error)
     return f"Focus: {path}"
 

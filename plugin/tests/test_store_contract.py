@@ -7,6 +7,7 @@ import pytest
 
 from conftest import fake_embed
 from contextgraph.constants import ROOT_ID, STATUS_ACTIVE, STATUS_REJECTED, STATUS_SUPERSEDED
+from contextgraph.errors import NotFound
 from contextgraph.model import Document, Edge, Node, StatementDraft
 from contextgraph.store import HIERARCHY_EDGE, SQLiteStore, StoreError
 from contextgraph.store import sqlite as sqlite_module
@@ -65,7 +66,7 @@ def test_create_node_refuses_bad_input(world):
         world.create_node(Node("frontend", "Other", "component", "northstar"))
     with pytest.raises(StoreError, match="invalid node id"):
         world.create_node(Node("Front End", "X", "component", "northstar"))
-    with pytest.raises(StoreError, match="unknown node 'ghost'"):
+    with pytest.raises(NotFound, match="unknown node 'ghost'"):
         world.create_node(Node("orphan", "Orphan", "component", "ghost"))
     with pytest.raises(StoreError, match="needs a name"):
         world.create_node(Node("blank", "  ", "component", "northstar"))
@@ -134,7 +135,7 @@ def test_move_node_refuses_cycles_and_root(world):
         world.move_node("backend", "backend")
     with pytest.raises(StoreError, match="root cannot be moved"):
         world.move_node(ROOT_ID, "northstar")
-    with pytest.raises(StoreError, match="unknown node"):
+    with pytest.raises(NotFound, match="unknown node"):
         world.move_node("backend", "ghost")
 
 
@@ -185,7 +186,7 @@ def test_add_and_get_statement(world):
     assert (again.node, again.label, again.value, again.value_key) == ("importer", "Status (Jira)", "In Progress", "in progress")
     assert again.active and again.human and again.revision and again.cardinality == "single"
     assert world.get_statement(9999) is None
-    with pytest.raises(StoreError, match="unknown node"):
+    with pytest.raises(NotFound, match="unknown node"):
         say(world, "ghost", "Status", "x")
 
 
@@ -218,7 +219,7 @@ def test_nothing_is_deleted_only_the_status_changes(world):
     assert world.get_statement(old.id).value == "MySQL"
     with pytest.raises(StoreError, match="unknown status"):
         world.set_status(new.id, "deleted")
-    with pytest.raises(StoreError, match="unknown statement"):
+    with pytest.raises(NotFound, match="unknown statement"):
         world.set_status(4711, STATUS_REJECTED)
 
 
@@ -346,7 +347,7 @@ def test_edges_are_deduplicated_and_directional(world):
     assert world.edges_of(["anna"], direction="out") == []
     assert len(world.edges_of(["anna"], direction="in")) == 1
     assert len(world.edges_of(["importer", "anna"])) == 1
-    with pytest.raises(StoreError, match="unknown node"):
+    with pytest.raises(NotFound, match="unknown node"):
         world.add_edge(Edge("importer", "OWNED_BY", "ghost", statement.id))
 
 
@@ -454,7 +455,7 @@ def test_conflicts_open_list_and_resolve(world):
     assert world.list_conflicts() == [] and world.conflicts_of([a.id]) == {}
     assert [c.id for c in world.list_conflicts(open_only=False)] == [conflict.id]
     assert world.get_statement(a.id).active  # statuses are the caller's decision
-    with pytest.raises(StoreError, match="unknown conflict"):
+    with pytest.raises(NotFound, match="unknown conflict"):
         world.resolve_conflict(77, None)
     with pytest.raises(StoreError, match="at least two"):
         world.open_conflict("contradiction", [a.id])

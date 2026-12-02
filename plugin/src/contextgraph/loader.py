@@ -20,10 +20,11 @@ from pathlib import Path
 
 from .constants import SOURCE_HUMAN, SOURCES
 from .documents import write_document
+from .errors import ContextGraphError, Invalid, NotFound
 from .graph import Graph
 from .placement import NodeRef
 from .text import as_text, parse_time
-from .writer import Proposal, ProposalError
+from .writer import Proposal
 
 _ORDER = {"node": 0, "document": 1, "statement": 2}
 _MAX_ERRORS = 30
@@ -34,27 +35,28 @@ def load_jsonl(graph: Graph, path: str | Path) -> dict:
     source = Path(path).expanduser()
     files = sorted(source.glob("*.jsonl")) if source.is_dir() else [source]
     if not files or not all(f.is_file() for f in files):
-        raise LookupError(f"no JSONL file at {path}")
+        raise NotFound(f"no JSONL file at {path}")
     tally = {"nodes": 0, "documents": 0, "statements": 0, "merged": 0, "superseded": 0, "conflicts": 0, "rejected": 0, "refused": 0, "errors": []}
     records: list[tuple[int, str, int, dict]] = []
     for file in files:
-        for number, line in enumerate(file.read_text(encoding="utf-8").splitlines(), 1):
+        for number, line in enumerate(_lines(file), 1):
             if not line.strip():
                 continue
             try:
                 record = json.loads(line)
-                kind = record.get("type") if isinstance(record, dict) else None
-                if kind not in _ORDER:
-                    raise ValueError(f"unknown record type {kind!r}")
             except ValueError as error:
                 _error(tally, file, number, error)
+                continue
+            kind = record.get("type") if isinstance(record, dict) else None
+            if kind not in _ORDER:
+                _error(tally, file, number, f"unknown record type {kind!r}")
                 continue
             records.append((_ORDER[kind], file.name, number, record))
     records.sort(key=lambda r: r[0])
     for _, file_name, number, record in _parents_first(graph, records):
         try:
             _load_record(graph, record, tally)
-        except (ValueError, LookupError, ProposalError) as error:
+        except ContextGraphError as error:
             _error(tally, file_name, number, error)
     graph.store.log("loaded", {key: value for key, value in tally.items() if key != "errors"})
     return tally
@@ -89,7 +91,15 @@ def _names(*, parent: str, name: str) -> bool:
     return bool(parent_words) and name_words[: len(parent_words)] == parent_words
 
 
-def _error(tally: dict, file: object, line: int, error: Exception) -> None:
+def _lines(file: Path) -> list[str]:
+    """A file that cannot be read is the caller's mistake, not a defect of the loader."""
+    try:
+        return file.read_text(encoding="utf-8").splitlines()
+    except (OSError, UnicodeDecodeError) as error:
+        raise Invalid(f"cannot read {file}: {error}") from None
+
+
+def _error(tally: dict, file: object, line: int, error: object) -> None:
     if len(tally["errors"]) < _MAX_ERRORS:
         tally["errors"].append(f"{getattr(file, 'name', file)}:{line}: {error}")
 
@@ -100,14 +110,14 @@ def _load_record(graph: Graph, record: dict, tally: dict) -> None:
     if kind == "node":
         name = as_text(record.get("name"))
         if not name:
-            raise ValueError("a node needs a name")
+            raise Invalid("a node needs a name")
         placer = graph.placer
         resolution = placer.resolve(
             NodeRef((name,), as_text(record.get("node_type")).lower() or None, as_text(record.get("parent")) or None),
             focus=focus,
         )
         if resolution.type is None:
-            raise ValueError(resolution.error or "node could not be placed")
+            raise Invalid(resolution.error or "node could not be placed")
         node = placer.commit(resolution)
         aliases = [as_text(a) for a in record.get("aliases") or [] if as_text(a)]
         if aliases:
@@ -126,7 +136,7 @@ def _load_record(graph: Graph, record: dict, tally: dict) -> None:
     else:
         source = as_text(record.get("source")).lower() or SOURCE_HUMAN
         if source not in SOURCES:
-            raise ValueError(f"unknown source {source!r}")
+            raise Invalid(f"unknown source {source!r}")
         proposal = Proposal.from_raw({**record, "type": record.get("node_type")})
         result = graph.writer.write(
             proposal,
@@ -138,7 +148,7 @@ def _load_record(graph: Graph, record: dict, tally: dict) -> None:
         )
         if result.outcome == "refused":
             tally["refused"] += 1
-            raise ValueError(result.reason)
+            raise Invalid(result.reason)
         tally["statements"] += 1
         if result.outcome in ("merged", "superseded", "rejected"):
             tally[result.outcome] += 1

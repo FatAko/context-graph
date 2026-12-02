@@ -7,6 +7,7 @@ import pytest
 from contextgraph import paths, templates
 from contextgraph.config import ConfigError, load_global_config, load_graph_files, read_repo_file
 from contextgraph.config.ontology import split_view
+from contextgraph.errors import Invalid
 from helpers import ONTOLOGY, SCAFFOLD, edit, write_graph
 
 
@@ -426,7 +427,7 @@ def test_create_graph_never_overwrites(cg_home):
     templates.create_graph("demo")
     with pytest.raises(templates.GraphExists):
         templates.create_graph("demo")
-    with pytest.raises(ValueError, match="unknown template"):
+    with pytest.raises(Invalid, match="unknown template"):
         templates.create_graph("other", "nope")
-    with pytest.raises(ValueError, match="invalid graph name"):
+    with pytest.raises(Invalid, match="invalid graph name"):
         templates.create_graph("../evil")
