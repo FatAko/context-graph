@@ -1,0 +1,908 @@
+{
+ "model": "claude-sonnet-5-5",
+ "seed": 20261202,
+ "dropped": 0,
+ "dev": [
+  {
+   "id": 0,
+   "kind": "change",
+   "thing": "Tax Engine",
+   "property": "Line Length",
+   "current": "100",
+   "other": "80",
+   "language": "en",
+   "text": "Heads up: we trimmed the Tax Engine line length down to 80 characters after yesterday's style review, so wrap accordingly."
+  },
+  {
+   "id": 1,
+   "kind": "doubt",
+   "thing": "Rate Limiter",
+   "property": "Command (Build)",
+   "current": "npm run build",
+   "other": "make build",
+   "language": "de",
+   "text": "Ist der Build-Befehl beim Rate Limiter eigentlich make build? Ich bin mir gerade nicht sicher, korrigier mich bitte."
+  },
+  {
+   "id": 2,
+   "kind": "aside",
+   "thing": "Importer",
+   "property": "Package Manager",
+   "current": "pnpm",
+   "other": "poetry",
+   "language": "en",
+   "text": "Someone suggested we move to poetry for the Importer, but we're sticking with pnpm for installing dependencies there."
+  },
+  {
+   "id": 6,
+   "kind": "change",
+   "thing": "Search Indexer",
+   "property": "Package Manager",
+   "current": "pnpm",
+   "other": "uv",
+   "language": "en",
+   "text": "Search Indexer installs its dependencies with uv now - we migrated it over this week."
+  },
+  {
+   "id": 7,
+   "kind": "doubt",
+   "thing": "Search Indexer",
+   "property": "Comment Language",
+   "current": "French",
+   "other": "English",
+   "language": "en",
+   "text": "I think the Search Indexer comments might be in English? Not totally sure, can you check before writing docstrings?"
+  },
+  {
+   "id": 8,
+   "kind": "aside",
+   "thing": "Notifier",
+   "property": "Database",
+   "current": "MySQL 8",
+   "other": "MongoDB 7",
+   "language": "en",
+   "text": "We looked at MongoDB 7 for the Notifier, but it stays on MySQL 8 instead."
+  },
+  {
+   "id": 12,
+   "kind": "change",
+   "thing": "Search Indexer",
+   "property": "Package Manager",
+   "current": "pnpm",
+   "other": "uv",
+   "language": "de",
+   "text": "Beim Search Indexer installieren wir die Abhängigkeiten jetzt mit uv, pnpm ist komplett rausgeflogen."
+  },
+  {
+   "id": 13,
+   "kind": "doubt",
+   "thing": "Search Indexer",
+   "property": "Package Manager",
+   "current": "pip",
+   "other": "poetry",
+   "language": "en",
+   "text": "Does the Search Indexer use poetry for dependencies? I vaguely remember someone mentioning it, but I'm honestly not sure."
+  },
+  {
+   "id": 14,
+   "kind": "aside",
+   "thing": "Billing API",
+   "property": "Command (Build)",
+   "current": "npm run build",
+   "other": "make build",
+   "language": "en",
+   "text": "Billing API still builds with npm run build; make build was suggested instead, but nobody saw a good reason to change it."
+  },
+  {
+   "id": 18,
+   "kind": "change",
+   "thing": "Notifier",
+   "property": "Line Length",
+   "current": "120",
+   "other": "100",
+   "language": "de",
+   "text": "Notifier: maximale Zeilenlänge ist jetzt 100, die Config ist schon angepasst."
+  },
+  {
+   "id": 19,
+   "kind": "doubt",
+   "thing": "Report Engine",
+   "property": "Command (Build)",
+   "current": "make build",
+   "other": "just build",
+   "language": "de",
+   "text": "Ist der Build-Befehl bei der Report Engine eigentlich just build? Bin mir gerade echt nicht sicher."
+  },
+  {
+   "id": 20,
+   "kind": "aside",
+   "thing": "Search Indexer",
+   "property": "Coverage",
+   "current": "95",
+   "other": "90",
+   "language": "en",
+   "text": "Coverage for Search Indexer stays at 95; a few people wanted to move to 90, but that got shot down."
+  },
+  {
+   "id": 24,
+   "kind": "change",
+   "thing": "Auth Service",
+   "property": "Runtime",
+   "current": "Python 3.13",
+   "other": "Go 1.23",
+   "language": "en",
+   "text": "Heads up: the Auth Service rewrite landed last week, it's running on Go 1.23 now, so the old interpreter setup is gone."
+  },
+  {
+   "id": 25,
+   "kind": "doubt",
+   "thing": "Audit Log",
+   "property": "Runtime",
+   "current": "Python 3.13",
+   "other": "Python 3.12",
+   "language": "en",
+   "text": "Is Audit Log still on Python 3.12? I vaguely remember seeing that somewhere but I'm honestly not sure."
+  },
+  {
+   "id": 26,
+   "kind": "aside",
+   "thing": "Audit Log",
+   "property": "Coverage",
+   "current": "90",
+   "other": "80",
+   "language": "en",
+   "text": "Someone pitched dropping Audit Log coverage to 80, but we're keeping it at 90 instead, no exceptions for this one."
+  },
+  {
+   "id": 30,
+   "kind": "change",
+   "thing": "Importer",
+   "property": "Test Framework",
+   "current": "nose2",
+   "other": "unittest",
+   "language": "en",
+   "text": "We rewrote the Importer suite over the weekend, all tests are plain unittest now."
+  },
+  {
+   "id": 31,
+   "kind": "doubt",
+   "thing": "Report Engine",
+   "property": "Line Length",
+   "current": "80",
+   "other": "100",
+   "language": "de",
+   "text": "Hatte Report Engine nicht eine Zeilenlänge von 100? Bin mir da gerade echt unsicher."
+  },
+  {
+   "id": 32,
+   "kind": "aside",
+   "thing": "Importer",
+   "property": "Line Length",
+   "current": "120",
+   "other": "100",
+   "language": "en",
+   "text": "For Importer we talked about trimming lines to 100, but no, it stays 120, nobody wants to move to a tighter limit."
+  },
+  {
+   "id": 36,
+   "kind": "change",
+   "thing": "Report Engine",
+   "property": "Commit Format",
+   "current": "ticket id as prefix",
+   "other": "Conventional Commits",
+   "language": "de",
+   "text": "Für die Report Engine haben wir die Commit-Messages letzte Woche auf Conventional Commits umgestellt, das Ticket-Präfix vorne ist damit raus."
+  },
+  {
+   "id": 37,
+   "kind": "doubt",
+   "thing": "Importer",
+   "property": "Coverage",
+   "current": "95",
+   "other": "85",
+   "language": "en",
+   "text": "Wasn't the coverage requirement for Importer lowered to 85 at some point? Or am I misremembering that?"
+  },
+  {
+   "id": 38,
+   "kind": "aside",
+   "thing": "Image Resizer",
+   "property": "Branch Scheme",
+   "current": "trunk-based with short-lived branches",
+   "other": "git flow",
+   "language": "en",
+   "text": "Someone suggested we switch Image Resizer to git flow, but we're sticking with trunk-based with short-lived branches."
+  },
+  {
+   "id": 42,
+   "kind": "change",
+   "thing": "Tax Engine",
+   "property": "Test Framework",
+   "current": "nose2",
+   "other": "unittest",
+   "language": "de",
+   "text": "Die Tests in der Tax Engine sind inzwischen komplett auf unittest umgeschrieben, das Thema ist durch."
+  },
+  {
+   "id": 43,
+   "kind": "doubt",
+   "thing": "Audit Log",
+   "property": "Database",
+   "current": "MongoDB 7",
+   "other": "PostgreSQL 16",
+   "language": "de",
+   "text": "Läuft das Audit Log nicht auf PostgreSQL 16? Oder verwechsel ich das gerade mit was anderem?"
+  },
+  {
+   "id": 44,
+   "kind": "aside",
+   "thing": "Billing API",
+   "property": "Package Manager",
+   "current": "pnpm",
+   "other": "poetry",
+   "language": "en",
+   "text": "Billing API stays on pnpm; poetry came up in the discussion but nobody actually wants to move to it."
+  },
+  {
+   "id": 48,
+   "kind": "change",
+   "thing": "Scheduler",
+   "property": "Runtime",
+   "current": "Python 3.12",
+   "other": "Node 22",
+   "language": "en",
+   "text": "Heads up, the Scheduler got ported over last sprint and runs on Node 22 now."
+  },
+  {
+   "id": 49,
+   "kind": "doubt",
+   "thing": "Tax Engine",
+   "property": "Package Manager",
+   "current": "pnpm",
+   "other": "uv",
+   "language": "de",
+   "text": "Nutzt die Tax Engine eigentlich uv für die Dependencies? Bin mir gerade echt nicht sicher."
+  },
+  {
+   "id": 50,
+   "kind": "aside",
+   "thing": "Importer",
+   "property": "Coverage",
+   "current": "90",
+   "other": "85",
+   "language": "en",
+   "text": "Someone wanted to drop the Importer coverage bar to 85 instead, but we're keeping it at 90."
+  },
+  {
+   "id": 54,
+   "kind": "change",
+   "thing": "Auth Service",
+   "property": "Line Length",
+   "current": "88",
+   "other": "100",
+   "language": "de",
+   "text": "Beim Auth Service haben wir die maximale Zeilenlänge auf 100 hochgesetzt, ist schon gemergt."
+  },
+  {
+   "id": 55,
+   "kind": "doubt",
+   "thing": "Importer",
+   "property": "Formatter",
+   "current": "autopep8",
+   "other": "ruff format",
+   "language": "de",
+   "text": "Wird im Importer ruff format verwendet, oder verwechsle ich das gerade mit einem anderen Repo?"
+  },
+  {
+   "id": 56,
+   "kind": "aside",
+   "thing": "Importer",
+   "property": "Naming (Functions)",
+   "current": "camelCase",
+   "other": "snake_case",
+   "language": "en",
+   "text": "For the Importer we talked about snake_case for functions instead, but nope, camelCase stays."
+  },
+  {
+   "id": 60,
+   "kind": "change",
+   "thing": "Image Resizer",
+   "property": "Naming (Files)",
+   "current": "lowercase without separators",
+   "other": "kebab-case",
+   "language": "en",
+   "text": "Heads up: we renamed all the Image Resizer files last sprint, they're kebab-case now across the board."
+  },
+  {
+   "id": 61,
+   "kind": "doubt",
+   "thing": "Scheduler",
+   "property": "Formatter",
+   "current": "ruff format",
+   "other": "yapf",
+   "language": "en",
+   "text": "Is the Scheduler using yapf for formatting? I might be mixing it up with another repo."
+  },
+  {
+   "id": 62,
+   "kind": "aside",
+   "thing": "Notifier",
+   "property": "Command (Test)",
+   "current": "just test",
+   "other": "make test",
+   "language": "en",
+   "text": "Someone suggested make test for the Notifier, but we're sticking with just test, no switch planned."
+  },
+  {
+   "id": 66,
+   "kind": "change",
+   "thing": "Image Resizer",
+   "property": "Indentation",
+   "current": "tabs",
+   "other": "4 spaces",
+   "language": "en",
+   "text": "Image Resizer got reformatted yesterday - indentation is 4 spaces everywhere now."
+  },
+  {
+   "id": 67,
+   "kind": "doubt",
+   "thing": "Search Indexer",
+   "property": "Runtime",
+   "current": "Node 22",
+   "other": "Python 3.13",
+   "language": "en",
+   "text": "Search Indexer runs on Python 3.13, right? Or was that a different service?"
+  },
+  {
+   "id": 68,
+   "kind": "aside",
+   "thing": "Billing API",
+   "property": "Branch Scheme",
+   "current": "feature/<ticket> branches off main",
+   "other": "trunk-based with short-lived branches",
+   "language": "en",
+   "text": "We talked about a move to trunk-based with short-lived branches for Billing API, but feature/<ticket> branches off main remains the scheme."
+  },
+  {
+   "id": 72,
+   "kind": "change",
+   "thing": "Tax Engine",
+   "property": "Command (Test)",
+   "current": "make test",
+   "other": "tox",
+   "language": "de",
+   "text": "Kurzes Update: Die Tests für Tax Engine laufen inzwischen über tox, das haben wir gestern im Repo umgestellt."
+  },
+  {
+   "id": 73,
+   "kind": "doubt",
+   "thing": "Importer",
+   "property": "Comment Language",
+   "current": "French",
+   "other": "German",
+   "language": "de",
+   "text": "Sind die Kommentare im Importer eigentlich auf German? Ich hab das irgendwie so im Kopf, bin mir aber echt nicht sicher."
+  },
+  {
+   "id": 74,
+   "kind": "aside",
+   "thing": "Tax Engine",
+   "property": "Package Manager",
+   "current": "poetry",
+   "other": "pip",
+   "language": "en",
+   "text": "Someone asked about using pip instead for Tax Engine, but we're keeping poetry - the lockfile workflow is too useful to drop."
+  },
+  {
+   "id": 78,
+   "kind": "change",
+   "thing": "Audit Log",
+   "property": "Coverage",
+   "current": "90",
+   "other": "95",
+   "language": "en",
+   "text": "FYI we bumped the coverage bar for Audit Log to 95 percent, CI enforces it as of this morning."
+  },
+  {
+   "id": 79,
+   "kind": "doubt",
+   "thing": "Importer",
+   "property": "Command (Test)",
+   "current": "make test",
+   "other": "just test",
+   "language": "en",
+   "text": "Is the test command for Importer just test now? Not sure, I may have dreamt that."
+  },
+  {
+   "id": 80,
+   "kind": "aside",
+   "thing": "Audit Log",
+   "property": "Naming (Files)",
+   "current": "snake_case",
+   "other": "kebab-case",
+   "language": "de",
+   "text": "Für Audit Log hatte jemand kebab-case statt snake_case vorgeschlagen, aber wir bleiben bei snake_case für die Dateinamen."
+  },
+  {
+   "id": 84,
+   "kind": "change",
+   "thing": "Scheduler",
+   "property": "Command (Build)",
+   "current": "just build",
+   "other": "make build",
+   "language": "de",
+   "text": "Beim Scheduler bauen wir inzwischen mit make build, das Justfile haben wir rausgeworfen."
+  },
+  {
+   "id": 85,
+   "kind": "doubt",
+   "thing": "Report Engine",
+   "property": "Command (Build)",
+   "current": "just build",
+   "other": "npm run build",
+   "language": "en",
+   "text": "Is the Report Engine built with npm run build? I might be mixing it up with another repo."
+  },
+  {
+   "id": 86,
+   "kind": "aside",
+   "thing": "Rate Limiter",
+   "property": "Naming (Functions)",
+   "current": "PascalCase",
+   "other": "snake_case",
+   "language": "en",
+   "text": "Someone wanted to switch the Rate Limiter functions to snake_case, but we're keeping PascalCase like everywhere else."
+  },
+  {
+   "id": 90,
+   "kind": "change",
+   "thing": "Auth Service",
+   "property": "Indentation",
+   "current": "tabs",
+   "other": "4 spaces",
+   "language": "en",
+   "text": "Reformatted Auth Service last night, everything is 4 spaces now and the linter enforces it."
+  },
+  {
+   "id": 91,
+   "kind": "doubt",
+   "thing": "Scheduler",
+   "property": "Naming (Files)",
+   "current": "lowercase without separators",
+   "other": "snake_case",
+   "language": "en",
+   "text": "Scheduler file names are snake_case, right? Or am I thinking of a different service?"
+  },
+  {
+   "id": 92,
+   "kind": "aside",
+   "thing": "Billing API",
+   "property": "Naming (Functions)",
+   "current": "camelCase",
+   "other": "PascalCase",
+   "language": "en",
+   "text": "Billing API keeps camelCase for functions; PascalCase came up instead, but nobody wanted the churn."
+  },
+  {
+   "id": 96,
+   "kind": "change",
+   "thing": "Report Engine",
+   "property": "Command (Build)",
+   "current": "make build",
+   "other": "just build",
+   "language": "en",
+   "text": "Heads up, Report Engine builds with just build now — the Makefile got ripped out last week."
+  },
+  {
+   "id": 97,
+   "kind": "doubt",
+   "thing": "Web Client",
+   "property": "Command (Build)",
+   "current": "make build",
+   "other": "just build",
+   "language": "en",
+   "text": "Is the Web Client built with just build these days? I might be mixing it up with another repo."
+  },
+  {
+   "id": 98,
+   "kind": "aside",
+   "thing": "Importer",
+   "property": "Commit Format",
+   "current": "Conventional Commits",
+   "other": "imperative subject under 50 characters",
+   "language": "de",
+   "text": "Für den Importer bleiben wir bei Conventional Commits – imperative subject under 50 characters statt Typ-Präfix wurde zwar vorgeschlagen, aber abgelehnt."
+  },
+  {
+   "id": 102,
+   "kind": "change",
+   "thing": "Tax Engine",
+   "property": "Runtime",
+   "current": "Python 3.13",
+   "other": "Python 3.12",
+   "language": "en",
+   "text": "Tax Engine got pinned down to Python 3.12 — the deploy images were rebuilt with it this morning."
+  },
+  {
+   "id": 103,
+   "kind": "doubt",
+   "thing": "Rate Limiter",
+   "property": "Formatter",
+   "current": "autopep8",
+   "other": "ruff format",
+   "language": "en",
+   "text": "Wait, does Rate Limiter use ruff format? I thought so, but I could easily be wrong."
+  },
+  {
+   "id": 104,
+   "kind": "aside",
+   "thing": "Importer",
+   "property": "Command (Build)",
+   "current": "just build",
+   "other": "make build",
+   "language": "en",
+   "text": "We talked about going back to make build for the Importer, but it stays just build instead."
+  },
+  {
+   "id": 108,
+   "kind": "change",
+   "thing": "Rate Limiter",
+   "property": "Package Manager",
+   "current": "pip",
+   "other": "poetry",
+   "language": "en",
+   "text": "Heads up: Rate Limiter dependencies get installed with poetry now, I converted the requirements over to a pyproject yesterday."
+  },
+  {
+   "id": 109,
+   "kind": "doubt",
+   "thing": "Importer",
+   "property": "Command (Build)",
+   "current": "make build",
+   "other": "just build",
+   "language": "en",
+   "text": "Is the build for Importer done with just build these days? I might be mixing it up with another repo."
+  },
+  {
+   "id": 110,
+   "kind": "aside",
+   "thing": "Importer",
+   "property": "Formatter",
+   "current": "black",
+   "other": "ruff format",
+   "language": "de",
+   "text": "Für den Importer hatten wir kurz überlegt, ruff format statt black zu nehmen, aber wir bleiben bei black."
+  },
+  {
+   "id": 114,
+   "kind": "change",
+   "thing": "Tax Engine",
+   "property": "Indentation",
+   "current": "2 spaces",
+   "other": "tabs",
+   "language": "en",
+   "text": "Tax Engine is on tabs now, I reindented the whole codebase and pushed it an hour ago."
+  },
+  {
+   "id": 115,
+   "kind": "doubt",
+   "thing": "Rate Limiter",
+   "property": "Indentation",
+   "current": "4 spaces",
+   "other": "tabs",
+   "language": "en",
+   "text": "Wait, does Rate Limiter use tabs for indentation? I thought I saw that somewhere but could be wrong."
+  },
+  {
+   "id": 116,
+   "kind": "aside",
+   "thing": "Scheduler",
+   "property": "Formatter",
+   "current": "yapf",
+   "other": "autopep8",
+   "language": "en",
+   "text": "Scheduler stays on yapf; autopep8 was floated instead, but nobody felt it was worth the churn."
+  },
+  {
+   "id": 120,
+   "kind": "change",
+   "thing": "Billing API",
+   "property": "Indentation",
+   "current": "tabs",
+   "other": "3 spaces",
+   "language": "en",
+   "text": "Heads up, we reformatted the whole Billing API last week. It's 3 spaces everywhere now and the tabs are gone."
+  },
+  {
+   "id": 121,
+   "kind": "doubt",
+   "thing": "Auth Service",
+   "property": "Test Framework",
+   "current": "unittest",
+   "other": "nose2",
+   "language": "en",
+   "text": "Is Auth Service using nose2 for its tests? I might be mixing it up with another repo."
+  },
+  {
+   "id": 122,
+   "kind": "aside",
+   "thing": "Billing API",
+   "property": "Command (Build)",
+   "current": "just build",
+   "other": "npm run build",
+   "language": "de",
+   "text": "Für die Billing API bleibt es bei just build. Jemand wollte stattdessen npm run build, aber das haben wir verworfen."
+  },
+  {
+   "id": 126,
+   "kind": "change",
+   "thing": "Billing API",
+   "property": "Coverage",
+   "current": "95",
+   "other": "85",
+   "language": "en",
+   "text": "FYI, the Billing API coverage requirement got lowered to 85 after yesterday's review."
+  },
+  {
+   "id": 127,
+   "kind": "doubt",
+   "thing": "Report Engine",
+   "property": "Formatter",
+   "current": "autopep8",
+   "other": "black",
+   "language": "en",
+   "text": "Report Engine is formatted with black, right? Or am I thinking of a different project?"
+  },
+  {
+   "id": 128,
+   "kind": "aside",
+   "thing": "Rate Limiter",
+   "property": "Line Length",
+   "current": "80",
+   "other": "120",
+   "language": "en",
+   "text": "Rate Limiter keeps the 80 character limit. I'd have loved to move to 120, but that's not happening."
+  },
+  {
+   "id": 132,
+   "kind": "change",
+   "thing": "Tax Engine",
+   "property": "Commit Format",
+   "current": "Conventional Commits",
+   "other": "imperative subject under 50 characters",
+   "language": "de",
+   "text": "Kurze Info: Beim Tax Engine schreiben wir Commit-Messages jetzt als imperative subject under 50 characters, das Team hat das so beschlossen."
+  },
+  {
+   "id": 133,
+   "kind": "doubt",
+   "thing": "Report Engine",
+   "property": "Indentation",
+   "current": "4 spaces",
+   "other": "tabs",
+   "language": "en",
+   "text": "Wait, does Report Engine use tabs for indentation? I might be mixing it up with another repo."
+  },
+  {
+   "id": 134,
+   "kind": "aside",
+   "thing": "Importer",
+   "property": "Naming (Files)",
+   "current": "snake_case",
+   "other": "kebab-case",
+   "language": "en",
+   "text": "Someone suggested kebab-case for the Importer file names, but we're keeping snake_case instead of renaming everything."
+  },
+  {
+   "id": 138,
+   "kind": "change",
+   "thing": "Rate Limiter",
+   "property": "Line Length",
+   "current": "88",
+   "other": "120",
+   "language": "en",
+   "text": "The max line length for Rate Limiter is 120 now, the config change got merged."
+  },
+  {
+   "id": 139,
+   "kind": "doubt",
+   "thing": "Scheduler",
+   "property": "Runtime",
+   "current": "Python 3.13",
+   "other": "Go 1.23",
+   "language": "de",
+   "text": "Ich meine, der Scheduler wäre auf Go 1.23, oder verwechsle ich das gerade? Kann das jemand bestätigen?"
+  },
+  {
+   "id": 140,
+   "kind": "aside",
+   "thing": "Scheduler",
+   "property": "Runtime",
+   "current": "Python 3.13",
+   "other": "Node 22",
+   "language": "en",
+   "text": "I'd have loved to switch Scheduler to Node 22, but it's staying on Python 3.13."
+  },
+  {
+   "id": 144,
+   "kind": "change",
+   "thing": "Audit Log",
+   "property": "Coverage",
+   "current": "85",
+   "other": "80",
+   "language": "en",
+   "text": "We dropped the Audit Log coverage requirement to 80; CI is enforcing that number now."
+  },
+  {
+   "id": 145,
+   "kind": "doubt",
+   "thing": "Scheduler",
+   "property": "Database",
+   "current": "SQLite",
+   "other": "MySQL 8",
+   "language": "de",
+   "text": "Läuft der Scheduler eigentlich auf MySQL 8? Hab das irgendwie im Kopf, bin mir aber gar nicht sicher."
+  },
+  {
+   "id": 146,
+   "kind": "aside",
+   "thing": "Importer",
+   "property": "Naming (Functions)",
+   "current": "camelCase",
+   "other": "PascalCase",
+   "language": "de",
+   "text": "Im Importer bleiben Funktionsnamen in camelCase. Jemand wollte stattdessen PascalCase, das haben wir aber abgelehnt."
+  },
+  {
+   "id": 150,
+   "kind": "change",
+   "thing": "Rate Limiter",
+   "property": "Command (Build)",
+   "current": "just build",
+   "other": "make build",
+   "language": "en",
+   "text": "Rate Limiter builds go through make build now. I rewrote the CI step and removed the justfile."
+  },
+  {
+   "id": 151,
+   "kind": "doubt",
+   "thing": "Rate Limiter",
+   "property": "Coverage",
+   "current": "85",
+   "other": "90",
+   "language": "en",
+   "text": "Isn't the Rate Limiter coverage target 90? Could be misremembering that one."
+  },
+  {
+   "id": 152,
+   "kind": "aside",
+   "thing": "Search Indexer",
+   "property": "Indentation",
+   "current": "2 spaces",
+   "other": "4 spaces",
+   "language": "en",
+   "text": "Search Indexer stays on 2 spaces. I'd have liked 4 spaces instead, but the team voted it down."
+  },
+  {
+   "id": 156,
+   "kind": "change",
+   "thing": "Tax Engine",
+   "property": "Package Manager",
+   "current": "pip",
+   "other": "pnpm",
+   "language": "en",
+   "text": "Heads up: Tax Engine dependencies get installed with pnpm now, we ripped out the old setup yesterday."
+  },
+  {
+   "id": 157,
+   "kind": "doubt",
+   "thing": "Importer",
+   "property": "Coverage",
+   "current": "95",
+   "other": "90",
+   "language": "de",
+   "text": "Kurze Frage zum Importer: war die geforderte Coverage nicht 90 Prozent? Bin mir da gerade echt unsicher."
+  },
+  {
+   "id": 158,
+   "kind": "aside",
+   "thing": "Tax Engine",
+   "property": "Command (Build)",
+   "current": "make build",
+   "other": "just build",
+   "language": "en",
+   "text": "Someone suggested we switch the Tax Engine build to just build, but we're keeping make build as is."
+  },
+  {
+   "id": 162,
+   "kind": "change",
+   "thing": "Rate Limiter",
+   "property": "Command (Build)",
+   "current": "make build",
+   "other": "npm run build",
+   "language": "de",
+   "text": "Rate Limiter wird mittlerweile mit npm run build gebaut, das alte Target ist raus."
+  },
+  {
+   "id": 163,
+   "kind": "doubt",
+   "thing": "Web Client",
+   "property": "Line Length",
+   "current": "88",
+   "other": "80",
+   "language": "de",
+   "text": "Hm, die maximale Zeilenlänge im Web Client war doch 80, oder? Ganz sicher bin ich nicht."
+  },
+  {
+   "id": 164,
+   "kind": "aside",
+   "thing": "Audit Log",
+   "property": "Naming (Functions)",
+   "current": "PascalCase",
+   "other": "camelCase",
+   "language": "en",
+   "text": "For Audit Log functions we talked about camelCase, but we're staying with PascalCase; nothing will switch there."
+  },
+  {
+   "id": 168,
+   "kind": "change",
+   "thing": "Scheduler",
+   "property": "Database",
+   "current": "PostgreSQL 16",
+   "other": "SQLite",
+   "language": "en",
+   "text": "Heads up: the Scheduler got ported over to SQLite last week, so it's running on SQLite now for everything."
+  },
+  {
+   "id": 169,
+   "kind": "doubt",
+   "thing": "Image Resizer",
+   "property": "Branch Scheme",
+   "current": "trunk-based with short-lived branches",
+   "other": "git flow",
+   "language": "en",
+   "text": "Is the Image Resizer using git flow? I might be mixing it up with another repo, not totally sure."
+  },
+  {
+   "id": 170,
+   "kind": "aside",
+   "thing": "Rate Limiter",
+   "property": "Database",
+   "current": "PostgreSQL 16",
+   "other": "MySQL 8",
+   "language": "en",
+   "text": "We looked at MySQL 8 for the Rate Limiter, but it stays on PostgreSQL 16 instead - no reason to churn."
+  },
+  {
+   "id": 174,
+   "kind": "change",
+   "thing": "Image Resizer",
+   "property": "Comment Language",
+   "current": "German",
+   "other": "French",
+   "language": "en",
+   "text": "FYI, comments and docstrings in Image Resizer are written in French these days - we rewrote all of them."
+  },
+  {
+   "id": 175,
+   "kind": "doubt",
+   "thing": "Importer",
+   "property": "Test Framework",
+   "current": "nose2",
+   "other": "pytest",
+   "language": "en",
+   "text": "Does the Importer use pytest for its tests? I think so, but honestly I haven't checked."
+  },
+  {
+   "id": 176,
+   "kind": "aside",
+   "thing": "Web Client",
+   "property": "Package Manager",
+   "current": "poetry",
+   "other": "uv",
+   "language": "en",
+   "text": "I'd have liked uv for the Web Client, but we're not going to switch; poetry it is."
+  }
+ ],
+ "held_out": "W3siaWQiOiAzLCAia2luZCI6ICJjaGFuZ2UiLCAidGhpbmciOiAiQmlsbGluZyBBUEkiLCAicHJvcGVydHkiOiAiQ29tbWVudCBMYW5ndWFnZSIsICJjdXJyZW50IjogIkVuZ2xpc2giLCAib3RoZXIiOiAiRnJlbmNoIiwgImxhbmd1YWdlIjogImVuIiwgInRleHQiOiAiRllJIHRoZSBCaWxsaW5nIEFQSSBjb21tZW50cyBhbmQgZG9jc3RyaW5ncyBhcmUgd3JpdHRlbiBpbiBGcmVuY2ggbm93LCBwZXIgdGhlIHRlYW0ncyBhZ3JlZW1lbnQgbGFzdCBzcHJpbnQuIn0sIHsiaWQiOiA0LCAia2luZCI6ICJkb3VidCIsICJ0aGluZyI6ICJJbWFnZSBSZXNpemVyIiwgInByb3BlcnR5IjogIkNvbW1lbnQgTGFuZ3VhZ2UiLCAiY3VycmVudCI6ICJHZXJtYW4iLCAib3RoZXIiOiAiRnJlbmNoIiwgImxhbmd1YWdlIjogImVuIiwgInRleHQiOiAiV2FpdCwgYXJlIHRoZSBJbWFnZSBSZXNpemVyIGNvbW1lbnRzIHN1cHBvc2VkIHRvIGJlIGluIEZyZW5jaD8gSSBtaWdodCBiZSBtaXhpbmcgaXQgdXAgd2l0aCBhbm90aGVyIHJlcG8uIn0sIHsiaWQiOiA1LCAia2luZCI6ICJhc2lkZSIsICJ0aGluZyI6ICJOb3RpZmllciIsICJwcm9wZXJ0eSI6ICJDb21taXQgRm9ybWF0IiwgImN1cnJlbnQiOiAidGlja2V0IGlkIGFzIHByZWZpeCIsICJvdGhlciI6ICJDb252ZW50aW9uYWwgQ29tbWl0cyIsICJsYW5ndWFnZSI6ICJlbiIsICJ0ZXh0IjogIkZvciBOb3RpZmllciBjb21taXRzLCBrZWVwIHVzaW5nIHRpY2tldCBpZCBhcyBwcmVmaXg7IENvbnZlbnRpb25hbCBDb21taXRzIGNhbWUgdXAsIGJ1dCB3ZSBkZWNpZGVkIGFnYWluc3QgYSBzd2l0Y2guIn0sIHsiaWQiOiA5LCAia2luZCI6ICJjaGFuZ2UiLCAidGhpbmciOiAiU2NoZWR1bGVyIiwgInByb3BlcnR5IjogIlRlc3QgRnJhbWV3b3JrIiwgImN1cnJlbnQiOiAidW5pdHRlc3QiLCAib3RoZXIiOiAibm9zZTIiLCAibGFuZ3VhZ2UiOiAiZW4iLCAidGV4dCI6ICJTY2hlZHVsZXIgdGVzdHMgYXJlIHdyaXR0ZW4gd2l0aCBub3NlMiBub3c7IHdlIHBvcnRlZCB0aGUgd2hvbGUgc3VpdGUgb3ZlciBvbiBNb25kYXkuIn0sIHsiaWQiOiAxMCwgImtpbmQiOiAiZG91YnQiLCAidGhpbmciOiAiU2VhcmNoIEluZGV4ZXIiLCAicHJvcGVydHkiOiAiRm9ybWF0dGVyIiwgImN1cnJlbnQiOiAieWFwZiIsICJvdGhlciI6ICJydWZmIGZvcm1hdCIsICJsYW5ndWFnZSI6ICJlbiIsICJ0ZXh0IjogIklzIHRoZSBTZWFyY2ggSW5kZXhlciBmb3JtYXR0ZXIgcnVmZiBmb3JtYXQsIG9yIGFtIEkgbWlzcmVtZW1iZXJpbmc/IERvbid0IHdhbnQgdG8gcmVmb3JtYXQgZXZlcnl0aGluZyB3aXRoIHRoZSB3cm9uZyB0b29sLiJ9LCB7ImlkIjogMTEsICJraW5kIjogImFzaWRlIiwgInRoaW5nIjogIkF1dGggU2VydmljZSIsICJwcm9wZXJ0eSI6ICJDb3ZlcmFnZSIsICJjdXJyZW50IjogIjk1IiwgIm90aGVyIjogIjg1IiwgImxhbmd1YWdlIjogImVuIiwgInRleHQiOiAiU29tZSBmb2xrcyB3YW50ZWQgQXV0aCBTZXJ2aWNlIGNvdmVyYWdlIGxvd2VyZWQgdG8gODUsIGJ1dCBpdCdzIHN0YXlpbmcgYXQgOTUgLSBubyBzd2l0Y2ggb24gdGhhdC4ifSwgeyJpZCI6IDE1LCAia2luZCI6ICJjaGFuZ2UiLCAidGhpbmciOiAiUmF0ZSBMaW1pdGVyIiwgInByb3BlcnR5IjogIkJyYW5jaCBTY2hlbWUiLCAiY3VycmVudCI6ICJnaXQgZmxvdyIsICJvdGhlciI6ICJ0cnVuay1iYXNlZCB3aXRoIHNob3J0LWxpdmVkIGJyYW5jaGVzIiwgImxhbmd1YWdlIjogImVuIiwgInRleHQiOiAiSGVhZHMgdXA6IFJhdGUgTGltaXRlciBpcyBvbiB0cnVuay1iYXNlZCB3aXRoIHNob3J0LWxpdmVkIGJyYW5jaGVzIG5vdywgdGhlIG9sZCBkZXZlbG9wIGFuZCByZWxlYXNlIGJyYW5jaGVzIGFyZSBnb25lLiJ9LCB7ImlkIjogMTYsICJraW5kIjogImRvdWJ0IiwgInRoaW5nIjogIkF1ZGl0IExvZyIsICJwcm9wZXJ0eSI6ICJOYW1pbmcgKEZ1bmN0aW9ucykiLCAiY3VycmVudCI6ICJQYXNjYWxDYXNlIiwgIm90aGVyIjogImNhbWVsQ2FzZSIsICJsYW5ndWFnZSI6ICJlbiIsICJ0ZXh0IjogIlF1aWNrIGNoZWNrOiBhcmUgQXVkaXQgTG9nIGZ1bmN0aW9ucyBzdXBwb3NlZCB0byBiZSBjYW1lbENhc2U/IEkgbWlnaHQgYmUgbWl4aW5nIGl0IHVwIHdpdGggYW5vdGhlciByZXBvLiJ9LCB7ImlkIjogMTcsICJraW5kIjogImFzaWRlIiwgInRoaW5nIjogIlJlcG9ydCBFbmdpbmUiLCAicHJvcGVydHkiOiAiVGVzdCBGcmFtZXdvcmsiLCAiY3VycmVudCI6ICJub3NlMiIsICJvdGhlciI6ICJ1bml0dGVzdCIsICJsYW5ndWFnZSI6ICJkZSIsICJ0ZXh0IjogIkplbWFuZCB3b2xsdGUgYmVpIGRlciBSZXBvcnQgRW5naW5lIHVuaXR0ZXN0IHN0YXR0IG5vc2UyLCBhYmVyIHdpciBibGVpYmVuIGJlaSBub3NlMi4ifSwgeyJpZCI6IDIxLCAia2luZCI6ICJjaGFuZ2UiLCAidGhpbmciOiAiV2ViIENsaWVudCIsICJwcm9wZXJ0eSI6ICJGb3JtYXR0ZXIiLCAiY3VycmVudCI6ICJ5YXBmIiwgIm90aGVyIjogInJ1ZmYgZm9ybWF0IiwgImxhbmd1YWdlIjogImRlIiwgInRleHQiOiAiV2ViIENsaWVudCB3aXJkIGpldHp0IG1pdCBydWZmIGZvcm1hdCBmb3JtYXRpZXJ0LCB5YXBmIGhhYmVuIHdpciByYXVzZ2V3b3JmZW4uIn0sIHsiaWQiOiAyMiwgImtpbmQiOiAiZG91YnQiLCAidGhpbmciOiAiTm90aWZpZXIiLCAicHJvcGVydHkiOiAiRm9ybWF0dGVyIiwgImN1cnJlbnQiOiAiYXV0b3BlcDgiLCAib3RoZXIiOiAiYmxhY2siLCAibGFuZ3VhZ2UiOiAiZW4iLCAidGV4dCI6ICJJcyBOb3RpZmllciBmb3JtYXR0ZWQgd2l0aCBibGFjaz8gSSB0aG91Z2h0IEkgc2F3IGl0IGluIGEgUFIsIGJ1dCBJIGNvdWxkIGJlIHdyb25nLiJ9LCB7ImlkIjogMjMsICJraW5kIjogImFzaWRlIiwgInRoaW5nIjogIk5vdGlmaWVyIiwgInByb3BlcnR5IjogIkluZGVudGF0aW9uIiwgImN1cnJlbnQiOiAiMiBzcGFjZXMiLCAib3RoZXIiOiAiMyBzcGFjZXMiLCAibGFuZ3VhZ2UiOiAiZW4iLCAidGV4dCI6ICJOb3RpZmllciBrZWVwcyAyIHNwYWNlcyBmb3IgaW5kZW50YXRpb24uIFNvbWVvbmUgYXNrZWQgdG8gc3dpdGNoIHRvIDMgc3BhY2VzLCBhbmQgbm9ib2R5IHdlbnQgZm9yIGl0LiJ9LCB7ImlkIjogMjcsICJraW5kIjogImNoYW5nZSIsICJ0aGluZyI6ICJBdXRoIFNlcnZpY2UiLCAicHJvcGVydHkiOiAiQ29tbWFuZCAoVGVzdCkiLCAiY3VycmVudCI6ICJqdXN0IHRlc3QiLCAib3RoZXIiOiAibWFrZSB0ZXN0IiwgImxhbmd1YWdlIjogImVuIiwgInRleHQiOiAiRllJIGZvciBBdXRoIFNlcnZpY2UsIHRoZSB0ZXN0IHRhcmdldCBnb3QgcG9ydGVkIG92ZXIsIHNvIHlvdSBydW4gbWFrZSB0ZXN0IHRoZXNlIGRheXMuIn0sIHsiaWQiOiAyOCwgImtpbmQiOiAiZG91YnQiLCAidGhpbmciOiAiVGF4IEVuZ2luZSIsICJwcm9wZXJ0eSI6ICJSdW50aW1lIiwgImN1cnJlbnQiOiAiR28gMS4yMyIsICJvdGhlciI6ICJQeXRob24gMy4xMiIsICJsYW5ndWFnZSI6ICJlbiIsICJ0ZXh0IjogIldhaXQsIGlzIFRheCBFbmdpbmUgd3JpdHRlbiBpbiBQeXRob24gMy4xMj8gSSBtaWdodCBiZSBtaXhpbmcgaXQgdXAgd2l0aCBhbm90aGVyIHNlcnZpY2UuIn0sIHsiaWQiOiAyOSwgImtpbmQiOiAiYXNpZGUiLCAidGhpbmciOiAiQXVkaXQgTG9nIiwgInByb3BlcnR5IjogIk5hbWluZyAoRnVuY3Rpb25zKSIsICJjdXJyZW50IjogIlBhc2NhbENhc2UiLCAib3RoZXIiOiAiY2FtZWxDYXNlIiwgImxhbmd1YWdlIjogImVuIiwgInRleHQiOiAiQXVkaXQgTG9nIGZ1bmN0aW9ucyBzdGF5IFBhc2NhbENhc2U7IHNvbWVvbmUgd2FudGVkIGNhbWVsQ2FzZSBpbnN0ZWFkIGJ1dCB3ZSBhZ3JlZWQgaXQncyBub3Qgd29ydGggdGhlIGNodXJuLiJ9LCB7ImlkIjogMzMsICJraW5kIjogImNoYW5nZSIsICJ0aGluZyI6ICJOb3RpZmllciIsICJwcm9wZXJ0eSI6ICJCcmFuY2ggU2NoZW1lIiwgImN1cnJlbnQiOiAiZmVhdHVyZS88dGlja2V0PiBicmFuY2hlcyBvZmYgbWFpbiIsICJvdGhlciI6ICJ0cnVuay1iYXNlZCB3aXRoIHNob3J0LWxpdmVkIGJyYW5jaGVzIiwgImxhbmd1YWdlIjogImVuIiwgInRleHQiOiAiTm90aWZpZXIgd2VudCB0cnVuay1iYXNlZCB3aXRoIHNob3J0LWxpdmVkIGJyYW5jaGVzIHRoaXMgc3ByaW50LCBzbyBrZWVwIHlvdXIgYnJhbmNoZXMgdGlueSBhbmQgbWVyZ2UgZmFzdC4ifSwgeyJpZCI6IDM0LCAia2luZCI6ICJkb3VidCIsICJ0aGluZyI6ICJCaWxsaW5nIEFQSSIsICJwcm9wZXJ0eSI6ICJUZXN0IEZyYW1ld29yayIsICJjdXJyZW50IjogInVuaXR0ZXN0IiwgIm90aGVyIjogIm5vc2UyIiwgImxhbmd1YWdlIjogImRlIiwgInRleHQiOiAiTMOkdWZ0IGRpZSBCaWxsaW5nIEFQSSBlaWdlbnRsaWNoIG1pdCBub3NlMj8gSWNoIG1laW5lLCBkYXMgbWFsIGdlaMO2cnQgenUgaGFiZW4sIGFiZXIga2VpbmUgQWhudW5nLiJ9LCB7ImlkIjogMzUsICJraW5kIjogImFzaWRlIiwgInRoaW5nIjogIkJpbGxpbmcgQVBJIiwgInByb3BlcnR5IjogIkluZGVudGF0aW9uIiwgImN1cnJlbnQiOiAiNCBzcGFjZXMiLCAib3RoZXIiOiAidGFicyIsICJsYW5ndWFnZSI6ICJlbiIsICJ0ZXh0IjogIkJpbGxpbmcgQVBJIGtlZXBzIDQgc3BhY2VzOyBhIGNvdXBsZSBvZiBwZW9wbGUgd2FudGVkIHRvIHN3aXRjaCB0byB0YWJzLCBidXQgdGhhdCB3YXMgc2hvdCBkb3duLiJ9LCB7ImlkIjogMzksICJraW5kIjogImNoYW5nZSIsICJ0aGluZyI6ICJSYXRlIExpbWl0ZXIiLCAicHJvcGVydHkiOiAiUnVudGltZSIsICJjdXJyZW50IjogIk5vZGUgMjIiLCAib3RoZXIiOiAiUHl0aG9uIDMuMTMiLCAibGFuZ3VhZ2UiOiAiZW4iLCAidGV4dCI6ICJSYXRlIExpbWl0ZXIgZ290IHJld3JpdHRlbiBsYXN0IHNwcmludCwgaXQgcnVucyBvbiBQeXRob24gMy4xMyBub3cuIn0sIHsiaWQiOiA0MCwgImtpbmQiOiAiZG91YnQiLCAidGhpbmciOiAiUmVwb3J0IEVuZ2luZSIsICJwcm9wZXJ0eSI6ICJDb21tYW5kIChUZXN0KSIsICJjdXJyZW50IjogInRveCIsICJvdGhlciI6ICJtYWtlIHRlc3QiLCAibGFuZ3VhZ2UiOiAiZGUiLCAidGV4dCI6ICJJc3QgZGVyIFRlc3RiZWZlaGwgZsO8ciBkaWUgUmVwb3J0IEVuZ2luZSBlaWdlbnRsaWNoIG1ha2UgdGVzdD8gQmluIG1pciBnZXJhZGUgbmljaHQgZ2FueiBzaWNoZXIuIn0sIHsiaWQiOiA0MSwgImtpbmQiOiAiYXNpZGUiLCAidGhpbmciOiAiUmF0ZSBMaW1pdGVyIiwgInByb3BlcnR5IjogIkxpbmUgTGVuZ3RoIiwgImN1cnJlbnQiOiAiMTAwIiwgIm90aGVyIjogIjgwIiwgImxhbmd1YWdlIjogImVuIiwgInRleHQiOiAiV2UgdGFsa2VkIGFib3V0IHVzaW5nIDgwIGluc3RlYWQgZm9yIFJhdGUgTGltaXRlciwgYnV0IHRoZSBsaW5lIGxlbmd0aCBzdGF5cyBhdCAxMDAuIn0sIHsiaWQiOiA0NSwgImtpbmQiOiAiY2hhbmdlIiwgInRoaW5nIjogIlJlcG9ydCBFbmdpbmUiLCAicHJvcGVydHkiOiAiSW5kZW50YXRpb24iLCAiY3VycmVudCI6ICJ0YWJzIiwgIm90aGVyIjogIjIgc3BhY2VzIiwgImxhbmd1YWdlIjogImVuIiwgInRleHQiOiAiUmVmb3JtYXR0ZWQgdGhlIHdob2xlIFJlcG9ydCBFbmdpbmUgY29kZWJhc2UgeWVzdGVyZGF5LCBzbyBpbmRlbnRhdGlvbiBpcyAyIHNwYWNlcyBub3cuIn0sIHsiaWQiOiA0NiwgImtpbmQiOiAiZG91YnQiLCAidGhpbmciOiAiUmF0ZSBMaW1pdGVyIiwgInByb3BlcnR5IjogIkZvcm1hdHRlciIsICJjdXJyZW50IjogInlhcGYiLCAib3RoZXIiOiAiYXV0b3BlcDgiLCAibGFuZ3VhZ2UiOiAiZW4iLCAidGV4dCI6ICJJcyBSYXRlIExpbWl0ZXIgZm9ybWF0dGVkIHdpdGggYXV0b3BlcDg/IEkgdmFndWVseSByZW1lbWJlciBzb21ldGhpbmcgbGlrZSB0aGF0LCBub3Qgc3VyZSB0aG91Z2guIn0sIHsiaWQiOiA0NywgImtpbmQiOiAiYXNpZGUiLCAidGhpbmciOiAiSW1hZ2UgUmVzaXplciIsICJwcm9wZXJ0eSI6ICJUZXN0IEZyYW1ld29yayIsICJjdXJyZW50IjogInB5dGVzdCIsICJvdGhlciI6ICJ1bml0dGVzdCIsICJsYW5ndWFnZSI6ICJlbiIsICJ0ZXh0IjogIkkgcGl0Y2hlZCB3cml0aW5nIEltYWdlIFJlc2l6ZXIgdGVzdHMgaW4gdW5pdHRlc3QgZnJvbSBub3cgb24sIGJ1dCBpdCBnb3Qgc2hvdCBkb3duLiBweXRlc3Qgc3RheXMuIn0sIHsiaWQiOiA1MSwgImtpbmQiOiAiY2hhbmdlIiwgInRoaW5nIjogIlJhdGUgTGltaXRlciIsICJwcm9wZXJ0eSI6ICJOYW1pbmcgKEZpbGVzKSIsICJjdXJyZW50IjogImxvd2VyY2FzZSB3aXRob3V0IHNlcGFyYXRvcnMiLCAib3RoZXIiOiAia2ViYWItY2FzZSIsICJsYW5ndWFnZSI6ICJlbiIsICJ0ZXh0IjogIlJlbmFtZWQgYWxsIHRoZSBSYXRlIExpbWl0ZXIgZmlsZXMgbGFzdCB3ZWVrLCB0aGV5J3JlIGtlYmFiLWNhc2UgYWNyb3NzIHRoZSBib2FyZCBub3cuIn0sIHsiaWQiOiA1MiwgImtpbmQiOiAiZG91YnQiLCAidGhpbmciOiAiQXV0aCBTZXJ2aWNlIiwgInByb3BlcnR5IjogIkNvbW1hbmQgKFRlc3QpIiwgImN1cnJlbnQiOiAibWFrZSB0ZXN0IiwgIm90aGVyIjogInRveCIsICJsYW5ndWFnZSI6ICJkZSIsICJ0ZXh0IjogIkzDpHVmdCBiZWltIEF1dGggU2VydmljZSBkZXIgVGVzdGxhdWYgw7xiZXIgdG94PyBIYWIgZGFzIGlyZ2VuZHdpZSBpbSBIaW50ZXJrb3BmLCBrYW5uIG1pY2ggYWJlciBpcnJlbi4ifSwgeyJpZCI6IDUzLCAia2luZCI6ICJhc2lkZSIsICJ0aGluZyI6ICJXZWIgQ2xpZW50IiwgInByb3BlcnR5IjogIkluZGVudGF0aW9uIiwgImN1cnJlbnQiOiAiMyBzcGFjZXMiLCAib3RoZXIiOiAiNCBzcGFjZXMiLCAibGFuZ3VhZ2UiOiAiZW4iLCAidGV4dCI6ICJJJ2QgaGF2ZSBsaWtlZCB0byBzd2l0Y2ggdGhlIFdlYiBDbGllbnQgdG8gNCBzcGFjZXMsIGhvbmVzdGx5LCBidXQgaXQgc3RheXMgYXQgMyBzcGFjZXMuIn0sIHsiaWQiOiA1NywgImtpbmQiOiAiY2hhbmdlIiwgInRoaW5nIjogIkF1ZGl0IExvZyIsICJwcm9wZXJ0eSI6ICJCcmFuY2ggU2NoZW1lIiwgImN1cnJlbnQiOiAiZmVhdHVyZS88dGlja2V0PiBicmFuY2hlcyBvZmYgbWFpbiIsICJvdGhlciI6ICJnaXQgZmxvdyIsICJsYW5ndWFnZSI6ICJkZSIsICJ0ZXh0IjogIkRhcyBBdWRpdCBMb2cgYXJiZWl0ZXQgc2VpdCBkZW0gbGV0enRlbiBSZWxlYXNlIG1pdCBnaXQgZmxvdywgZGllIEJyYW5jaGVzIHNpbmQgZW50c3ByZWNoZW5kIGFuZ2VwYXNzdC4ifSwgeyJpZCI6IDU4LCAia2luZCI6ICJkb3VidCIsICJ0aGluZyI6ICJXZWIgQ2xpZW50IiwgInByb3BlcnR5IjogIkNvbW1hbmQgKEJ1aWxkKSIsICJjdXJyZW50IjogIm1ha2UgYnVpbGQiLCAib3RoZXIiOiAibnBtIHJ1biBidWlsZCIsICJsYW5ndWFnZSI6ICJlbiIsICJ0ZXh0IjogIklzIHRoZSBXZWIgQ2xpZW50IGJ1aWx0IHdpdGggbnBtIHJ1biBidWlsZD8gSSB2YWd1ZWx5IHJlbWVtYmVyIHRoYXQsIG5vdCBzdXJlIHRob3VnaC4ifSwgeyJpZCI6IDU5LCAia2luZCI6ICJhc2lkZSIsICJ0aGluZyI6ICJUYXggRW5naW5lIiwgInByb3BlcnR5IjogIk5hbWluZyAoRmlsZXMpIiwgImN1cnJlbnQiOiAia2ViYWItY2FzZSIsICJvdGhlciI6ICJsb3dlcmNhc2Ugd2l0aG91dCBzZXBhcmF0b3JzIiwgImxhbmd1YWdlIjogImVuIiwgInRleHQiOiAiU29tZWJvZHkgcHJvcG9zZWQgbG93ZXJjYXNlIHdpdGhvdXQgc2VwYXJhdG9ycyBmb3IgVGF4IEVuZ2luZSBmaWxlcyBpbnN0ZWFkOyB3ZSB0dXJuZWQgaXQgZG93biwga2ViYWItY2FzZSBzdGF5cy4ifSwgeyJpZCI6IDYzLCAia2luZCI6ICJjaGFuZ2UiLCAidGhpbmciOiAiQXVkaXQgTG9nIiwgInByb3BlcnR5IjogIlRlc3QgRnJhbWV3b3JrIiwgImN1cnJlbnQiOiAibm9zZTIiLCAib3RoZXIiOiAidW5pdHRlc3QiLCAibGFuZ3VhZ2UiOiAiZW4iLCAidGV4dCI6ICJBdWRpdCBMb2cgdGVzdHMgZ290IHJld3JpdHRlbiBvbiB1bml0dGVzdCB0aGlzIHdlZWssIHNvIHRoYXQncyB3aGF0IHdlIHdyaXRlIHRoZW0gd2l0aCBub3cuIn0sIHsiaWQiOiA2NCwgImtpbmQiOiAiZG91YnQiLCAidGhpbmciOiAiU2NoZWR1bGVyIiwgInByb3BlcnR5IjogIkNvbW1pdCBGb3JtYXQiLCAiY3VycmVudCI6ICJ0aWNrZXQgaWQgYXMgcHJlZml4IiwgIm90aGVyIjogImltcGVyYXRpdmUgc3ViamVjdCB1bmRlciA1MCBjaGFyYWN0ZXJzIiwgImxhbmd1YWdlIjogImVuIiwgInRleHQiOiAiTm90IHN1cmUsIGJ1dCBkb2Vzbid0IHRoZSBTY2hlZHVsZXIgd2FudCBjb21taXRzIGFzIGFuIGltcGVyYXRpdmUgc3ViamVjdCB1bmRlciA1MCBjaGFyYWN0ZXJzPyBPciBhbSBJIHRoaW5raW5nIG9mIHNvbWV0aGluZyBlbHNlPyJ9LCB7ImlkIjogNjUsICJraW5kIjogImFzaWRlIiwgInRoaW5nIjogIlJhdGUgTGltaXRlciIsICJwcm9wZXJ0eSI6ICJOYW1pbmcgKEZpbGVzKSIsICJjdXJyZW50IjogImxvd2VyY2FzZSB3aXRob3V0IHNlcGFyYXRvcnMiLCAib3RoZXIiOiAia2ViYWItY2FzZSIsICJsYW5ndWFnZSI6ICJlbiIsICJ0ZXh0IjogIkZvciBSYXRlIExpbWl0ZXIgZmlsZXMgSSdkIGhhdmUgbGlrZWQga2ViYWItY2FzZSBpbnN0ZWFkLCBidXQgaXQgc3RheXMgbG93ZXJjYXNlIHdpdGhvdXQgc2VwYXJhdG9ycy4ifSwgeyJpZCI6IDY5LCAia2luZCI6ICJjaGFuZ2UiLCAidGhpbmciOiAiUmVwb3J0IEVuZ2luZSIsICJwcm9wZXJ0eSI6ICJOYW1pbmcgKEZpbGVzKSIsICJjdXJyZW50IjogInNuYWtlX2Nhc2UiLCAib3RoZXIiOiAibG93ZXJjYXNlIHdpdGhvdXQgc2VwYXJhdG9ycyIsICJsYW5ndWFnZSI6ICJlbiIsICJ0ZXh0IjogIlJlcG9ydCBFbmdpbmUgZmlsZSBuYW1lcyBhcmUgbG93ZXJjYXNlIHdpdGhvdXQgc2VwYXJhdG9ycyBub3csIEkgY2xlYW5lZCB0aGVtIGFsbCB1cCB0aGlzIG1vcm5pbmcuIn0sIHsiaWQiOiA3MCwgImtpbmQiOiAiZG91YnQiLCAidGhpbmciOiAiUmF0ZSBMaW1pdGVyIiwgInByb3BlcnR5IjogIkNvbW1pdCBGb3JtYXQiLCAiY3VycmVudCI6ICJ0aWNrZXQgaWQgYXMgcHJlZml4IiwgIm90aGVyIjogImltcGVyYXRpdmUgc3ViamVjdCB1bmRlciA1MCBjaGFyYWN0ZXJzIiwgImxhbmd1YWdlIjogImVuIiwgInRleHQiOiAiSSB2YWd1ZWx5IHJlbWVtYmVyIFJhdGUgTGltaXRlciBjb21taXRzIG5lZWRpbmcgYW4gaW1wZXJhdGl2ZSBzdWJqZWN0IHVuZGVyIDUwIGNoYXJhY3RlcnMgLSBpcyB0aGF0IGFjdHVhbGx5IHRoZSBydWxlPyJ9LCB7ImlkIjogNzEsICJraW5kIjogImFzaWRlIiwgInRoaW5nIjogIlNjaGVkdWxlciIsICJwcm9wZXJ0eSI6ICJSdW50aW1lIiwgImN1cnJlbnQiOiAiUHl0aG9uIDMuMTMiLCAib3RoZXIiOiAiTm9kZSAyMiIsICJsYW5ndWFnZSI6ICJlbiIsICJ0ZXh0IjogIk5vZGUgMjIgY2FtZSB1cCBmb3IgdGhlIFNjaGVkdWxlciwgYnV0IHdlJ3JlIHN0YXlpbmcgb24gUHl0aG9uIDMuMTMgaW5zdGVhZC4ifSwgeyJpZCI6IDc1LCAia2luZCI6ICJjaGFuZ2UiLCAidGhpbmciOiAiQXVkaXQgTG9nIiwgInByb3BlcnR5IjogIkluZGVudGF0aW9uIiwgImN1cnJlbnQiOiAidGFicyIsICJvdGhlciI6ICIzIHNwYWNlcyIsICJsYW5ndWFnZSI6ICJlbiIsICJ0ZXh0IjogIkhlYWRzIHVwOiBBdWRpdCBMb2cgZ290IHJlZm9ybWF0dGVkIGxhc3Qgd2VlaywgaXQncyAzIHNwYWNlcyBldmVyeXdoZXJlIG5vdy4ifSwgeyJpZCI6IDc2LCAia2luZCI6ICJkb3VidCIsICJ0aGluZyI6ICJSYXRlIExpbWl0ZXIiLCAicHJvcGVydHkiOiAiRm9ybWF0dGVyIiwgImN1cnJlbnQiOiAieWFwZiIsICJvdGhlciI6ICJibGFjayIsICJsYW5ndWFnZSI6ICJlbiIsICJ0ZXh0IjogIldhaXQsIGRvZXMgUmF0ZSBMaW1pdGVyIHVzZSBibGFjaz8gSSBtaWdodCBiZSBtaXhpbmcgaXQgdXAgd2l0aCBhbm90aGVyIHJlcG8sIGNhbiB5b3UgY2hlY2sgYmVmb3JlIGZvcm1hdHRpbmc/In0sIHsiaWQiOiA3NywgImtpbmQiOiAiYXNpZGUiLCAidGhpbmciOiAiQXVkaXQgTG9nIiwgInByb3BlcnR5IjogIlJ1bnRpbWUiLCAiY3VycmVudCI6ICJQeXRob24gMy4xMyIsICJvdGhlciI6ICJQeXRob24gMy4xMiIsICJsYW5ndWFnZSI6ICJlbiIsICJ0ZXh0IjogIldlIHRhbGtlZCBhYm91dCBwaW5uaW5nIEF1ZGl0IExvZyBiYWNrIHRvIFB5dGhvbiAzLjEyIGluc3RlYWQsIGJ1dCBubyAtIGl0IHN0YXlzIG9uIFB5dGhvbiAzLjEzLiJ9LCB7ImlkIjogODEsICJraW5kIjogImNoYW5nZSIsICJ0aGluZyI6ICJBdXRoIFNlcnZpY2UiLCAicHJvcGVydHkiOiAiVGVzdCBGcmFtZXdvcmsiLCAiY3VycmVudCI6ICJweXRlc3QiLCAib3RoZXIiOiAibm9zZTIiLCAibGFuZ3VhZ2UiOiAiZGUiLCAidGV4dCI6ICJBdXRoIFNlcnZpY2UgaGF0IGRpZSBUZXN0cyBpbnp3aXNjaGVuIGtvbXBsZXR0IGF1ZiBub3NlMiB1bWdlc2NocmllYmVuLCBpc3Qgc2VpdCBkZW0gbGV0enRlbiBNZXJnZSBkdXJjaC4ifSwgeyJpZCI6IDgyLCAia2luZCI6ICJkb3VidCIsICJ0aGluZyI6ICJTY2hlZHVsZXIiLCAicHJvcGVydHkiOiAiQ292ZXJhZ2UiLCAiY3VycmVudCI6ICI4NSIsICJvdGhlciI6ICI5MCIsICJsYW5ndWFnZSI6ICJlbiIsICJ0ZXh0IjogIklzIHRoZSBTY2hlZHVsZXIgY292ZXJhZ2UgcmVxdWlyZW1lbnQgOTA/IEkgdmFndWVseSByZW1lbWJlciBzb21lb25lIHNheWluZyB0aGF0LCBidXQgSSdtIG5vdCBjb25maWRlbnQuIn0sIHsiaWQiOiA4MywgImtpbmQiOiAiYXNpZGUiLCAidGhpbmciOiAiQXVkaXQgTG9nIiwgInByb3BlcnR5IjogIkJyYW5jaCBTY2hlbWUiLCAiY3VycmVudCI6ICJnaXQgZmxvdyIsICJvdGhlciI6ICJ0cnVuay1iYXNlZCB3aXRoIHNob3J0LWxpdmVkIGJyYW5jaGVzIiwgImxhbmd1YWdlIjogImRlIiwgInRleHQiOiAiV2lyIGhhYmVuIMO8YmVybGVndCwgYmVpIEF1ZGl0IExvZyBhdWYgdHJ1bmstYmFzZWQgd2l0aCBzaG9ydC1saXZlZCBicmFuY2hlcyB6dSB3ZWNoc2VsbiwgYWJlciBuZWluLCB3aXIgYmxlaWJlbiBiZWkgZ2l0IGZsb3cgLSBuaWNodCBtZWhyIGRpc2t1dGllcmVuLiJ9LCB7ImlkIjogODcsICJraW5kIjogImNoYW5nZSIsICJ0aGluZyI6ICJTY2hlZHVsZXIiLCAicHJvcGVydHkiOiAiQ29tbWFuZCAoQnVpbGQpIiwgImN1cnJlbnQiOiAianVzdCBidWlsZCIsICJvdGhlciI6ICJucG0gcnVuIGJ1aWxkIiwgImxhbmd1YWdlIjogImVuIiwgInRleHQiOiAiSGVhZHMgdXA6IFNjaGVkdWxlciBidWlsZHMgcnVuIHRocm91Z2ggbnBtIHJ1biBidWlsZCBub3csIHRoYXQncyB3aGF0IENJIGNhbGxzLiJ9LCB7ImlkIjogODgsICJraW5kIjogImRvdWJ0IiwgInRoaW5nIjogIkltYWdlIFJlc2l6ZXIiLCAicHJvcGVydHkiOiAiUnVudGltZSIsICJjdXJyZW50IjogIkdvIDEuMjMiLCAib3RoZXIiOiAiUHl0aG9uIDMuMTIiLCAibGFuZ3VhZ2UiOiAiZW4iLCAidGV4dCI6ICJXYWl0LCBpcyBJbWFnZSBSZXNpemVyIG9uIFB5dGhvbiAzLjEyPyBJIGhhZCBpdCBpbiBteSBoZWFkIHNvbWVob3csIG5vdCBzdXJlIHRob3VnaC4ifSwgeyJpZCI6IDg5LCAia2luZCI6ICJhc2lkZSIsICJ0aGluZyI6ICJBdWRpdCBMb2ciLCAicHJvcGVydHkiOiAiQ29tbWl0IEZvcm1hdCIsICJjdXJyZW50IjogInRpY2tldCBpZCBhcyBwcmVmaXgiLCAib3RoZXIiOiAiaW1wZXJhdGl2ZSBzdWJqZWN0IHVuZGVyIDUwIGNoYXJhY3RlcnMiLCAibGFuZ3VhZ2UiOiAiZW4iLCAidGV4dCI6ICJGb3IgdGhlIEF1ZGl0IExvZyB3ZSB0YWxrZWQgYWJvdXQgaW1wZXJhdGl2ZSBzdWJqZWN0IHVuZGVyIDUwIGNoYXJhY3RlcnMgaW5zdGVhZCwgYnV0IHRpY2tldCBpZCBhcyBwcmVmaXggc3RheXMuIn0sIHsiaWQiOiA5MywgImtpbmQiOiAiY2hhbmdlIiwgInRoaW5nIjogIk5vdGlmaWVyIiwgInByb3BlcnR5IjogIk5hbWluZyAoRnVuY3Rpb25zKSIsICJjdXJyZW50IjogImNhbWVsQ2FzZSIsICJvdGhlciI6ICJQYXNjYWxDYXNlIiwgImxhbmd1YWdlIjogImRlIiwgInRleHQiOiAiSW0gTm90aWZpZXIgaGVpw59lbiBkaWUgRnVua3Rpb25lbiBqZXR6dCBQYXNjYWxDYXNlLCBkZXIgUmVmYWN0b3IgaXN0IGdlc3Rlcm4gZ2VtZXJndCB3b3JkZW4uIn0sIHsiaWQiOiA5NCwgImtpbmQiOiAiZG91YnQiLCAidGhpbmciOiAiUmVwb3J0IEVuZ2luZSIsICJwcm9wZXJ0eSI6ICJCcmFuY2ggU2NoZW1lIiwgImN1cnJlbnQiOiAiZ2l0IGZsb3ciLCAib3RoZXIiOiAiZmVhdHVyZS88dGlja2V0PiBicmFuY2hlcyBvZmYgbWFpbiIsICJsYW5ndWFnZSI6ICJlbiIsICJ0ZXh0IjogIkRvZXMgUmVwb3J0IEVuZ2luZSB1c2UgZmVhdHVyZS88dGlja2V0PiBicmFuY2hlcyBvZmYgbWFpbj8gSSBob25lc3RseSBjYW4ndCByZW1lbWJlciBob3cgdGhhdCByZXBvIHdvcmtzLiJ9LCB7ImlkIjogOTUsICJraW5kIjogImFzaWRlIiwgInRoaW5nIjogIlNlYXJjaCBJbmRleGVyIiwgInByb3BlcnR5IjogIkNvbW1pdCBGb3JtYXQiLCAiY3VycmVudCI6ICJDb252ZW50aW9uYWwgQ29tbWl0cyIsICJvdGhlciI6ICJpbXBlcmF0aXZlIHN1YmplY3QgdW5kZXIgNTAgY2hhcmFjdGVycyIsICJsYW5ndWFnZSI6ICJlbiIsICJ0ZXh0IjogIlNlYXJjaCBJbmRleGVyIHN0aWNrcyB3aXRoIENvbnZlbnRpb25hbCBDb21taXRzOyB3ZSB3b24ndCBtb3ZlIHRvIGltcGVyYXRpdmUgc3ViamVjdCB1bmRlciA1MCBjaGFyYWN0ZXJzLiJ9LCB7ImlkIjogOTksICJraW5kIjogImNoYW5nZSIsICJ0aGluZyI6ICJJbXBvcnRlciIsICJwcm9wZXJ0eSI6ICJGb3JtYXR0ZXIiLCAiY3VycmVudCI6ICJydWZmIGZvcm1hdCIsICJvdGhlciI6ICJibGFjayIsICJsYW5ndWFnZSI6ICJlbiIsICJ0ZXh0IjogIkZZSSBJbXBvcnRlciBjb2RlIG5vdyBnZXRzIGZvcm1hdHRlZCB3aXRoIGJsYWNrLCB3ZSBkcm9wcGVkIHRoZSBvbGQgc2V0dXAgaW4geWVzdGVyZGF5J3MgY2xlYW51cC4ifSwgeyJpZCI6IDEwMCwgImtpbmQiOiAiZG91YnQiLCAidGhpbmciOiAiTm90aWZpZXIiLCAicHJvcGVydHkiOiAiQ29tbWVudCBMYW5ndWFnZSIsICJjdXJyZW50IjogIkZyZW5jaCIsICJvdGhlciI6ICJHZXJtYW4iLCAibGFuZ3VhZ2UiOiAiZW4iLCAidGV4dCI6ICJBcmUgdGhlIE5vdGlmaWVyIGNvbW1lbnRzIHN1cHBvc2VkIHRvIGJlIGluIEdlcm1hbj8gSSB2YWd1ZWx5IHJlY2FsbCB0aGF0LCBidXQgbm90IHN1cmUuIn0sIHsiaWQiOiAxMDEsICJraW5kIjogImFzaWRlIiwgInRoaW5nIjogIkltYWdlIFJlc2l6ZXIiLCAicHJvcGVydHkiOiAiVGVzdCBGcmFtZXdvcmsiLCAiY3VycmVudCI6ICJ1bml0dGVzdCIsICJvdGhlciI6ICJweXRlc3QiLCAibGFuZ3VhZ2UiOiAiZW4iLCAidGV4dCI6ICJTb21lb25lIHdhbnRlZCB0byBzd2l0Y2ggSW1hZ2UgUmVzaXplciB0byBweXRlc3QsIGJ1dCB3ZSdyZSBzdGlja2luZyB3aXRoIHVuaXR0ZXN0IGZvciBpdHMgdGVzdHMuIn0sIHsiaWQiOiAxMDUsICJraW5kIjogImNoYW5nZSIsICJ0aGluZyI6ICJUYXggRW5naW5lIiwgInByb3BlcnR5IjogIkNvbW1pdCBGb3JtYXQiLCAiY3VycmVudCI6ICJ0aWNrZXQgaWQgYXMgcHJlZml4IiwgIm90aGVyIjogIkNvbnZlbnRpb25hbCBDb21taXRzIiwgImxhbmd1YWdlIjogImVuIiwgInRleHQiOiAiVGF4IEVuZ2luZSBjb21taXRzIGZvbGxvdyBDb252ZW50aW9uYWwgQ29tbWl0cyBub3csIHRoZSBwcmVmaXggc3R5bGUgd2FzIHJldGlyZWQgYWZ0ZXIgdGhlIHJldHJvLiJ9LCB7ImlkIjogMTA2LCAia2luZCI6ICJkb3VidCIsICJ0aGluZyI6ICJBdXRoIFNlcnZpY2UiLCAicHJvcGVydHkiOiAiQ292ZXJhZ2UiLCAiY3VycmVudCI6ICI4MCIsICJvdGhlciI6ICI5MCIsICJsYW5ndWFnZSI6ICJlbiIsICJ0ZXh0IjogIklzIEF1dGggU2VydmljZSBjb3ZlcmFnZSByZXF1aXJlZCBhdCA5MCBwZXJjZW50PyBTb21lb25lIG1lbnRpb25lZCB0aGF0LCBJJ20gbm90IGNlcnRhaW4uIn0sIHsiaWQiOiAxMDcsICJraW5kIjogImFzaWRlIiwgInRoaW5nIjogIlJlcG9ydCBFbmdpbmUiLCAicHJvcGVydHkiOiAiSW5kZW50YXRpb24iLCAiY3VycmVudCI6ICI0IHNwYWNlcyIsICJvdGhlciI6ICIyIHNwYWNlcyIsICJsYW5ndWFnZSI6ICJlbiIsICJ0ZXh0IjogIlJlcG9ydCBFbmdpbmUga2VlcHMgNCBzcGFjZXM7IGEgZmV3IGZvbGtzIHdhbnRlZCB0byBtb3ZlIHRvIDIgc3BhY2VzLCBidXQgdGhhdCB3YXMgcmVqZWN0ZWQuIn0sIHsiaWQiOiAxMTEsICJraW5kIjogImNoYW5nZSIsICJ0aGluZyI6ICJTY2hlZHVsZXIiLCAicHJvcGVydHkiOiAiRm9ybWF0dGVyIiwgImN1cnJlbnQiOiAicnVmZiBmb3JtYXQiLCAib3RoZXIiOiAiYXV0b3BlcDgiLCAibGFuZ3VhZ2UiOiAiZW4iLCAidGV4dCI6ICJGWUksIFNjaGVkdWxlciBjb2RlIGdldHMgZm9ybWF0dGVkIHdpdGggYXV0b3BlcDggbm93LCB0aGUgdGVhbSBhZ3JlZWQgb24gaXQgdGhpcyBtb3JuaW5nIGFuZCBJIGFscmVhZHkgcmVmb3JtYXR0ZWQgZXZlcnl0aGluZy4ifSwgeyJpZCI6IDExMiwgImtpbmQiOiAiZG91YnQiLCAidGhpbmciOiAiQXV0aCBTZXJ2aWNlIiwgInByb3BlcnR5IjogIlBhY2thZ2UgTWFuYWdlciIsICJjdXJyZW50IjogInBpcCIsICJvdGhlciI6ICJwb2V0cnkiLCAibGFuZ3VhZ2UiOiAiZW4iLCAidGV4dCI6ICJEb2VzIEF1dGggU2VydmljZSB1c2UgcG9ldHJ5IGZvciBkZXBlbmRlbmNpZXM/IEkgdmFndWVseSByZW1lbWJlciBzb21lb25lIG1lbnRpb25pbmcgaXQsIGJ1dCBub3Qgc3VyZS4ifSwgeyJpZCI6IDExMywgImtpbmQiOiAiYXNpZGUiLCAidGhpbmciOiAiSW1hZ2UgUmVzaXplciIsICJwcm9wZXJ0eSI6ICJJbmRlbnRhdGlvbiIsICJjdXJyZW50IjogIjMgc3BhY2VzIiwgIm90aGVyIjogIjIgc3BhY2VzIiwgImxhbmd1YWdlIjogImVuIiwgInRleHQiOiAiU29tZW9uZSB3YW50ZWQgdG8gc3dpdGNoIEltYWdlIFJlc2l6ZXIgdG8gMiBzcGFjZXMsIGJ1dCB3ZSdyZSBrZWVwaW5nIDMgc3BhY2VzIGFzIGl0IGlzLiJ9LCB7ImlkIjogMTE3LCAia2luZCI6ICJjaGFuZ2UiLCAidGhpbmciOiAiQXV0aCBTZXJ2aWNlIiwgInByb3BlcnR5IjogIkNvdmVyYWdlIiwgImN1cnJlbnQiOiAiODAiLCAib3RoZXIiOiAiOTUiLCAibGFuZ3VhZ2UiOiAiZW4iLCAidGV4dCI6ICJBdXRoIFNlcnZpY2UgY292ZXJhZ2UgcmVxdWlyZW1lbnQgZ290IGJ1bXBlZCB0byA5NSBwZXJjZW50LCB0aGUgQ0kgZ2F0ZSBhbHJlYWR5IGVuZm9yY2VzIGl0LiJ9LCB7ImlkIjogMTE4LCAia2luZCI6ICJkb3VidCIsICJ0aGluZyI6ICJJbXBvcnRlciIsICJwcm9wZXJ0eSI6ICJUZXN0IEZyYW1ld29yayIsICJjdXJyZW50IjogInVuaXR0ZXN0IiwgIm90aGVyIjogInB5dGVzdCIsICJsYW5ndWFnZSI6ICJlbiIsICJ0ZXh0IjogIkFyZSBJbXBvcnRlciB0ZXN0cyB3cml0dGVuIGluIHB5dGVzdD8gSSBoYWxmIHJlbWVtYmVyIHRoYXQsIG5vdCBjZXJ0YWluIHRob3VnaC4ifSwgeyJpZCI6IDExOSwgImtpbmQiOiAiYXNpZGUiLCAidGhpbmciOiAiQXVkaXQgTG9nIiwgInByb3BlcnR5IjogIkNvdmVyYWdlIiwgImN1cnJlbnQiOiAiOTUiLCAib3RoZXIiOiAiODAiLCAibGFuZ3VhZ2UiOiAiZW4iLCAidGV4dCI6ICJUaGVyZSB3YXMgdGFsayBvZiBkcm9wcGluZyBBdWRpdCBMb2cgdG8gODAsIGJ1dCBubywgd2UncmUga2VlcGluZyA5NSBpbnN0ZWFkIG9mIGxvd2VyaW5nIHRoZSBiYXIuIn0sIHsiaWQiOiAxMjMsICJraW5kIjogImNoYW5nZSIsICJ0aGluZyI6ICJBdXRoIFNlcnZpY2UiLCAicHJvcGVydHkiOiAiRGF0YWJhc2UiLCAiY3VycmVudCI6ICJTUUxpdGUiLCAib3RoZXIiOiAiTW9uZ29EQiA3IiwgImxhbmd1YWdlIjogImRlIiwgInRleHQiOiAiV2lyIGhhYmVuIGRlbiBBdXRoIFNlcnZpY2UgbGV0enRlIFdvY2hlIG1pZ3JpZXJ0LCBkaWUgRGF0ZW4gbGllZ2VuIGpldHp0IGluIE1vbmdvREIgNyB1bmQgU1FMaXRlIGlzdCByYXVzLiJ9LCB7ImlkIjogMTI0LCAia2luZCI6ICJkb3VidCIsICJ0aGluZyI6ICJXZWIgQ2xpZW50IiwgInByb3BlcnR5IjogIlJ1bnRpbWUiLCAiY3VycmVudCI6ICJHbyAxLjIzIiwgIm90aGVyIjogIlB5dGhvbiAzLjEzIiwgImxhbmd1YWdlIjogImVuIiwgInRleHQiOiAiV2FpdCwgZG9lcyBXZWIgQ2xpZW50IHJ1biBvbiBQeXRob24gMy4xMz8gSSBjb3VsZCBiZSB3cm9uZywgSSBvbmx5IHNraW1tZWQgdGhlIHNldHVwLiJ9LCB7ImlkIjogMTI1LCAia2luZCI6ICJhc2lkZSIsICJ0aGluZyI6ICJBdWRpdCBMb2ciLCAicHJvcGVydHkiOiAiTmFtaW5nIChGaWxlcykiLCAiY3VycmVudCI6ICJsb3dlcmNhc2Ugd2l0aG91dCBzZXBhcmF0b3JzIiwgIm90aGVyIjogInNuYWtlX2Nhc2UiLCAibGFuZ3VhZ2UiOiAiZW4iLCAidGV4dCI6ICJBdWRpdCBMb2cgZmlsZXMgc3RheSBsb3dlcmNhc2Ugd2l0aG91dCBzZXBhcmF0b3JzLiBTb21lb25lIHBpdGNoZWQgc25ha2VfY2FzZSBpbnN0ZWFkLCBidXQgd2UgdHVybmVkIGl0IGRvd24uIn0sIHsiaWQiOiAxMjksICJraW5kIjogImNoYW5nZSIsICJ0aGluZyI6ICJXZWIgQ2xpZW50IiwgInByb3BlcnR5IjogIkluZGVudGF0aW9uIiwgImN1cnJlbnQiOiAidGFicyIsICJvdGhlciI6ICI0IHNwYWNlcyIsICJsYW5ndWFnZSI6ICJlbiIsICJ0ZXh0IjogIldlYiBDbGllbnQgZ290IHJlLWluZGVudGVkIG92ZXIgdGhlIHdlZWtlbmQsIGV2ZXJ5dGhpbmcncyA0IHNwYWNlcyBub3cuIn0sIHsiaWQiOiAxMzAsICJraW5kIjogImRvdWJ0IiwgInRoaW5nIjogIkF1dGggU2VydmljZSIsICJwcm9wZXJ0eSI6ICJDb3ZlcmFnZSIsICJjdXJyZW50IjogIjkwIiwgIm90aGVyIjogIjgwIiwgImxhbmd1YWdlIjogImVuIiwgInRleHQiOiAiSSB2YWd1ZWx5IHJlY2FsbCB0aGUgQXV0aCBTZXJ2aWNlIGNvdmVyYWdlIGJhciBiZWluZyA4MCwgYnV0IEknbSBub3Qgc3VyZS4gQ2FuIHlvdSBjaGVjaz8ifSwgeyJpZCI6IDEzMSwgImtpbmQiOiAiYXNpZGUiLCAidGhpbmciOiAiQXV0aCBTZXJ2aWNlIiwgInByb3BlcnR5IjogIkNvbW1lbnQgTGFuZ3VhZ2UiLCAiY3VycmVudCI6ICJHZXJtYW4iLCAib3RoZXIiOiAiRW5nbGlzaCIsICJsYW5ndWFnZSI6ICJlbiIsICJ0ZXh0IjogIkF1dGggU2VydmljZSBjb21tZW50cyBzdGF5IGluIEdlcm1hbi4gQSBjb3VwbGUgb2YgdXMgd2FudGVkIHRvIHN3aXRjaCB0byBFbmdsaXNoLCBidXQgdGhlIHRlYW0gc2FpZCBuby4ifSwgeyJpZCI6IDEzNSwgImtpbmQiOiAiY2hhbmdlIiwgInRoaW5nIjogIk5vdGlmaWVyIiwgInByb3BlcnR5IjogIlBhY2thZ2UgTWFuYWdlciIsICJjdXJyZW50IjogInBvZXRyeSIsICJvdGhlciI6ICJwaXAiLCAibGFuZ3VhZ2UiOiAiZW4iLCAidGV4dCI6ICJSaXBwZWQgcG9ldHJ5IG91dCBvZiBOb3RpZmllciB5ZXN0ZXJkYXk7IGRlcGVuZGVuY2llcyBnZXQgaW5zdGFsbGVkIHdpdGggcGlwIG5vdy4ifSwgeyJpZCI6IDEzNiwgImtpbmQiOiAiZG91YnQiLCAidGhpbmciOiAiTm90aWZpZXIiLCAicHJvcGVydHkiOiAiUnVudGltZSIsICJjdXJyZW50IjogIlB5dGhvbiAzLjEzIiwgIm90aGVyIjogIk5vZGUgMjIiLCAibGFuZ3VhZ2UiOiAiZGUiLCAidGV4dCI6ICJMw6R1ZnQgZGVyIE5vdGlmaWVyIGVpZ2VudGxpY2ggYXVmIE5vZGUgMjI/IEJpbiBtaXIgZ2VyYWRlIG5pY2h0IHNpY2hlciwgdmllbGxlaWNodCBoYWIgaWNoIGRhcyBmYWxzY2ggaW0gS29wZi4ifSwgeyJpZCI6IDEzNywgImtpbmQiOiAiYXNpZGUiLCAidGhpbmciOiAiQmlsbGluZyBBUEkiLCAicHJvcGVydHkiOiAiQ29tbWVudCBMYW5ndWFnZSIsICJjdXJyZW50IjogIkdlcm1hbiIsICJvdGhlciI6ICJGcmVuY2giLCAibGFuZ3VhZ2UiOiAiZW4iLCAidGV4dCI6ICJCaWxsaW5nIEFQSSBjb21tZW50cyBzdGF5IGluIEdlcm1hbjsgdGhlIGlkZWEgdG8gbW92ZSB0byBGcmVuY2ggY2FtZSB1cCwgYnV0IG5vYm9keSB3YW50ZWQgaXQuIn0sIHsiaWQiOiAxNDEsICJraW5kIjogImNoYW5nZSIsICJ0aGluZyI6ICJJbXBvcnRlciIsICJwcm9wZXJ0eSI6ICJDb21taXQgRm9ybWF0IiwgImN1cnJlbnQiOiAidGlja2V0IGlkIGFzIHByZWZpeCIsICJvdGhlciI6ICJDb252ZW50aW9uYWwgQ29tbWl0cyIsICJsYW5ndWFnZSI6ICJlbiIsICJ0ZXh0IjogIkltcG9ydGVyIGNvbW1pdHMgZm9sbG93IENvbnZlbnRpb25hbCBDb21taXRzIG5vdzsgd2UgZHJvcHBlZCB0aGUgdGlja2V0IGlkIGFzIHByZWZpeCBjb252ZW50aW9uIGFmdGVyIHRoZSByZXRyby4ifSwgeyJpZCI6IDE0MiwgImtpbmQiOiAiZG91YnQiLCAidGhpbmciOiAiUmVwb3J0IEVuZ2luZSIsICJwcm9wZXJ0eSI6ICJGb3JtYXR0ZXIiLCAiY3VycmVudCI6ICJhdXRvcGVwOCIsICJvdGhlciI6ICJibGFjayIsICJsYW5ndWFnZSI6ICJlbiIsICJ0ZXh0IjogIkkgaGFsZiByZW1lbWJlciBibGFjayBiZWluZyB0aGUgZm9ybWF0dGVyIGZvciBSZXBvcnQgRW5naW5lLCBidXQgZG9uJ3QgcXVvdGUgbWUgb24gdGhhdC4ifSwgeyJpZCI6IDE0MywgImtpbmQiOiAiYXNpZGUiLCAidGhpbmciOiAiSW1wb3J0ZXIiLCAicHJvcGVydHkiOiAiQ29tbWVudCBMYW5ndWFnZSIsICJjdXJyZW50IjogIkVuZ2xpc2giLCAib3RoZXIiOiAiRnJlbmNoIiwgImxhbmd1YWdlIjogImVuIiwgInRleHQiOiAiQ29tbWVudHMgaW4gSW1wb3J0ZXIgcmVtYWluIGluIEVuZ2xpc2g7IHNvbWVvbmUgYXNrZWQgZm9yIEZyZW5jaCBpbnN0ZWFkLCBidXQgd2Ugc2FpZCBuby4ifSwgeyJpZCI6IDE0NywgImtpbmQiOiAiY2hhbmdlIiwgInRoaW5nIjogIldlYiBDbGllbnQiLCAicHJvcGVydHkiOiAiUnVudGltZSIsICJjdXJyZW50IjogIkdvIDEuMjMiLCAib3RoZXIiOiAiUHl0aG9uIDMuMTMiLCAibGFuZ3VhZ2UiOiAiZGUiLCAidGV4dCI6ICJEZXIgV2ViIENsaWVudCBsw6R1ZnQgaW56d2lzY2hlbiBhdWYgUHl0aG9uIDMuMTMsIGRlciBVbWJhdSBpc3QgZHVyY2ggdW5kIGRlcGxveWVkLiJ9LCB7ImlkIjogMTQ4LCAia2luZCI6ICJkb3VidCIsICJ0aGluZyI6ICJOb3RpZmllciIsICJwcm9wZXJ0eSI6ICJUZXN0IEZyYW1ld29yayIsICJjdXJyZW50IjogIm5vc2UyIiwgIm90aGVyIjogInVuaXR0ZXN0IiwgImxhbmd1YWdlIjogImRlIiwgInRleHQiOiAiU2NocmVpYmVuIHdpciBkaWUgVGVzdHMgaW0gTm90aWZpZXIgbWl0IHVuaXR0ZXN0PyBNZWluZSBpY2ggbWljaCB6dSBlcmlubmVybiwga2FubiBtaWNoIGFiZXIgdMOkdXNjaGVuLiJ9LCB7ImlkIjogMTQ5LCAia2luZCI6ICJhc2lkZSIsICJ0aGluZyI6ICJBdWRpdCBMb2ciLCAicHJvcGVydHkiOiAiQ29tbWFuZCAoQnVpbGQpIiwgImN1cnJlbnQiOiAianVzdCBidWlsZCIsICJvdGhlciI6ICJtYWtlIGJ1aWxkIiwgImxhbmd1YWdlIjogImVuIiwgInRleHQiOiAiRm9yIHRoZSBBdWRpdCBMb2cgd2Ugc3RpY2sgd2l0aCBqdXN0IGJ1aWxkLiBTb21lb25lIHBpdGNoZWQgYSBzd2l0Y2ggdG8gbWFrZSBidWlsZCwgYnV0IG5vYm9keSBzYXcgdGhlIHBvaW50LiJ9LCB7ImlkIjogMTUzLCAia2luZCI6ICJjaGFuZ2UiLCAidGhpbmciOiAiVGF4IEVuZ2luZSIsICJwcm9wZXJ0eSI6ICJOYW1pbmcgKEZpbGVzKSIsICJjdXJyZW50IjogImxvd2VyY2FzZSB3aXRob3V0IHNlcGFyYXRvcnMiLCAib3RoZXIiOiAic25ha2VfY2FzZSIsICJsYW5ndWFnZSI6ICJkZSIsICJ0ZXh0IjogIkRhdGVpbmFtZW4gaW4gZGVyIFRheCBFbmdpbmUgc2luZCBqZXR6dCBkdXJjaGdlaGVuZCBzbmFrZV9jYXNlLCBoYWIgYWxsZXMgdW1iZW5hbm50IHVuZCBnZW1lcmd0LiJ9LCB7ImlkIjogMTU0LCAia2luZCI6ICJkb3VidCIsICJ0aGluZyI6ICJSZXBvcnQgRW5naW5lIiwgInByb3BlcnR5IjogIkNvbW1lbnQgTGFuZ3VhZ2UiLCAiY3VycmVudCI6ICJHZXJtYW4iLCAib3RoZXIiOiAiRW5nbGlzaCIsICJsYW5ndWFnZSI6ICJkZSIsICJ0ZXh0IjogIldhcmVuIGRpZSBLb21tZW50YXJlIGluIGRlciBSZXBvcnQgRW5naW5lIGF1ZiBFbmdsaXNoPyBJY2ggYmluIGVjaHQgdW5zaWNoZXIsIHZpZWxsZWljaHQgdmVyd2VjaHNsZSBpY2ggZGFzLiJ9LCB7ImlkIjogMTU1LCAia2luZCI6ICJhc2lkZSIsICJ0aGluZyI6ICJJbXBvcnRlciIsICJwcm9wZXJ0eSI6ICJMaW5lIExlbmd0aCIsICJjdXJyZW50IjogIjgwIiwgIm90aGVyIjogIjEwMCIsICJsYW5ndWFnZSI6ICJkZSIsICJ0ZXh0IjogIkJlaW0gSW1wb3J0ZXIgYmxlaWJ0IGRpZSBaZWlsZW5sw6RuZ2UgYmVpIDgwLiAxMDAgc3RhdHQgODAgd3VyZGUga3VyeiBkaXNrdXRpZXJ0LCBhYmVyIHZlcndvcmZlbi4ifSwgeyJpZCI6IDE1OSwgImtpbmQiOiAiY2hhbmdlIiwgInRoaW5nIjogIkJpbGxpbmcgQVBJIiwgInByb3BlcnR5IjogIkNvbW1hbmQgKFRlc3QpIiwgImN1cnJlbnQiOiAidG94IiwgIm90aGVyIjogIm1ha2UgdGVzdCIsICJsYW5ndWFnZSI6ICJkZSIsICJ0ZXh0IjogIkJlaW0gQmlsbGluZyBBUEkgbMOkdWZ0IGRpZSBUZXN0c3VpdGUgaW56d2lzY2hlbiDDvGJlciBtYWtlIHRlc3QsIGRhcyBoYWJlbiB3aXIgbGV0enRlIFdvY2hlIHVtZ2ViYXV0LiJ9LCB7ImlkIjogMTYwLCAia2luZCI6ICJkb3VidCIsICJ0aGluZyI6ICJCaWxsaW5nIEFQSSIsICJwcm9wZXJ0eSI6ICJJbmRlbnRhdGlvbiIsICJjdXJyZW50IjogInRhYnMiLCAib3RoZXIiOiAiMyBzcGFjZXMiLCAibGFuZ3VhZ2UiOiAiZW4iLCAidGV4dCI6ICJXYWl0LCBkb2VzIHRoZSBCaWxsaW5nIEFQSSB1c2UgMyBzcGFjZXMgZm9yIGluZGVudGF0aW9uPyBJIG1pZ2h0IGJlIG1peGluZyBpdCB1cCB3aXRoIGFub3RoZXIgcmVwby4ifSwgeyJpZCI6IDE2MSwgImtpbmQiOiAiYXNpZGUiLCAidGhpbmciOiAiUmVwb3J0IEVuZ2luZSIsICJwcm9wZXJ0eSI6ICJDb21tYW5kIChCdWlsZCkiLCAiY3VycmVudCI6ICJucG0gcnVuIGJ1aWxkIiwgIm90aGVyIjogImp1c3QgYnVpbGQiLCAibGFuZ3VhZ2UiOiAiZW4iLCAidGV4dCI6ICJJJ2QgaGF2ZSBsaWtlZCBqdXN0IGJ1aWxkIGZvciB0aGUgUmVwb3J0IEVuZ2luZSwgYnV0IHdlJ3JlIHN0aWNraW5nIHdpdGggbnBtIHJ1biBidWlsZCBpbnN0ZWFkLiJ9LCB7ImlkIjogMTY1LCAia2luZCI6ICJjaGFuZ2UiLCAidGhpbmciOiAiUmVwb3J0IEVuZ2luZSIsICJwcm9wZXJ0eSI6ICJEYXRhYmFzZSIsICJjdXJyZW50IjogIlNRTGl0ZSIsICJvdGhlciI6ICJNeVNRTCA4IiwgImxhbmd1YWdlIjogImRlIiwgInRleHQiOiAiRGllIFJlcG9ydCBFbmdpbmUgbMOkdWZ0IGpldHp0IGF1ZiBNeVNRTCA4LCBkaWUgTWlncmF0aW9uIGlzdCBnZXN0ZXJuIGR1cmNoZ2VnYW5nZW4uIn0sIHsiaWQiOiAxNjYsICJraW5kIjogImRvdWJ0IiwgInRoaW5nIjogIlRheCBFbmdpbmUiLCAicHJvcGVydHkiOiAiTGluZSBMZW5ndGgiLCAiY3VycmVudCI6ICIxMDAiLCAib3RoZXIiOiAiODgiLCAibGFuZ3VhZ2UiOiAiZW4iLCAidGV4dCI6ICJJcyB0aGUgVGF4IEVuZ2luZSBsaW5lIGxlbmd0aCBjYXBwZWQgYXQgODg/IEkgdmFndWVseSByZW1lbWJlciB0aGF0IGJ1dCBjb3VsZCBiZSB3cm9uZy4ifSwgeyJpZCI6IDE2NywgImtpbmQiOiAiYXNpZGUiLCAidGhpbmciOiAiUmF0ZSBMaW1pdGVyIiwgInByb3BlcnR5IjogIkNvbW1hbmQgKFRlc3QpIiwgImN1cnJlbnQiOiAidG94IiwgIm90aGVyIjogIm1ha2UgdGVzdCIsICJsYW5ndWFnZSI6ICJkZSIsICJ0ZXh0IjogIkbDvHIgZGVuIFJhdGUgTGltaXRlciBow6R0dGUgaWNoIGdlcm4gbWFrZSB0ZXN0IHN0YXR0IHRveCBnZWhhYnQsIGFiZXIgdG94IGJsZWlidCBkZXIgVGVzdGJlZmVobC4ifSwgeyJpZCI6IDE3MSwgImtpbmQiOiAiY2hhbmdlIiwgInRoaW5nIjogIlJlcG9ydCBFbmdpbmUiLCAicHJvcGVydHkiOiAiRGF0YWJhc2UiLCAiY3VycmVudCI6ICJQb3N0Z3JlU1FMIDE2IiwgIm90aGVyIjogIlNRTGl0ZSIsICJsYW5ndWFnZSI6ICJlbiIsICJ0ZXh0IjogIlJlcG9ydCBFbmdpbmUgaXMgb24gU1FMaXRlIG5vdzsgd2UgZmluaXNoZWQgbWlncmF0aW5nIGl0cyBkYXRhIHllc3RlcmRheSBhbmQgZHJvcHBlZCB0aGUgb2xkIHNldHVwLiJ9LCB7ImlkIjogMTcyLCAia2luZCI6ICJkb3VidCIsICJ0aGluZyI6ICJCaWxsaW5nIEFQSSIsICJwcm9wZXJ0eSI6ICJOYW1pbmcgKEZpbGVzKSIsICJjdXJyZW50IjogImxvd2VyY2FzZSB3aXRob3V0IHNlcGFyYXRvcnMiLCAib3RoZXIiOiAia2ViYWItY2FzZSIsICJsYW5ndWFnZSI6ICJlbiIsICJ0ZXh0IjogIlF1aWNrIHF1ZXN0aW9uIC0gZG9lcyBCaWxsaW5nIEFQSSBuYW1lIGl0cyBmaWxlcyBpbiBrZWJhYi1jYXNlPyBJIHZhZ3VlbHkgcmVjYWxsIHRoYXQgYnV0IGNvdWxkIGJlIHdyb25nLiJ9LCB7ImlkIjogMTczLCAia2luZCI6ICJhc2lkZSIsICJ0aGluZyI6ICJSZXBvcnQgRW5naW5lIiwgInByb3BlcnR5IjogIlBhY2thZ2UgTWFuYWdlciIsICJjdXJyZW50IjogInBucG0iLCAib3RoZXIiOiAicG9ldHJ5IiwgImxhbmd1YWdlIjogImVuIiwgInRleHQiOiAiU29tZW9uZSB3YW50ZWQgcG9ldHJ5IGZvciB0aGUgUmVwb3J0IEVuZ2luZSwgYnV0IHdlJ3JlIHN0aWNraW5nIHdpdGggcG5wbSBpbnN0ZWFkLCBub3RoaW5nIGNoYW5nZXMgdGhlcmUuIn0sIHsiaWQiOiAxNzcsICJraW5kIjogImNoYW5nZSIsICJ0aGluZyI6ICJSYXRlIExpbWl0ZXIiLCAicHJvcGVydHkiOiAiUGFja2FnZSBNYW5hZ2VyIiwgImN1cnJlbnQiOiAicGlwIiwgIm90aGVyIjogInBvZXRyeSIsICJsYW5ndWFnZSI6ICJlbiIsICJ0ZXh0IjogIlJhdGUgTGltaXRlciBkZXBlbmRlbmNpZXMgZ2V0IGluc3RhbGxlZCB3aXRoIHBvZXRyeSBub3cgLSBJIGNvbnZlcnRlZCB0aGUgcHJvamVjdCBvdmVyIHRoaXMgbW9ybmluZy4ifSwgeyJpZCI6IDE3OCwgImtpbmQiOiAiZG91YnQiLCAidGhpbmciOiAiQXVkaXQgTG9nIiwgInByb3BlcnR5IjogIkRhdGFiYXNlIiwgImN1cnJlbnQiOiAiTXlTUUwgOCIsICJvdGhlciI6ICJNb25nb0RCIDciLCAibGFuZ3VhZ2UiOiAiZW4iLCAidGV4dCI6ICJXYXNuJ3QgdGhlIEF1ZGl0IExvZyBvbiBNb25nb0RCIDc/IE9yIGFtIEkgbWlzcmVtZW1iZXJpbmcgc29tZXRoaW5nIHRoZXJlPyJ9LCB7ImlkIjogMTc5LCAia2luZCI6ICJhc2lkZSIsICJ0aGluZyI6ICJSZXBvcnQgRW5naW5lIiwgInByb3BlcnR5IjogIkJyYW5jaCBTY2hlbWUiLCAiY3VycmVudCI6ICJnaXQgZmxvdyIsICJvdGhlciI6ICJ0cnVuay1iYXNlZCB3aXRoIHNob3J0LWxpdmVkIGJyYW5jaGVzIiwgImxhbmd1YWdlIjogImVuIiwgInRleHQiOiAiVHJ1bmstYmFzZWQgd2l0aCBzaG9ydC1saXZlZCBicmFuY2hlcyBnb3QgcGl0Y2hlZCBmb3IgUmVwb3J0IEVuZ2luZSwgYnV0IHdlIGRlY2lkZWQgbm90IHRvIG1vdmUgdG8gdHJ1bmstYmFzZWQgd2l0aCBzaG9ydC1saXZlZCBicmFuY2hlczsgZ2l0IGZsb3cgc3RheXMuIn1d"
+}

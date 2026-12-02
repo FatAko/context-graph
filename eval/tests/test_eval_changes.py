@@ -12,6 +12,7 @@ from cgeval import __main__ as cli
 from cgeval import changes, heldout, product
 from cgeval.heldout import Sealed
 from cgeval.stats import wilson
+from where import WORLDS
 
 from contextgraph import checker, extraction, templates
 from contextgraph.embedding import HashEmbedder
@@ -148,6 +149,19 @@ def test_the_held_out_half_is_stored_sealed_and_described_by_numbers(written, tm
     assert challenge.dev == written["dev"]
     assert all(isinstance(case, Sealed) for case in challenge.held_out)
     assert sorted(case.open()["id"] for case in challenge.held_out) == sorted(case["id"] for case in written["held_out"])
+
+
+def test_the_set_in_the_repository_keeps_to_its_kinds_in_both_halves():
+    challenge = changes.load(WORLDS / "changes.json")
+    assert Counter(case["kind"] for case in challenge.dev) == {"change": 30, "doubt": 30, "aside": 30}
+    assert [case for case in challenge.dev if not changes.keeps_to_its_kind(case, case["text"])] == []
+    # The held-out half is counted, never shown: only numbers reach an assertion.
+    held_out = [case.open() for case in challenge.held_out]
+    assert sorted(Counter(case["kind"] for case in held_out).items()) == [("aside", 30), ("change", 30), ("doubt", 30)]
+    assert sum(changes.keeps_to_its_kind(case, case["text"]) for case in held_out) == 90
+    assert len({case["id"] for case in challenge.dev} | {case["id"] for case in held_out}) == 180
+    stored = (WORLDS / "changes.json").read_text(encoding="utf-8")
+    assert sum(case["text"] in stored for case in held_out) == 0
 
 
 # --- playing a case ------------------------------------------------------------------------
