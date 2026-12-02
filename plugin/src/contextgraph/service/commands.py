@@ -485,14 +485,15 @@ def _move(graph: Graph, words: list[str]) -> str:
         return f"No node '{missing}' in graph '{graph.name}'."
     if node.scaffold:
         return f"'{node.name}' is a scaffold node; move it in scaffold.yaml."
-    try:
-        graph.store.move_node(node.id, parent.id)
-    except StoreError as error:
-        return f"Cannot move: {error}"
     definition = graph.ontology.types.get(node.type)
     fits = definition is None or fits_parent(definition, parent.type)
-    graph.store.mark_unassigned(node.id, not fits)
-    graph.store.log("node_moved", {"node": node.id, "parent": parent.id})
+    try:
+        with graph.store.transaction():  # re-hung, marked and noted - or none of it
+            graph.store.move_node(node.id, parent.id)
+            graph.store.mark_unassigned(node.id, not fits)
+            graph.store.log("node_moved", {"node": node.id, "parent": parent.id})
+    except StoreError as error:
+        return f"Cannot move: {error}"
     note = "" if fits else f" It stays marked unassigned: a {node.type} belongs below a {' or '.join(definition.parents)}."
     return f"Moved '{node.name}' below '{parent.name}'.{note}"
 

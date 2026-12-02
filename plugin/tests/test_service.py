@@ -466,6 +466,18 @@ def test_a_defect_while_moving_is_not_reported_as_a_refusal(service, api, monkey
         run(service, session, "move I9 team")
 
 
+def test_a_move_happens_whole_or_not_at_all(service, api, monkeypatch):
+    """Re-hanging, marking and noting it are three writes: half of them would leave a node that sits
+    under the right parent and still counts as unassigned."""
+    session = bound(service)
+    api.tool_remember({"session": "s1", "arguments": {"statement": "S9.1 is open.", "node": "S9.1 Loyalty", "type": "epic", "aspect": "Status", "value": "open"}})
+    api.tool_remember({"session": "s1", "arguments": {"statement": "I9 is open.", "node": "I9 Retention", "type": "initiative", "aspect": "Status", "value": "open"}})
+    store = service.graph("northstar").store
+    monkeypatch.setattr(store, "mark_unassigned", failing_with(StoreError("the mark could not be written")))
+    assert run(service, session, "move S9.1 I9") == "Cannot move: the mark could not be written"
+    assert store.get_node("s9-1").parent == "initiatives" and store.journal(kind="node_moved") == []
+
+
 def test_ontology_command_and_tool(service, api):
     session = bound(service)
     api.tool_remember({"session": "s1", "arguments": {"statement": "We cache in Redis.", "aspect": "Cache Layer", "value": "Redis"}})
