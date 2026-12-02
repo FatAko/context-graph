@@ -386,9 +386,9 @@ class Reader:
                 here = by_node.get(node_id, ())
                 for statement in here:
                     on_chains[statement.id] = on_chains.get(statement.id, 0) + 1
-                    if (statement.aspect.lower(), statement.view.lower()) in decided:
+                    if statement.label_key in decided:
                         hidden_in[statement.id] = hidden_in.get(statement.id, 0) + 1
-                decided.update((s.aspect.lower(), s.view.lower()) for s in here)
+                decided.update(s.label_key for s in here)
         return {statement_id for statement_id, count in hidden_in.items() if count == on_chains[statement_id]}
 
     def _coverage(self, text: str, statements, named: list[Node]) -> dict[int, float]:

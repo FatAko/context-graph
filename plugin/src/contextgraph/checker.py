@@ -165,8 +165,7 @@ class Checker:
         for old in self.store.get_statements([h.id for h in hits]):
             if old.id in skip or not open_question(old):
                 continue
-            same_aspect = (old.aspect.lower(), old.view.lower()) == (new.aspect.lower(), new.view.lower())
-            if same_aspect and old.node in family:
+            if old.label_key == new.label_key and old.node in family:
                 continue  # same slot, or a specialization along the hierarchy
             found.append(old)
             if len(found) == CHECK_NEIGHBORS:

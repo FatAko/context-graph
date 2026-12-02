@@ -60,10 +60,6 @@ _OTHER_VIEW_NOTATION = re.compile(
 _VIEW_PREFIX = re.compile(r"^views?\s*:\s*", re.IGNORECASE)
 
 
-def _slot_of(statement: Statement) -> tuple[str, str, str]:
-    return statement.node, statement.aspect.lower(), statement.view.lower()
-
-
 class ProposalError(Invalid):
     """A proposal that cannot become a statement at all."""
 
@@ -351,11 +347,11 @@ class Writer:
         Statements on different slots never share a conflict: there, winning against
         one says nothing about the others.
         """
-        slots = {_slot_of(statement) for statement in self.store.get_statements(statement_ids)}
+        slots = {statement.slot for statement in self.store.get_statements(statement_ids)}
         if len(slots) == 1:
             for conflict in self.store.list_conflicts(statements=statement_ids):
                 members = self.store.get_statements(conflict.statements)
-                if conflict.kind == kind and {_slot_of(member) for member in members} == slots:
+                if conflict.kind == kind and {member.slot for member in members} == slots:
                     return self.store.join_conflict(conflict.id, statement_ids)
         return self.store.open_conflict(kind, statement_ids, reason)
 

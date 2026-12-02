@@ -19,7 +19,7 @@ from contextgraph.extraction import (
 )
 from contextgraph.focus import focus_scope
 from contextgraph.llm import route
-from contextgraph.model import Document, Node
+from contextgraph.model import Document, Node, StatementDraft
 from contextgraph.recognition import Recognizer
 from contextgraph.writer import Proposal
 from helpers import ScriptedLlm
@@ -380,6 +380,15 @@ def test_same_aspect_along_the_hierarchy_is_a_specialization_not_a_candidate(wor
     checker = Checker(world, ScriptedLlm(verdicts("independent"), tmp_path))
     assert checker.candidates(special) == []  # the project-wide rule is an ancestor's: by design
     assert [s.id for s in checker.candidates(sibling)] == [special.id]  # a sibling is not
+
+
+def test_the_hierarchy_exemption_compares_aspects_the_way_the_store_does(world, tmp_path):
+    drain(world)
+    sentence = "Lines are at most 100 characters long."  # the same sentence twice: only the exemption keeps them apart
+    vector = world.embedder.embed([sentence])[0]
+    world.store.add_statement(StatementDraft(node="northstar", aspect="Line-Length", value="100", text=sentence, cardinality="single"), vector)
+    special = world.store.add_statement(StatementDraft(node="s2-1a", aspect="Line Length", value="120", text=sentence, cardinality="single"), vector)
+    assert Checker(world, ScriptedLlm(verdicts("independent"), tmp_path)).candidates(special) == []
 
 
 def test_inactive_statements_and_model_outages(world, tmp_path):

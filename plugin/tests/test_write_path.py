@@ -490,6 +490,18 @@ def test_everything_that_competes_for_one_slot_is_one_conflict(graph, epic):
     assert late.conflicts[0].statements == (second.statement.id, late.statement.id)
 
 
+def test_a_slot_is_the_same_slot_however_its_aspect_is_spelled(graph):
+    """Writer, checker and reader have to see the slot the store sees, or one slot gets two conflicts."""
+    first = say(graph, None, "Cache Layer", "Redis")
+    opposite = say(graph, None, "cache-layer", "Redis", polarity="-")
+    beside = say(graph, None, "Cache Layer", "Memcached")  # multi-valued: stands beside the others
+    assert (opposite.outcome, beside.outcome) == ("conflict", "stored")
+    assert first.statement.slot == opposite.statement.slot == ("northstar", "cache layer", "")
+    joined = graph.writer.contest("contradiction", [first.statement.id, beside.statement.id], "as the checker would")
+    members = (first.statement.id, opposite.statement.id, beside.statement.id)
+    assert [(c.id, c.statements) for c in graph.store.list_conflicts()] == [(joined.id, members)]
+
+
 def test_conflicts_of_another_kind_on_the_slot_stay_apart(graph):
     human = say(graph, None, "Indentation", "2 spaces", source="human")
     contradiction = say(graph, None, "Indentation", "tabs", source="human")

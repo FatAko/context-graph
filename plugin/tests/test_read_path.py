@@ -14,7 +14,7 @@ from contextgraph.embedding import HashEmbedder
 from contextgraph.errors import Invalid, NotFound
 from contextgraph.formatting import format_conflicts, format_reading
 from contextgraph.graph import Graph
-from contextgraph.model import Hit
+from contextgraph.model import Hit, StatementDraft
 from contextgraph.reader import Reader, SessionMemory, Tuning, fuse
 from contextgraph.store import SQLiteStore
 from contextgraph.writer import Proposal
@@ -53,6 +53,12 @@ def world(graph):
 
 def read(graph, text, **kwargs):
     return Reader(graph).read(text, **kwargs)
+
+
+def store_directly(graph, node, aspect, value, text, **more):
+    """A statement as an earlier ontology or another spelling left it in the store."""
+    draft = StatementDraft(node=node, aspect=aspect, value=value, value_key=value, text=text, source="human", **more)
+    return graph.store.add_statement(draft, graph.embedder.embed([text])[0])
 
 
 def shown(graph, reading):
@@ -136,6 +142,14 @@ def test_overridden_rule_does_not_return_through_text_search(world):
     assert "indent4" in shown(world, reading) and "indent2" not in shown(world, reading)
     assert "indent2" in shown(world, read(world, "How do we indent code with spaces?"))  # no focus: both exist
     assert "indent2" in shown(world, read(world, "How do we indent code with spaces?", focus="s2-2"))
+
+
+def test_override_compares_aspects_the_way_the_store_does(world):
+    rule = {"kind": "rule", "activity": "code", "cardinality": "single"}
+    broad = store_directly(world, "northstar", "Line-Length", "100", "Lines are at most 100 characters long.", **rule)
+    narrow = store_directly(world, "s2-1a", "Line Length", "120", "Lines are at most 120 characters long in the order import.", **rule)
+    found = shown(world, read(world, "Refactor the upload handler in S2.1A."))
+    assert narrow.id in found and broad.id not in found
 
 
 # --- focus ------------------------------------------------------------------------------

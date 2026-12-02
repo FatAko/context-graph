@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
+from functools import lru_cache
 
 from .constants import (
     DEFAULT_KIND,
@@ -11,6 +12,7 @@ from .constants import (
     SOURCE_HUMAN,
     STATUS_ACTIVE,
 )
+from .text import norm
 
 
 @dataclass(frozen=True, slots=True)
@@ -34,6 +36,13 @@ class Node:
 def aspect_label(aspect: str, view: str = "") -> str:
     """``Status`` + ``Jira`` -> ``Status (Jira)``."""
     return f"{aspect} ({view})" if view else aspect
+
+
+@lru_cache(maxsize=4096)
+def _key(name: str) -> str:
+    """Comparison form of an aspect or view name. A few names recur on every statement, and
+    the read path compares them on every prompt: each is normalized once."""
+    return norm(name)
 
 
 @dataclass(frozen=True, slots=True)
@@ -95,6 +104,20 @@ class Statement:
     @property
     def label(self) -> str:
         return aspect_label(self.aspect, self.view)
+
+    @property
+    def label_key(self) -> tuple[str, str]:
+        """Aspect and view the way the store compares them: ``Test-Framework`` is ``Test Framework``."""
+        return _key(self.aspect), _key(self.view)
+
+    @property
+    def slot(self) -> tuple[str, str, str]:
+        """What holds one value if the aspect is single-valued: a node, an aspect and a view.
+
+        The one definition of a slot. Whoever asks whether two statements stand on the
+        same slot compares this, never the spelling.
+        """
+        return (self.node, *self.label_key)
 
     @property
     def active(self) -> bool:
