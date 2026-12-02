@@ -13,10 +13,10 @@ from collections.abc import Collection
 
 import numpy as np
 
-from ..constants import EMBEDDING_DIM
-
 STORAGE_DTYPE = np.float16
 _TIE = 1e-6
+#: Room for this many vectors to begin with; the index doubles whenever it is full.
+_FIRST_CAPACITY = 1024
 
 
 def to_blob(vector: np.ndarray) -> bytes:
@@ -33,19 +33,27 @@ def as_stored(vector: np.ndarray) -> np.ndarray:
 
 
 class VectorIndex:
-    """Unit vectors keyed by integer id, each tagged with an integer group (its node)."""
+    """Unit vectors keyed by integer id, each tagged with an integer group (its node).
 
-    def __init__(self, dim: int = EMBEDDING_DIM, capacity: int = 1024):
-        self.dim = dim
-        self._matrix = np.zeros((capacity, dim), dtype=np.float32)
-        self._ids = np.zeros(capacity, dtype=np.int64)
-        self._groups = np.zeros(capacity, dtype=np.int64)
+    Which model the vectors come from is none of the index's business, so it takes
+    its dimension from the first vector it is given. From then on every vector has
+    to have that dimension: two models side by side would compare nothing.
+    """
+
+    def __init__(self) -> None:
+        self.dim: int | None = None
+        self._matrix = np.zeros((_FIRST_CAPACITY, 0), dtype=np.float32)
+        self._ids = np.zeros(_FIRST_CAPACITY, dtype=np.int64)
+        self._groups = np.zeros(_FIRST_CAPACITY, dtype=np.int64)
         self._row: dict[int, int] = {}
         self._size = 0
 
     def add(self, key: int, vector: np.ndarray, group: int = 0) -> None:
         vector = np.asarray(vector, dtype=np.float32).reshape(-1)
-        if vector.shape[0] != self.dim:
+        if self.dim is None:
+            self.dim = vector.shape[0]
+            self._matrix = np.zeros((self._matrix.shape[0], self.dim), dtype=np.float32)
+        elif vector.shape[0] != self.dim:
             raise ValueError(f"expected a vector of {self.dim} dimensions, got {vector.shape[0]}")
         row = self._row.get(key)
         if row is None:
@@ -108,7 +116,7 @@ class VectorIndex:
         return {key: float(value) for (key, _), value in zip(rows, values, strict=True)}
 
     def _grow(self) -> None:
-        capacity = max(1024, self._matrix.shape[0] * 2)
+        capacity = self._matrix.shape[0] * 2
         for name in ("_matrix", "_ids", "_groups"):
             old = getattr(self, name)
             new = np.zeros((capacity, *old.shape[1:]), dtype=old.dtype)

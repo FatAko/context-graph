@@ -216,9 +216,29 @@ class GraphStore(ABC):
     def counts(self) -> dict[str, int]:
         """Totals for status displays: nodes, statements per status, edges, documents, conflicts."""
 
+    # --- vectors -----------------------------------------------------------------
+
+    @abstractmethod
+    def missing_vectors(self, limit: int) -> tuple[list[Statement], list[Section]]:
+        """What has no vector: statements of any status and document sections, oldest first,
+        at most ``limit`` of each. Costs nothing when nothing is missing."""
+
     @abstractmethod
     def replace_vectors(self, statements: dict[int, np.ndarray], sections: dict[int, np.ndarray]) -> None:
-        """Swap stored vectors, e.g. after the embedding model changed."""
+        """Store the vectors of these statements and sections in place of what they had.
+
+        Ids the store does not have are passed over. Statements that are not active keep
+        their vector for the day they return. Every vector of a store has one dimension.
+        """
+
+    @abstractmethod
+    def clear_vectors(self) -> int:
+        """Drop every stored vector: the model they came from is no longer the one in use,
+        and vectors of two models compare nothing. After that another dimension may come in.
+
+        Returns the id of the newest statement that had a vector (0 if none had one):
+        whatever was written after it has never been embedded.
+        """
 
     # --- edges -------------------------------------------------------------------
 

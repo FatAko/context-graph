@@ -675,10 +675,84 @@ def test_a_similarity_reads_the_same_before_and_after_a_reopen(tmp_path, open_st
 
 def test_replace_vectors(world):
     a = say(world, "backend", "Note", "a", "alpha")
+    untouched = say(world, "frontend", "Note", "b", "beta")
     section = put(world, "docs/a.md", "alpha doc")
     section_id = world.sections_of(section.key)[0].id
     new = fake_embed(["omega"])[0]
-    world.replace_vectors({a.id: new}, {section_id: new})
+    world.replace_vectors({a.id: new, 4711: new}, {section_id: new, 4711: new})  # what is not there is passed over
     assert world.search_vector(new)[0].score == pytest.approx(1.0, abs=1e-3)
     assert world.search_documents(vector=new)[0].score == pytest.approx(1.0, abs=1e-3)
     assert np.isclose(world.similarities(fake_embed(["alpha"])[0], [a.id])[a.id], float(new @ fake_embed(["alpha"])[0]), atol=1e-3)
+    assert [h.id for h in world.search_vector(new, scope=["frontend"])] == [untouched.id]  # each stays with its node
+    assert world.search_vector(fake_embed(["beta"])[0])[0].id == untouched.id
+
+    with pytest.raises(RuntimeError), world.transaction():
+        world.replace_vectors({a.id: fake_embed(["beta"])[0]}, {section_id: fake_embed(["beta"])[0]})
+        raise RuntimeError("boom")
+    assert world.search_vector(new)[0].id == a.id and world.search_vector(new)[0].score == pytest.approx(1.0, abs=1e-3)
+    assert world.search_documents(vector=new)[0].score == pytest.approx(1.0, abs=1e-3)
+
+
+def test_missing_vectors_names_what_has_none_whatever_its_status(world):
+    """Who lacks a vector can be asked without reading who has one - and a statement that is not
+    active needs one too, for the day it returns."""
+    with_vector = say(world, "backend", "Note", "a", "alpha")
+    plain = world.add_statement(StatementDraft(node="backend", aspect="Note", value="b", text="beta"))
+    merged = world.add_statement(StatementDraft(node="backend", aspect="Note", value="c", text="gamma", status="merged"))
+    world.put_document(Document("docs/plain.md", "Guide", "delta doc"), [("Intro", "delta doc")])
+    put(world, "docs/embedded.md", "epsilon doc")
+    section = world.sections_of("docs/plain.md")[0]
+    statements, sections = world.missing_vectors(10)
+    assert [s.id for s in statements] == [plain.id, merged.id] and [s.id for s in sections] == [section.id]
+    assert (statements[0].text, sections[0].title, sections[0].heading, sections[0].text) == ("beta", "Guide", "Intro", "delta doc")
+    assert [[s.id for s in found] for found in world.missing_vectors(limit=1)] == [[plain.id], [section.id]]
+
+    beta, gamma, delta = fake_embed(["beta", "gamma", "delta doc"])
+    world.replace_vectors({plain.id: beta, merged.id: gamma}, {section.id: delta})
+    assert world.missing_vectors(10) == ([], [])
+    assert world.search_vector(beta)[0].id == plain.id and world.search_documents(vector=delta)[0].id == section.id
+    assert merged.id not in {h.id for h in world.search_vector(gamma)}  # kept, but only active statements are searchable
+    world.set_status(merged.id, STATUS_ACTIVE)
+    assert world.search_vector(gamma)[0].id == merged.id
+    assert world.search_vector(fake_embed(["alpha"])[0])[0].id == with_vector.id
+
+
+def test_clear_vectors_drops_them_all_and_says_how_far_they_reached(world):
+    """After a change of the embedding model no stored vector means anything - of whatever statement."""
+    first = say(world, "backend", "Note", "a", "alpha")
+    second = say(world, "backend", "Note", "b", "beta", status="rejected")
+    late = world.add_statement(StatementDraft(node="backend", aspect="Note", value="c", text="gamma"))
+    put(world, "docs/a.md", "delta doc")
+    section = world.sections_of("docs/a.md")[0]
+    alpha, beta, delta = fake_embed(["alpha", "beta", "delta doc"])
+    with pytest.raises(RuntimeError), world.transaction():
+        world.clear_vectors()
+        raise RuntimeError("boom")
+    assert world.search_vector(alpha)[0].id == first.id and world.missing_vectors(10)[0] == [late]  # it never happened
+
+    assert world.clear_vectors() == second.id  # the newest statement that had one; ``late`` never did
+    assert world.search_vector(alpha) == [] and world.search_documents(vector=delta) == []
+    assert world.similarities(alpha, [first.id]) == {}
+    statements, sections = world.missing_vectors(10)
+    assert [s.id for s in statements] == [first.id, second.id, late.id] and [s.id for s in sections] == [section.id]
+    world.set_status(second.id, STATUS_ACTIVE)
+    assert world.search_vector(beta) == []  # the old vector did not come back with the statement
+    assert [h.id for h in world.search_text("alpha")] == [first.id]  # full text is untouched
+    assert world.clear_vectors() == 0  # nothing had one any more
+
+
+def test_vectors_of_another_size_are_welcome_once_the_old_ones_are_gone(world):
+    """Another model may have another dimension; what must never happen is two sizes side by side."""
+    statement = say(world, "backend", "Note", "a", "alpha")
+    put(world, "docs/a.md", "delta doc")
+    section = world.sections_of("docs/a.md")[0]
+    wide = np.zeros(768, dtype=np.float32)
+    wide[5] = 1.0
+    with pytest.raises(ValueError):  # a defect of the caller, not a refusal: see test_errors.py
+        world.replace_vectors({statement.id: wide}, {})
+    assert world.search_vector(fake_embed(["alpha"])[0])[0].id == statement.id  # and nothing was changed
+    world.clear_vectors()
+    world.replace_vectors({statement.id: wide}, {section.id: wide})
+    assert world.search_vector(wide)[0].score == pytest.approx(1.0) and world.search_documents(vector=wide)[0].id == section.id
+    other = world.add_statement(StatementDraft(node="backend", aspect="Note", value="b", text="beta"), wide)
+    assert [h.id for h in world.search_vector(wide)] == [statement.id, other.id]

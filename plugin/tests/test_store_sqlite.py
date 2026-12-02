@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 import sqlite3
 
+import numpy as np
 import pytest
 
 from contextgraph.constants import ROOT_ID
@@ -52,6 +53,31 @@ def old_file(tmp_path):
     )
     db.close()
     return path
+
+
+def layout_of(path) -> dict:
+    """Tables with their columns, and indexes, as SQLite describes them - however they came about."""
+    db = sqlite3.connect(path)
+    try:
+        tables = [name for (name,) in db.execute("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name")]
+        indexes = db.execute("SELECT name, sql FROM sqlite_master WHERE type='index' AND sql IS NOT NULL ORDER BY name")
+        return {
+            "tables": {name: db.execute(f"PRAGMA table_info({name})").fetchall() for name in tables},
+            "indexes": {name: " ".join(sql.split()) for name, sql in indexes},
+        }
+    finally:
+        db.close()
+
+
+def v1_statement(db: sqlite3.Connection, text: str, *, node: int = 2, status: str = "active", embedded: bool = True) -> int:
+    """A statement row as 1.0 wrote it, on the node with that rowid."""
+    vector = np.full(384, 0.05, dtype=np.float16).tobytes() if embedded else None
+    cursor = db.execute(
+        "INSERT INTO statement(node, aspect, aspect_key, value, value_key, text, kind, modality, activity, cardinality, "
+        "status, source, created_at, vector) VALUES(?, 'Note', 'note', ?, ?, ?, 'fact', 'valid', 'general', 'multi', ?, 'human', 1.0, ?)",
+        (node, text, text.lower(), text, status, vector),
+    )
+    return cursor.lastrowid
 
 
 def add_a_column(db: sqlite3.Connection) -> None:
@@ -124,6 +150,33 @@ def test_a_file_of_a_newer_version_is_refused_and_not_touched(tmp_path):
     assert path.read_bytes() == content
 
 
+# --- the steps from version 1 ---------------------------------------------------------
+
+
+def test_a_file_brought_up_from_version_1_has_the_layout_of_a_new_one(old_file, tmp_path):
+    """Every step writes out what it creates, the schema says what a new file gets: the two must not drift apart."""
+    SQLiteStore(old_file).close()
+    new_file = tmp_path / "new.db"
+    SQLiteStore(new_file).close()
+    assert layout_of(old_file) == layout_of(new_file)
+
+
+def test_version_2_asks_for_what_has_no_vector_without_reading_what_has_one(old_file):
+    db = sqlite3.connect(old_file)
+    v1_statement(db, "With a vector.")
+    bare = v1_statement(db, "Written while the model was away.", embedded=False)
+    merged = v1_statement(db, "Merged, and never embedded.", status="merged", embedded=False)
+    db.commit()
+    db.close()
+
+    store = SQLiteStore(old_file)
+    statements, sections = store.missing_vectors(10)
+    assert [s.id for s in statements] == [bare, merged] and sections == []
+    statement_plan, section_plan = plans_of(store, lambda: store.missing_vectors(10))
+    assert "USING INDEX statement_unembedded" in statement_plan and "USING INDEX section_unembedded" in section_plan
+    store.close()
+
+
 # --- damaged files ------------------------------------------------------------------
 
 
@@ -153,16 +206,20 @@ def test_a_cycle_among_the_parents_ends_every_chain_and_subtree(tmp_path):
 # --- query plans ---------------------------------------------------------------------
 
 
-def plan_of(store: SQLiteStore, call) -> str:
-    """How SQLite carries out the (first) query a store call sends."""
+def plans_of(store: SQLiteStore, call) -> list[str]:
+    """How SQLite carries out each query a store call sends."""
     sent: list[str] = []
     store._db.set_trace_callback(sent.append)
     try:
         call()
     finally:
         store._db.set_trace_callback(None)
-    query = next(sql for sql in sent if sql.lstrip().upper().startswith("SELECT"))
-    return " | ".join(row[3] for row in store._db.execute(f"EXPLAIN QUERY PLAN {query}"))
+    queries = [sql for sql in sent if sql.lstrip().upper().startswith("SELECT")]
+    return [" | ".join(row[3] for row in store._db.execute(f"EXPLAIN QUERY PLAN {query}")) for query in queries]
+
+
+def plan_of(store: SQLiteStore, call) -> str:
+    return plans_of(store, call)[0]
 
 
 def test_the_statements_of_a_node_are_looked_up_by_the_node(store):

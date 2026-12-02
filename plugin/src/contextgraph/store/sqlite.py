@@ -32,7 +32,6 @@ from pathlib import Path
 import numpy as np
 
 from ..constants import (
-    EMBEDDING_DIM,
     ROOT_ID,
     ROOT_NAME,
     ROOT_TYPE,
@@ -61,10 +60,7 @@ log = logging.getLogger("contextgraph.store")
 
 #: The layout this code reads and writes. A file of an older version is migrated when it
 #: is opened, a newer one is refused.
-SCHEMA_VERSION = 1
-#: version -> the step that turns a file of that version into the next one. A step gets
-#: the connection inside the transaction of the whole migration and must not end it.
-_MIGRATIONS: dict[int, Callable[[sqlite3.Connection], None]] = {}
+SCHEMA_VERSION = 2
 
 #: Terms that occur in more statements than this are dropped from full-text
 #: queries when rarer terms remain: they cost time and carry no signal.
@@ -125,6 +121,7 @@ CREATE TABLE IF NOT EXISTS statement(
 );
 CREATE INDEX IF NOT EXISTS statement_slot ON statement(node, aspect_key, view_key, status);
 CREATE INDEX IF NOT EXISTS statement_status ON statement(status);
+CREATE INDEX IF NOT EXISTS statement_unembedded ON statement(id) WHERE vector IS NULL;
 
 CREATE VIRTUAL TABLE IF NOT EXISTS statement_fts
   USING fts5(text, context, tokenize="unicode61 remove_diacritics 0");
@@ -177,6 +174,7 @@ CREATE TABLE IF NOT EXISTS section(
   vector BLOB
 );
 CREATE INDEX IF NOT EXISTS section_document ON section(document);
+CREATE INDEX IF NOT EXISTS section_unembedded ON section(id) WHERE vector IS NULL;
 
 CREATE VIRTUAL TABLE IF NOT EXISTS section_fts
   USING fts5(text, context, tokenize="unicode61 remove_diacritics 0");
@@ -209,6 +207,21 @@ CREATE TABLE IF NOT EXISTS journal(id INTEGER PRIMARY KEY, at REAL NOT NULL, kin
 CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID;
 """
 
+
+def _index_what_has_no_vector(db: sqlite3.Connection) -> None:
+    """To version 2: which statements and sections lack a vector is asked every few seconds;
+    the answer must not cost a walk over all that have one."""
+    db.execute("CREATE INDEX statement_unembedded ON statement(id) WHERE vector IS NULL")
+    db.execute("CREATE INDEX section_unembedded ON section(id) WHERE vector IS NULL")
+
+
+#: version -> the step that turns a file of that version into the next one. A step gets
+#: the connection inside the transaction of the whole migration and must not end it. What
+#: a step creates is written out in it: ``_SCHEMA`` moves on, the step must not.
+_MIGRATIONS: dict[int, Callable[[sqlite3.Connection], None]] = {
+    1: _index_what_has_no_vector,
+}
+
 _STATEMENT_COLUMNS = (
     "s.id, s.node, s.aspect, s.view, s.value, s.value_key, s.text, s.kind, s.modality, s.activity, "
     "s.polarity, s.revision, s.cardinality, s.free_aspect, s.status, s.replaced_by, s.source, s.author, "
@@ -233,13 +246,12 @@ def _searchable(*parts: str) -> str:
 class SQLiteStore(GraphStore):
     """One graph in one SQLite file (or ``:memory:`` for tests)."""
 
-    def __init__(self, path: str | Path = ":memory:", *, dim: int = EMBEDDING_DIM):
+    def __init__(self, path: str | Path = ":memory:"):
         self.path = str(path)
         if self.path != ":memory:":
             Path(self.path).parent.mkdir(parents=True, exist_ok=True)
         self._lock = threading.RLock()
         self._depth = 0
-        self._dim = dim
         self._db = sqlite3.connect(self.path, check_same_thread=False, isolation_level=None)
         self._db.execute("PRAGMA busy_timeout=5000")
         self._db.execute("PRAGMA foreign_keys=ON")
@@ -324,12 +336,12 @@ class SQLiteStore(GraphStore):
                 created_at=created_at,
             )
             self._remember(node)
-        self._vectors = VectorIndex(self._dim)
+        self._vectors = VectorIndex()
         for statement_id, node_row, blob in self._db.execute(
             "SELECT id, node, vector FROM statement WHERE status=? AND vector IS NOT NULL", (STATUS_ACTIVE,)
         ):
             self._vectors.add(statement_id, from_blob(blob), node_row)
-        self._section_vectors = VectorIndex(self._dim)
+        self._section_vectors = VectorIndex()
         for section_id, node_row, blob in self._db.execute(
             "SELECT c.id, COALESCE(d.node, 0), c.vector FROM section c JOIN document d ON d.rowid=c.document "
             "WHERE c.vector IS NOT NULL"
@@ -1330,13 +1342,43 @@ class SQLiteStore(GraphStore):
         with self.transaction():
             self._db.execute("INSERT OR REPLACE INTO meta(key, value) VALUES(?,?)", (key, value))
 
-    # --- re-embedding ------------------------------------------------------------
+    # --- vectors -----------------------------------------------------------------
+
+    def missing_vectors(self, limit: int) -> tuple[list[Statement], list[Section]]:
+        with self._lock:
+            statements = self._db.execute(
+                f"SELECT {_STATEMENT_COLUMNS} FROM statement s WHERE s.vector IS NULL ORDER BY s.id LIMIT ?", (limit,)
+            ).fetchall()
+            sections = self._db.execute(
+                f"{self._SECTION_SQL} WHERE c.vector IS NULL ORDER BY c.id LIMIT ?", (limit,)
+            ).fetchall()
+            return [self._to_statement(row) for row in statements], [self._to_section(row) for row in sections]
 
     def replace_vectors(self, statements: dict[int, np.ndarray], sections: dict[int, np.ndarray]) -> None:
-        """Swap stored vectors, e.g. after the embedding model changed."""
         with self.transaction():
-            self._db.executemany(
-                "UPDATE statement SET vector=? WHERE id=?", [(to_blob(v), i) for i, v in statements.items()]
-            )
-            self._db.executemany("UPDATE section SET vector=? WHERE id=?", [(to_blob(v), i) for i, v in sections.items()])
-            self._load_derived_state()
+            self._mutations += 1
+            for statement_id, vector in statements.items():
+                row = self._db.execute("SELECT node, status FROM statement WHERE id=?", (statement_id,)).fetchone()
+                if row is None:
+                    continue
+                self._db.execute("UPDATE statement SET vector=? WHERE id=?", (to_blob(vector), statement_id))
+                if row[1] == STATUS_ACTIVE:
+                    self._vectors.add(statement_id, as_stored(vector), row[0])
+            for section_id, vector in sections.items():
+                row = self._db.execute(
+                    "SELECT COALESCE(d.node, 0) FROM section c JOIN document d ON d.rowid=c.document WHERE c.id=?",
+                    (section_id,),
+                ).fetchone()
+                if row is None:
+                    continue
+                self._db.execute("UPDATE section SET vector=? WHERE id=?", (to_blob(vector), section_id))
+                self._section_vectors.add(section_id, as_stored(vector), row[0])
+
+    def clear_vectors(self) -> int:
+        with self.transaction():
+            newest = self._db.execute("SELECT COALESCE(MAX(id), 0) FROM statement WHERE vector IS NOT NULL").fetchone()[0]
+            self._db.execute("UPDATE statement SET vector=NULL WHERE vector IS NOT NULL")
+            self._db.execute("UPDATE section SET vector=NULL WHERE vector IS NOT NULL")
+            self._mutations += 1
+            self._vectors, self._section_vectors = VectorIndex(), VectorIndex()
+            return newest
