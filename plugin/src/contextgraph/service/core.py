@@ -26,6 +26,7 @@ from ..constants import (
     CAPTURE_MIN_CHARS,
     NEIGHBORHOOD_MAX_DEPTH,
     NEIGHBORHOOD_MAX_FANOUT,
+    SEARCH_MAX_STATEMENTS,
     SOURCE_AGENT,
     SOURCE_EXTRACTION,
 )
@@ -272,7 +273,7 @@ class Service:
 
     def search(self, session: Session, graph: Graph, query: str, limit: int = 10) -> str:
         """Search as the read path does, without deduplication."""
-        limit = max(1, min(int(limit or 10), 50))
+        limit = max(1, min(int(limit or 10), SEARCH_MAX_STATEMENTS))
         reading = self.reader(graph).read(
             query,
             focus=session.focus,

@@ -9,7 +9,10 @@ from .. import paths
 from .problems import ConfigError, Problem
 from .yamlfile import Located, check_schema, load
 
+#: What config.yaml and settings.yaml accept; their schemas are held to these by a test.
 PROVIDERS = ("auto", "subscription", "vertex")
+FREE_ASPECTS = ("allow_marked", "reject")
+FOCUS_MODES = ("soft", "hard")
 DEFAULT_MODEL = "claude-haiku-5-5"
 
 

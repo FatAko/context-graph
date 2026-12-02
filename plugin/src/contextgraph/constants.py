@@ -1,7 +1,10 @@
 """Everything that is fixed in code and deliberately not configurable.
 
-Kinds, modalities, activities, statuses, sources and lifecycle states live here
-and nowhere else, so that making them configurable later touches one module.
+Kinds, modalities, activities, statuses, sources and lifecycle states are defined
+here. Where something has to repeat them - the JSON schemas of the files, the
+tool descriptions of the MCP server - a test holds the copy to this module.
+
+Standard library only and Python 3.9 compatible: the MCP server imports this.
 """
 
 from __future__ import annotations
@@ -27,8 +30,6 @@ STATUS_SUPERSEDED: Final = "superseded"
 STATUS_REJECTED: Final = "rejected"
 STATUS_MERGED: Final = "merged"
 STATUSES: Final = (STATUS_ACTIVE, STATUS_SUPERSEDED, STATUS_REJECTED, STATUS_MERGED)
-
-POLARITIES: Final = ("+", "-")
 
 CARDINALITIES: Final = ("single", "multi")
 VALUE_TYPES: Final = ("text", "number", "date", "status", "reference")
@@ -133,6 +134,8 @@ CHECK_MIN_SIMILARITY: Final = 0.75
 #: ``cg_neighborhood``: maximum depth and the fan-out above which a node is not expanded.
 NEIGHBORHOOD_MAX_DEPTH: Final = 3
 NEIGHBORHOOD_MAX_FANOUT: Final = 25
+#: ``cg_search``: the most statements one search returns.
+SEARCH_MAX_STATEMENTS: Final = 50
 
 #: Reciprocal Rank Fusion constant and the depth of each ranked list.
 RRF_K: Final = 60

@@ -14,6 +14,14 @@ import os
 import sys
 
 from . import __version__, client
+from .constants import (
+    ACTIVITY_NAMES,
+    KINDS,
+    MODALITIES,
+    NEIGHBORHOOD_MAX_DEPTH,
+    NEIGHBORHOOD_MAX_FANOUT,
+    SEARCH_MAX_STATEMENTS,
+)
 
 SUPPORTED_PROTOCOLS = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
 
@@ -50,7 +58,7 @@ TOOLS = [
         "something the team may already have decided.",
         {
             "query": {"type": "string", "description": "What you want to know, in natural language. Name nodes by id or name if you can."},
-            "limit": {"type": "integer", "description": "Maximum number of statements (default 10).", "minimum": 1, "maximum": 50},
+            "limit": {"type": "integer", "description": "Maximum number of statements (default 10).", "minimum": 1, "maximum": SEARCH_MAX_STATEMENTS},
         },
         ["query"],
         read_only=True,
@@ -58,10 +66,16 @@ TOOLS = [
     _tool(
         "cg_neighborhood",
         "Show what surrounds a node: its parent and children, nodes linked by typed edges (owner, dependencies ...) "
-        "up to the given depth, and the node's own statements. Nodes with more than 25 links are listed but not expanded.",
+        "up to the given depth, and the node's own statements. Nodes with more than %d links are listed but not expanded."
+        % NEIGHBORHOOD_MAX_FANOUT,
         {
             "node": {"type": "string", "description": "Node id, name or alias."},
-            "depth": {"type": "integer", "description": "How many hops to follow, 1 to 3 (default 1).", "minimum": 1, "maximum": 3},
+            "depth": {
+                "type": "integer",
+                "description": "How many hops to follow, 1 to %d (default 1)." % NEIGHBORHOOD_MAX_DEPTH,
+                "minimum": 1,
+                "maximum": NEIGHBORHOOD_MAX_DEPTH,
+            },
         },
         ["node"],
         read_only=True,
@@ -83,9 +97,9 @@ TOOLS = [
             "parent": {"type": "string", "description": "Parent node of a new node, if the user named it."},
             "aspect": {"type": "string", "description": "The property being set, e.g. 'Indentation' or 'Status (Jira)'. Use names from cg_ontology."},
             "value": {"type": "string", "description": "The value, short and canonical, e.g. '4 spaces'."},
-            "kind": {"type": "string", "enum": ["rule", "decision", "fact", "preference"]},
-            "modality": {"type": "string", "enum": ["valid", "proposed", "open"]},
-            "activity": {"type": "string", "enum": ["code", "test", "versioning", "operations", "design", "organization", "general"]},
+            "kind": {"type": "string", "enum": list(KINDS)},
+            "modality": {"type": "string", "enum": list(MODALITIES)},
+            "activity": {"type": "string", "enum": list(ACTIVITY_NAMES)},
             "revision": {"type": "boolean", "description": "True only if this explicitly changes an earlier statement."},
         },
         ["statement"],

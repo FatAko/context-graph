@@ -48,5 +48,7 @@ ignore = ["E501", "RUF001", "RUF002", "RUF003", "SIM108", "SIM905"]
 # Thin clients run under the system python3 (3.9 on macOS): no syntax upgrades there.
 "src/contextgraph/client.py" = ["UP"]
 "src/contextgraph/paths.py" = ["UP"]
+"src/contextgraph/errors.py" = ["UP"]
+"src/contextgraph/constants.py" = ["UP"]
 "src/contextgraph/mcp_stdio.py" = ["UP"]
 "bin/*" = ["UP"]

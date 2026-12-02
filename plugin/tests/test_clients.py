@@ -26,6 +26,7 @@ SYSTEM_PYTHON = "/usr/bin/python3" if Path("/usr/bin/python3").exists() else sys
 CLIENT_FILES = [
     PLUGIN / "src/contextgraph/__init__.py",
     PLUGIN / "src/contextgraph/errors.py",
+    PLUGIN / "src/contextgraph/constants.py",
     PLUGIN / "src/contextgraph/paths.py",
     PLUGIN / "src/contextgraph/client.py",
     PLUGIN / "src/contextgraph/mcp_stdio.py",
