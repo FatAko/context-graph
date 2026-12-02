@@ -76,7 +76,7 @@ def relate(new: StatementDraft | Statement, old: Statement, ontology: Ontology, 
         return "supersedes" if new.revision else "contradicts"
     if compare_values(new.value_key, old.value_key) == "unclear":
         return "unclear"
-    if new.cardinality == "single":
+    if ontology.cardinality_of(new) == "single":
         return "supersedes" if new.revision else "contradicts"
     return "none"
 

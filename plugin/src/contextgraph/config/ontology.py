@@ -7,7 +7,8 @@ from dataclasses import dataclass, field
 from functools import cached_property
 
 from ..constants import LIFECYCLE_STATES, ROOT_TYPE
-from ..text import norm, norm_value
+from ..model import Statement, StatementDraft
+from ..text import name_key, norm, norm_value
 from .problems import Problem
 from .yamlfile import Located, check_schema
 
@@ -79,7 +80,23 @@ class Ontology:
 
     def aspect(self, name: str) -> AspectDef | None:
         """Look an aspect up by name, ignoring case and punctuation."""
-        return self._aspects_by_key.get(norm(name))
+        return self._aspects_by_key.get(name_key(name))
+
+    # --- what the aspect of a statement is today -------------------------
+    #
+    # A statement stores what was said. What its aspect *is* - declared or free, one value
+    # or many - is the ontology's to say, and the ontology changes: these are asked at the
+    # time of use. The copies a statement got when it was written only speak for an
+    # aspect that is not declared (any more).
+
+    def is_free(self, statement: Statement | StatementDraft) -> bool:
+        """True if this ontology does not declare the statement's aspect."""
+        return self.aspect(statement.aspect) is None
+
+    def cardinality_of(self, statement: Statement | StatementDraft) -> str:
+        """``single`` or ``multi`` for the statement's aspect."""
+        definition = self.aspect(statement.aspect)
+        return definition.cardinality if definition else statement.cardinality
 
     # --- lifecycle -------------------------------------------------------
 

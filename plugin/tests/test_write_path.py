@@ -6,15 +6,17 @@ import time
 
 import pytest
 
+from contextgraph import paths
 from contextgraph.constants import ROOT_ID
 from contextgraph.embedding import HashEmbedder
 from contextgraph.errors import Invalid, NotFound
 from contextgraph.graph import Graph
 from contextgraph.model import Node
 from contextgraph.placement import NodeRef
+from contextgraph.slots import relate
 from contextgraph.store import SQLiteStore
 from contextgraph.writer import Proposal, ProposalError, modality_from_text
-from helpers import SETTINGS, write_graph
+from helpers import SETTINGS, edit, write_graph
 
 
 def say(graph, node, aspect, value, text=None, *, source="extraction", focus=None, **more):
@@ -243,7 +245,8 @@ def test_unknown_aspect_is_stored_and_marked(graph):
     result = say(graph, None, "Cache Layer", "Redis")
     assert result.outcome == "stored" and result.statement.free_aspect
     assert (result.statement.aspect, result.statement.cardinality) == ("Cache Layer", "multi")
-    assert graph.store.aspect_usage(free_only=True) == [("Cache Layer", 1, ["Redis"])]
+    assert graph.ontology.is_free(result.statement) and not graph.ontology.is_free(say(graph, None, "Indentation", "tabs").statement)
+    assert [(use.label, use.free) for use in graph.store.aspect_usage(except_aspects=graph.ontology.aspects)] == [("Cache Layer", 1)]
 
 
 def test_unknown_aspect_is_refused_when_free_aspects_are_rejected(cg_home):
@@ -327,6 +330,31 @@ def test_typed_values_compare_by_meaning(graph):
     assert say(graph, None, "Deadline", "24.12.2026").outcome == "merged"
     say(graph, None, "Budget", "50.000", source="human")
     assert say(graph, None, "Budget", "50,000", source="human").outcome == "merged"
+
+
+def test_the_slot_check_takes_the_cardinality_from_the_ontology_of_today(graph):
+    """What an aspect is, the current ontology says - not the copy a statement got when it was written."""
+    files = paths.graph_dir("northstar") / "ontology.yaml"
+    redis = say(graph, None, "Cache Layer", "Redis").statement
+    varnish = say(graph, None, "Cache Layer", "Varnish").statement
+    assert relate(varnish, redis, graph.ontology) == "none" and graph.ontology.cardinality_of(redis) == "multi"
+    edit(files, "  Forbidden Library:", "  Cache Layer:\n    description: Cache technology.\n    cardinality: single\n  Forbidden Library:")
+    graph.reload()
+    assert (graph.store.get_statement(redis.id).cardinality, graph.ontology.cardinality_of(redis)) == ("multi", "single")
+    assert relate(varnish, redis, graph.ontology) == "contradicts"
+    replaced = say(graph, None, "Cache Layer", "Memcached", revision=True, source="human")
+    assert replaced.outcome == "superseded" and replaced.superseded == [redis.id, varnish.id]
+    # The other way round: an aspect that becomes multi-valued no longer sets its old statements against each other.
+    two = say(graph, None, "Indentation", "2 spaces").statement
+    edit(files, "    description: Indentation style and width.\n    cardinality: single", "    description: Indentation style and width.\n    cardinality: multi")
+    graph.reload()
+    four = say(graph, None, "Indentation", "4 spaces")
+    assert four.outcome == "stored" and relate(four.statement, two, graph.ontology) == "none"
+    assert (two.cardinality, graph.ontology.cardinality_of(two)) == ("single", "multi")
+    # An aspect the ontology does not declare any more keeps what its statements were written with.
+    edit(files, "  Indentation:\n    description: Indentation style and width.\n    cardinality: multi\n", "")
+    graph.reload()
+    assert graph.ontology.is_free(two) and graph.ontology.cardinality_of(two) == "single"
 
 
 # --- human beats agent -------------------------------------------------------------

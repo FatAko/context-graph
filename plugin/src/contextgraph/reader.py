@@ -366,17 +366,17 @@ class Reader:
 
         return sorted(statements, key=usefulness, reverse=True)[:MAX_PER_CHAIN_NODE]
 
-    @staticmethod
-    def _overridden(statements, chains: list[list[str]]) -> set[int]:
+    def _overridden(self, statements, chains: list[list[str]]) -> set[int]:
         """Single-valued statements that a more specific node on the same chain overrides.
 
         For one aspect, the deepest node of a chain that says something valid wins;
         the same aspect on higher nodes is hidden. A statement that sits on several
         chains is hidden only if every one of them overrides it.
         """
+        single = self.graph.ontology.cardinality_of
         by_node: dict[str, list[Statement]] = {}
         for statement in statements:
-            if statement.cardinality == "single" and statement.modality == "valid":
+            if statement.modality == "valid" and single(statement) == "single":
                 by_node.setdefault(statement.node, []).append(statement)
         hidden_in: dict[int, int] = {}
         on_chains: dict[int, int] = {}

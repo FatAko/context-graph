@@ -23,7 +23,18 @@ from typing import Literal
 import numpy as np
 
 from ..errors import ContextGraphError
-from ..model import Conflict, Document, Edge, Hit, Neighborhood, Node, Section, Statement, StatementDraft
+from ..model import (
+    AspectUse,
+    Conflict,
+    Document,
+    Edge,
+    Hit,
+    Neighborhood,
+    Node,
+    Section,
+    Statement,
+    StatementDraft,
+)
 
 Direction = Literal["out", "in", "both"]
 
@@ -174,8 +185,13 @@ class GraphStore(ABC):
         """True if an active statement or a current document section contains these words in sequence."""
 
     @abstractmethod
-    def aspect_usage(self, *, free_only: bool = False) -> list[tuple[str, int, list[str]]]:
-        """(aspect label, number of active statements, a few example values), most used first."""
+    def aspect_usage(self, *, except_aspects: Collection[str] = (), limit: int | None = None) -> list[AspectUse]:
+        """The aspects (per view) that active statements use, most used first.
+
+        ``except_aspects`` leaves aspects out by name, compared as in ``statements_for``.
+        Which aspects are declared is the caller's knowledge: the store only knows how
+        each statement was marked when it was written.
+        """
 
     @abstractmethod
     def counts(self) -> dict[str, int]:

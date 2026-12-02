@@ -14,6 +14,7 @@ import re
 import unicodedata
 from collections.abc import Iterable
 from datetime import date, datetime
+from functools import lru_cache
 from typing import Literal
 
 _NON_ALNUM = re.compile(r"[^0-9a-z]+")
@@ -52,6 +53,16 @@ def norm(text: object) -> str:
     decomposed = unicodedata.normalize("NFKD", raw)
     plain = "".join(ch for ch in decomposed if not unicodedata.combining(ch))
     return _NON_ALNUM.sub(" ", plain).strip()
+
+
+@lru_cache(maxsize=4096)
+def name_key(name: str) -> str:
+    """``norm`` of an aspect or view name.
+
+    A few names stand on every statement and are compared on every prompt, so each
+    is normalized once.
+    """
+    return norm(name)
 
 
 def tokens(text: object) -> list[str]:

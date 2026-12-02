@@ -41,6 +41,7 @@ from ..constants import (
 )
 from ..errors import NotFound
 from ..model import (
+    AspectUse,
     Conflict,
     Document,
     Edge,
@@ -74,6 +75,8 @@ COMMON_TERM_DOCS = 2000
 
 _CHUNK = 500
 _JOURNAL_KEEP = 5000
+#: ``aspect_usage`` shows this many values per aspect.
+_EXAMPLE_VALUES = 3
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS node(
@@ -891,26 +894,27 @@ class SQLiteStore(GraphStore):
                 for table in ("statement_fts", "section_fts")
             )
 
-    def aspect_usage(self, *, free_only: bool = False) -> list[tuple[str, int, list[str]]]:
+    def aspect_usage(self, *, except_aspects: Collection[str] = (), limit: int | None = None) -> list[AspectUse]:
+        excluded = {norm(name) for name in except_aspects}
         with self._lock:
-            condition = "AND free_aspect=1" if free_only else ""
-            usage = []
-            groups = self._db.execute(
-                f"SELECT MIN(aspect), MIN(view), aspect_key, view_key, COUNT(*) AS uses FROM statement "
-                f"WHERE status=? {condition} GROUP BY aspect_key, view_key ORDER BY uses DESC, aspect_key LIMIT 200",
+            rows = self._db.execute(
+                "SELECT aspect_key, view_key, aspect, view, value, free_aspect FROM statement WHERE status=? ORDER BY id DESC",
                 (STATUS_ACTIVE,),
             ).fetchall()
-            for aspect, view, aspect_key, view_key, uses in groups:
-                examples = [
-                    value
-                    for (value,) in self._db.execute(
-                        "SELECT DISTINCT value FROM statement WHERE status=? AND aspect_key=? AND view_key=? "
-                        "ORDER BY id DESC LIMIT 3",
-                        (STATUS_ACTIVE, aspect_key, view_key),
-                    )
-                ]
-                usage.append((aspect_label(aspect, view), uses, examples))
-            return usage
+        found: dict[tuple[str, str], list[tuple[str, str, str, int]]] = {}
+        for aspect_key, view_key, *written in rows:
+            if aspect_key not in excluded:
+                found.setdefault((aspect_key, view_key), []).append(tuple(written))
+        ranked = sorted(found, key=lambda key: (-len(found[key]), key))[:limit]
+        return [self._use(found[key]) for key in ranked]
+
+    @staticmethod
+    def _use(written: list[tuple[str, str, str, int]]) -> AspectUse:
+        """One entry of ``aspect_usage`` from the statements on an aspect and view, newest first."""
+        # The names may have been written in several spellings: show one, always the same.
+        aspect, view = min((aspect, view) for aspect, view, _, _ in written)
+        values = tuple(dict.fromkeys(value for _, _, value, _ in written))
+        return AspectUse(aspect, view, len(written), sum(free for *_, free in written), values[:_EXAMPLE_VALUES])
 
     def counts(self) -> dict[str, int]:
         with self._lock:

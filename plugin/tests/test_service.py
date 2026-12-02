@@ -471,6 +471,11 @@ def test_ontology_command_and_tool(service, api):
     (paths.graph_dir("northstar") / "guide.md").write_text("Name stories after tickets.", encoding="utf-8")
     run(service, session, "reload")
     assert api.tool_ontology({"session": "s1"})["text"].endswith("Guide:\nName stories after tickets.")
+    # Following the hint takes the aspect off the list: it is declared now, whatever its statements were written as.
+    edit(paths.graph_dir("northstar") / "ontology.yaml", "  Forbidden Library:", "  Cache Layer:\n    description: Cache technology.\n    cardinality: single\n  Forbidden Library:")
+    run(service, session, "reload")
+    text = run(service, session, "ontology")
+    assert "- Cache Layer: single, text. Cache technology." in text and "Free aspects in use" not in text
 
 
 def test_ontology_test_runs_examples_through_the_extraction(service, script):

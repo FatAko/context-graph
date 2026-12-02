@@ -25,6 +25,8 @@ from .sessions import Session
 
 SUBCOMMANDS = ("new", "focus", "reload", "validate", "ontology", "unassigned", "move", "conflicts", "status", "unbind", "help")
 _NEW = re.compile(r"^new\s+(\S+)(?:\s+--template[= ](\S+))?$", re.IGNORECASE)
+#: ``ontology`` lists this many free aspects, the most used ones.
+_FREE_ASPECTS_SHOWN = 30
 
 HELP = """\
 /context-graph                      list graphs; answer with a number or name to bind this session
@@ -387,10 +389,10 @@ def ontology_text(service: Service, graph: Graph, *, with_guide: bool) -> str:
         lines.append(f"- {a.name}{views}: {a.cardinality}, {value}{scope}{guard}. {a.description}")
     if ontology.edges:
         lines += ["", "Edges:"] + [f"- {e.id}: {e.description} / {e.reverse}" for e in ontology.edges.values()]
-    free = graph.store.aspect_usage(free_only=True)
+    free = graph.store.aspect_usage(except_aspects=ontology.aspects, limit=_FREE_ASPECTS_SHOWN)
     if free:
         lines += ["", "Free aspects in use (not in ontology.yaml; candidates to add):"]
-        lines += [f"- {label} ({uses}x), e.g. {'; '.join(examples)}" for label, uses, examples in free[:30]]
+        lines += [f"- {use.label} ({use.statements}x), e.g. {'; '.join(use.examples)}" for use in free]
     tested = service.ontology_tests.get(graph.name)
     if tested:
         when = time.strftime("%Y-%m-%d %H:%M", time.localtime(tested["at"]))

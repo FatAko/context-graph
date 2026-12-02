@@ -6,6 +6,7 @@ import time
 
 import pytest
 
+from contextgraph import paths
 from contextgraph.activity import GENERAL_SHARE, IMPLIED, ActivityEstimator
 from contextgraph.config.settings import Behavior
 from contextgraph.constants import SOURCE_WEIGHT
@@ -18,7 +19,7 @@ from contextgraph.model import Hit, StatementDraft
 from contextgraph.reader import Reader, SessionMemory, Tuning, fuse
 from contextgraph.store import SQLiteStore
 from contextgraph.writer import Proposal
-from helpers import SETTINGS, write_graph
+from helpers import SETTINGS, edit, write_graph
 
 
 def say(graph, node, aspect, value, text, *, source="human", **more):
@@ -148,6 +149,22 @@ def test_override_compares_aspects_the_way_the_store_does(world):
     rule = {"kind": "rule", "activity": "code", "cardinality": "single"}
     broad = store_directly(world, "northstar", "Line-Length", "100", "Lines are at most 100 characters long.", **rule)
     narrow = store_directly(world, "s2-1a", "Line Length", "120", "Lines are at most 120 characters long in the order import.", **rule)
+    found = shown(world, read(world, "Refactor the upload handler in S2.1A."))
+    assert narrow.id in found and broad.id not in found
+
+
+def test_an_aspect_declared_later_overrides_like_any_single_valued_aspect(world):
+    rule = {"kind": "rule", "activity": "code"}
+    broad = say(world, None, "Line Length", "100", "Lines are at most 100 characters long.", **rule)
+    narrow = say(world, "S2.1A", "Line Length", "120", "Lines are at most 120 characters long in the order import.", **rule)
+    assert broad.free_aspect and broad.cardinality == "multi"
+    assert {broad.id, narrow.id} <= set(shown(world, read(world, "Refactor the upload handler in S2.1A.")))  # multi: both hold
+    edit(
+        paths.graph_dir("northstar") / "ontology.yaml",
+        "  Forbidden Library:",
+        "  Line Length:\n    description: Longest line allowed.\n    cardinality: single\n  Forbidden Library:",
+    )
+    world.reload()
     found = shown(world, read(world, "Refactor the upload handler in S2.1A."))
     assert narrow.id in found and broad.id not in found
 

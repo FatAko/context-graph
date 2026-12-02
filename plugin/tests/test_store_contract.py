@@ -8,7 +8,7 @@ import pytest
 from conftest import fake_embed
 from contextgraph.constants import ROOT_ID, STATUS_ACTIVE, STATUS_REJECTED, STATUS_SUPERSEDED
 from contextgraph.errors import NotFound
-from contextgraph.model import Document, Edge, Node, StatementDraft
+from contextgraph.model import AspectUse, Document, Edge, Node, StatementDraft
 from contextgraph.store import HIERARCHY_EDGE, SQLiteStore, StoreError
 from contextgraph.store import sqlite as sqlite_module
 from contextgraph.text import norm_value
@@ -328,10 +328,16 @@ def test_aspect_usage_and_counts(world):
     say(world, "backend", "Cache Layer", "Redis", free_aspect=True)
     rejected = say(world, "backend", "Cache Layer", "Memcached", free_aspect=True)
     world.set_status(rejected.id, STATUS_REJECTED)
-    assert world.aspect_usage() == [("Database", 2, ["SQLite", "PostgreSQL"]), ("Cache Layer", 1, ["Redis"])]
-    assert world.aspect_usage(free_only=True) == [("Cache Layer", 1, ["Redis"])]
+    database = AspectUse("Database", "", statements=2, free=0, examples=("SQLite", "PostgreSQL"))
+    cache = AspectUse("Cache Layer", "", statements=1, free=1, examples=("Redis",))
+    assert world.aspect_usage() == [database, cache] and cache.label == "Cache Layer"
+    assert world.aspect_usage(limit=1) == [database]
+    # Which aspects are declared is the caller's knowledge; names are compared as everywhere else.
+    assert world.aspect_usage(except_aspects=["database"]) == [cache]
+    say(world, "importer", "Status", "open", view="Jira")
+    assert [(use.label, use.statements) for use in world.aspect_usage(except_aspects=["Database", "cache-layer"])] == [("Status (Jira)", 1)]
     counts = world.counts()
-    assert counts["nodes"] == 6 and counts["statements_active"] == 3 and counts["statements_rejected"] == 1
+    assert counts["nodes"] == 6 and counts["statements_active"] == 4 and counts["statements_rejected"] == 1
     assert counts["conflicts_open"] == 0 and counts["unassigned"] == 0
 
 

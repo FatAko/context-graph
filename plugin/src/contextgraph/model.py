@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
-from functools import lru_cache
 
 from .constants import (
     DEFAULT_KIND,
@@ -12,7 +11,7 @@ from .constants import (
     SOURCE_HUMAN,
     STATUS_ACTIVE,
 )
-from .text import norm
+from .text import name_key
 
 
 @dataclass(frozen=True, slots=True)
@@ -36,13 +35,6 @@ class Node:
 def aspect_label(aspect: str, view: str = "") -> str:
     """``Status`` + ``Jira`` -> ``Status (Jira)``."""
     return f"{aspect} ({view})" if view else aspect
-
-
-@lru_cache(maxsize=4096)
-def _key(name: str) -> str:
-    """Comparison form of an aspect or view name. A few names recur on every statement, and
-    the read path compares them on every prompt: each is normalized once."""
-    return norm(name)
 
 
 @dataclass(frozen=True, slots=True)
@@ -108,7 +100,7 @@ class Statement:
     @property
     def label_key(self) -> tuple[str, str]:
         """Aspect and view the way the store compares them: ``Test-Framework`` is ``Test Framework``."""
-        return _key(self.aspect), _key(self.view)
+        return name_key(self.aspect), name_key(self.view)
 
     @property
     def slot(self) -> tuple[str, str, str]:
@@ -126,6 +118,23 @@ class Statement:
     @property
     def human(self) -> bool:
         return self.source == SOURCE_HUMAN
+
+
+@dataclass(frozen=True, slots=True)
+class AspectUse:
+    """How much active statements use one aspect and view."""
+
+    aspect: str
+    view: str
+    statements: int
+    #: How many of them were written as a free aspect - one the ontology did not declare then.
+    free: int
+    #: A few of the values, newest first.
+    examples: tuple[str, ...] = ()
+
+    @property
+    def label(self) -> str:
+        return aspect_label(self.aspect, self.view)
 
 
 @dataclass(frozen=True, slots=True)
