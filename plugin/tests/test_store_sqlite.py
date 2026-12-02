@@ -1,4 +1,5 @@
-"""What is particular to the SQLite store: the version of a file, the way from an older one, its tuning."""
+"""What is particular to the SQLite store: the version of a file and every step from version 1, the lock on
+the file, what a damaged file must not do, the plans of its hot queries, and its tuning."""
 
 from __future__ import annotations
 
@@ -80,6 +81,22 @@ def v1_statement(db: sqlite3.Connection, text: str, *, node: int = 2, status: st
         (node, text, text.lower(), text, status, vector),
     )
     return cursor.lastrowid
+
+
+def plans_of(store: SQLiteStore, call) -> list[str]:
+    """How SQLite carries out each query a store call sends."""
+    sent: list[str] = []
+    store._db.set_trace_callback(sent.append)
+    try:
+        call()
+    finally:
+        store._db.set_trace_callback(None)
+    queries = [sql for sql in sent if sql.lstrip().upper().startswith("SELECT")]
+    return [" | ".join(row[3] for row in store._db.execute(f"EXPLAIN QUERY PLAN {query}")) for query in queries]
+
+
+def plan_of(store: SQLiteStore, call) -> str:
+    return plans_of(store, call)[0]
 
 
 def add_a_column(db: sqlite3.Connection) -> None:
@@ -336,22 +353,6 @@ def test_a_cycle_among_the_parents_ends_every_chain_and_subtree(tmp_path):
 
 
 # --- query plans ---------------------------------------------------------------------
-
-
-def plans_of(store: SQLiteStore, call) -> list[str]:
-    """How SQLite carries out each query a store call sends."""
-    sent: list[str] = []
-    store._db.set_trace_callback(sent.append)
-    try:
-        call()
-    finally:
-        store._db.set_trace_callback(None)
-    queries = [sql for sql in sent if sql.lstrip().upper().startswith("SELECT")]
-    return [" | ".join(row[3] for row in store._db.execute(f"EXPLAIN QUERY PLAN {query}")) for query in queries]
-
-
-def plan_of(store: SQLiteStore, call) -> str:
-    return plans_of(store, call)[0]
 
 
 def test_the_statements_of_a_node_are_looked_up_by_the_node(store):
