@@ -9,6 +9,7 @@ import unicodedata
 import pytest
 
 from contextgraph.config import load_graph_files
+from contextgraph.model import StatementDraft
 from contextgraph.reader import Reader
 from contextgraph.recognition import Recognizer
 from contextgraph.text import (
@@ -143,6 +144,19 @@ def test_aspects_with_different_names_are_different_slots(graph, script):
     assert sorted(use.statements for use in graph.store.aspect_usage()) == [1, 1]
 
 
+def test_a_value_without_any_letter_or_digit_is_compared_as_it_is_written(graph):
+    """A key that is empty says nothing: "✓" and "✗" are not the same value because neither has one."""
+    yes = say(graph, None, "Indentation", "✓")
+    no = say(graph, None, "Indentation", "✗")
+    assert (yes.statement.value_key, yes.outcome, no.outcome) == ("", "stored", "conflict")
+    assert say(graph, None, "Indentation", " ✓ ").outcome == "merged"
+
+
+def test_a_statement_that_1_0_stored_without_a_key_is_still_recognized(graph):
+    draft = StatementDraft(node="northstar", aspect="Indentation", value="табы", value_key="", text="Отступы: табы.", cardinality="single")
+    old = graph.store.add_statement(draft)
+    assert say(graph, None, "Indentation", "Табы").merged_into == old.id
+    assert say(graph, None, "Indentation", "пробелы").outcome == "conflict"
 
 
 def test_the_ontology_may_name_aspects_in_any_script(cg_home):

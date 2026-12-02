@@ -56,12 +56,21 @@ class Decision:
 
 def same_value(new: StatementDraft | Statement, old: Statement, ontology: Ontology, value_type: str) -> bool:
     """Equal by comparison key, or - for status values - by lifecycle state."""
-    if new.value_key == old.value_key:
+    if new.value_key and old.value_key:
+        if new.value_key == old.value_key:
+            return True
+    elif _as_written(new.value) == _as_written(old.value):
+        # A key without a letter or digit says nothing: "✓" and "✗" are not equal because neither
+        # has one. The same holds for keys that 1.0 left empty for text in non-Latin scripts.
         return True
     if value_type == "status":
         state = ontology.lifecycle_state(new.value)
         return state is not None and state == ontology.lifecycle_state(old.value)
     return False
+
+
+def _as_written(value: str) -> str:
+    return " ".join(value.casefold().split())
 
 
 def relate(new: StatementDraft | Statement, old: Statement, ontology: Ontology, value_type: str = "text") -> Relation:
