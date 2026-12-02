@@ -18,6 +18,9 @@ from .writer import Writer
 _FILES_KEY = "files"
 #: Store metadata: the name of the model the stored vectors come from.
 _EMBEDDER_KEY = "embedder"
+#: Store metadata: the newest statement that had a vector when the model last changed. Up to it,
+#: a statement without a vector lost it to the change; beyond it, it never had one.
+_REEMBEDDED_KEY = "reembedded_through"
 #: So many statements and sections are embedded and stored at a time.
 _BATCH = 256
 
@@ -163,6 +166,10 @@ class Graph:
         The service asks every open graph every few seconds. With nothing to do the answer
         costs two small queries; with work to do the store is held one batch at a time, and
         what is done stays done if the model goes away in the middle.
+
+        An active statement that gets its first vector here is queued for the checker again:
+        whoever looked at it before had nothing to compare it with by meaning. What only lost
+        its vector to a change of the model was compared when it was written, and is not.
         """
         if self.embedder is None:
             return 0
@@ -177,10 +184,15 @@ class Graph:
                 vectors = self.embedder.embed(texts)
             except EmbeddingUnavailable:
                 return embedded
-            self.store.replace_vectors(
-                {statement.id: vector for statement, vector in zip(statements, vectors, strict=False)},
-                {section.id: vector for section, vector in zip(sections, vectors[len(statements) :], strict=True)},
-            )
+            compared_through = int(self.store.get_meta(_REEMBEDDED_KEY) or 0)
+            with self.store.transaction():
+                self.store.replace_vectors(
+                    {statement.id: vector for statement, vector in zip(statements, vectors, strict=False)},
+                    {section.id: vector for section, vector in zip(sections, vectors[len(statements) :], strict=True)},
+                )
+                for statement in statements:
+                    if statement.active and statement.id > compared_through:
+                        self.store.enqueue_check(statement.id)
             embedded += len(texts)
 
     def _follow_embedder(self) -> None:
@@ -193,8 +205,9 @@ class Graph:
         if self.embedder is None or self.store.get_meta(_EMBEDDER_KEY) == self.embedder.name:
             return
         with self.store.transaction():
-            self.store.clear_vectors()
+            compared_through = self.store.clear_vectors()
             self.store.set_meta(_EMBEDDER_KEY, self.embedder.name)
+            self.store.set_meta(_REEMBEDDED_KEY, str(compared_through))
 
 
 def _load(name: str, repo: RepoFile | None, config: GlobalConfig | None, store: GraphStore) -> GraphFiles:

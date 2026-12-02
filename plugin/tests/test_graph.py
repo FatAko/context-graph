@@ -136,6 +136,21 @@ def test_statements_that_are_not_active_get_their_vector_too(graph, embedder):
     assert {hit.id for hit in found} == {first.id, duplicate.id}
 
 
+def test_a_statement_checked_without_its_vector_is_queued_again_when_the_vector_arrives(graph, embedder):
+    """While the model loads - minutes on the first start - the checker finds no neighbour by meaning."""
+    embedder.ready = False
+    blind = say(graph, "Forbidden Library", "requests", "Never use requests here.")
+    twin = say(graph, "Forbidden Library", "requests", "Requests must not be used.")
+    assert twin.status == "merged"
+    graph.store.finish_check(blind.id)  # the checker has been there, with nothing to compare
+    assert graph.store.pending_checks() == []
+    embedder.ready = True
+    assert graph.ensure_vectors() == 2
+    assert graph.store.pending_checks() == [blind.id]  # the twin is not active: nothing to check there
+    graph.store.finish_check(blind.id)
+    assert graph.ensure_vectors() == 0 and graph.store.pending_checks() == []
+
+
 # --- another model -------------------------------------------------------------------
 
 
@@ -188,6 +203,32 @@ def test_stale_vectors_are_gone_as_soon_as_the_graph_is_opened_with_another_mode
     new_model.ready = True
     assert graph.ensure_vectors() == 1
     assert graph.store.search_vector(new_model.embed([statement.text])[0])[0].score == pytest.approx(1.0, abs=1e-3)
+    graph.close()
+
+
+def test_a_model_change_queues_no_check_for_what_was_compared_under_the_old_model(cg_home, monkeypatch):
+    """Ten thousand statements get a new vector then. None of them is news to the checker - except
+    what was written while the new model was still loading. A restart in the middle changes nothing."""
+    monkeypatch.setattr(graph_module, "_BATCH", 1)
+    write_graph()
+    graph = on_disk(Recording())
+    compared = [say(graph, "Forbidden Library", f"lib{n}", f"Never use library number{n}.") for n in range(3)]
+    for statement in compared:
+        graph.store.finish_check(statement.id)
+    graph.close()
+
+    loading = Negated()
+    loading.ready = False
+    graph = on_disk(loading)
+    blind = say(graph, "Forbidden Library", "requests", "Never use requests here.")
+    graph.store.finish_check(blind.id)
+    loading.ready, loading.calls_left = True, 2
+    assert graph.ensure_vectors() == 2 and graph.store.pending_checks() == []
+    graph.close()  # stopped half way
+
+    graph = on_disk(Negated())
+    assert graph.ensure_vectors() == 2 and without_vector(graph) == []
+    assert graph.store.pending_checks() == [blind.id]
     graph.close()
 
 
