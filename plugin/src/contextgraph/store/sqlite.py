@@ -29,6 +29,7 @@ import time
 from collections import deque
 from collections.abc import Callable, Collection, Iterable, Iterator, Sequence
 from contextlib import contextmanager
+from dataclasses import fields
 from itertools import combinations
 from pathlib import Path
 from typing import TextIO
@@ -341,11 +342,17 @@ _MIGRATIONS: dict[int, Callable[[sqlite3.Connection], None]] = {
     5: _say_how_conflicts_end,
 }
 
-_STATEMENT_COLUMNS = (
-    "s.id, s.node, s.aspect, s.view, s.value, s.value_key, s.text, s.kind, s.modality, s.activity, "
-    "s.polarity, s.revision, s.cardinality, s.free_aspect, s.status, s.replaced_by, s.source, s.author, "
-    "s.session, s.document, s.created_at"
-)
+#: A statement is read column by column in the order of the fields of ``Statement`` - the columns
+#: bear their names - so that a row becomes a statement by position and the two cannot drift apart.
+_STATEMENT_FIELDS = tuple(field.name for field in fields(Statement))
+_STATEMENT_COLUMNS = ", ".join(f"s.{name}" for name in _STATEMENT_FIELDS)
+#: Where a row holds something else than the field takes: the node as its row, two flags as numbers.
+_NODE, _REVISION, _FREE_ASPECT = (_STATEMENT_FIELDS.index(name) for name in ("node", "revision", "free_aspect"))
+
+#: Full-text ranking: a word found in the text counts in full, one found in the context - the
+#: node, aspect and value of a statement, the title and heading of a section - for less.
+_STATEMENT_RANK = "bm25(statement_fts, 1.0, 0.6)"
+_SECTION_RANK = "bm25(section_fts, 1.0, 0.8)"
 
 
 def _chunks(items: Sequence, size: int = _CHUNK) -> Iterator[Sequence]:
@@ -1004,29 +1011,10 @@ class SQLiteStore(GraphStore):
         return self._to_statement(row)
 
     def _to_statement(self, row: tuple) -> Statement:
-        return Statement(
-            id=row[0],
-            node=self._id_of[row[1]],
-            aspect=row[2],
-            view=row[3],
-            value=row[4],
-            value_key=row[5],
-            text=row[6],
-            kind=row[7],
-            modality=row[8],
-            activity=row[9],
-            polarity=row[10],
-            revision=bool(row[11]),
-            cardinality=row[12],
-            free_aspect=bool(row[13]),
-            status=row[14],
-            replaced_by=row[15],
-            source=row[16],
-            author=row[17],
-            session=row[18],
-            document=row[19],
-            created_at=row[20],
-        )
+        values = list(row)
+        values[_NODE] = self._id_of[values[_NODE]]
+        values[_REVISION], values[_FREE_ASPECT] = bool(values[_REVISION]), bool(values[_FREE_ASPECT])
+        return Statement(*values)
 
     def get_statement(self, statement_id: int) -> Statement | None:
         with self._lock:
@@ -1074,7 +1062,8 @@ class SQLiteStore(GraphStore):
             self._db.execute("UPDATE statement SET status=?, replaced_by=? WHERE id=?", (status, replaced_by, statement_id))
             self._record_change(statement_id, time.time(), old_status, status, replaced_by, by, reason, caused_by, conflict)
             was_active, is_active = old_status == STATUS_ACTIVE, status == STATUS_ACTIVE
-            self._mutations += was_active != is_active
+            if was_active != is_active:
+                self._mutations += 1
             if was_active and not is_active:
                 self._db.execute("DELETE FROM statement_fts WHERE rowid=?", (statement_id,))
                 self._vectors.remove(statement_id)
@@ -1206,13 +1195,13 @@ class SQLiteStore(GraphStore):
                 return []
             if scope is None:
                 sql = (
-                    "SELECT rowid, bm25(statement_fts, 1.0, 0.6) AS rank FROM statement_fts "
+                    f"SELECT rowid, {_STATEMENT_RANK} AS rank FROM statement_fts "
                     "WHERE statement_fts MATCH ? ORDER BY rank, rowid LIMIT ?"
                 )
             else:
                 self._fill_scope(scope)
                 sql = (
-                    "SELECT statement_fts.rowid, bm25(statement_fts, 1.0, 0.6) AS rank FROM statement_fts "
+                    f"SELECT statement_fts.rowid, {_STATEMENT_RANK} AS rank FROM statement_fts "
                     "JOIN statement s ON s.id=statement_fts.rowid JOIN temp.scope c ON c.node=s.node "
                     "WHERE statement_fts MATCH ? ORDER BY rank, statement_fts.rowid LIMIT ?"
                 )
@@ -1523,13 +1512,13 @@ class SQLiteStore(GraphStore):
                 return []
             if scope is None:
                 sql = (
-                    "SELECT rowid, bm25(section_fts, 1.0, 0.8) AS rank FROM section_fts "
+                    f"SELECT rowid, {_SECTION_RANK} AS rank FROM section_fts "
                     "WHERE section_fts MATCH ? ORDER BY rank, rowid LIMIT ?"
                 )
             else:
                 self._fill_scope(scope)
                 sql = (
-                    "SELECT section_fts.rowid, bm25(section_fts, 1.0, 0.8) AS rank FROM section_fts "
+                    f"SELECT section_fts.rowid, {_SECTION_RANK} AS rank FROM section_fts "
                     "JOIN section c ON c.id=section_fts.rowid JOIN document d ON d.rowid=c.document "
                     "WHERE section_fts MATCH ? AND (d.node IS NULL OR d.node IN (SELECT node FROM temp.scope)) "
                     "ORDER BY rank, section_fts.rowid LIMIT ?"
