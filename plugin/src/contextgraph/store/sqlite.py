@@ -50,6 +50,7 @@ from ..model import (
     OUTCOME_MERGED,
     OUTCOME_WINNER,
     OUTCOMES,
+    REFERENCE_KEY_SEPARATOR,
     VERDICT_COMPATIBLE,
     AspectUse,
     Capture,
@@ -65,6 +66,7 @@ from ..model import (
     StatementDraft,
     StatusChange,
     aspect_label,
+    reference_key,
 )
 from ..text import fts_terms, is_valid_id, match_key, norm, tokens
 from .base import HIERARCHY_EDGE, Direction, GraphStore, StoreError
@@ -756,12 +758,7 @@ class SQLiteStore(GraphStore):
             ).fetchone()[0]
             if holds_data:
                 return False
-            self._db.execute("DELETE FROM alias WHERE node=?", (rowid,))
-            self._db.execute("DELETE FROM node WHERE rowid=?", (rowid,))
-            self._forget(node)
-            self._children.pop(node_id, None)
-            del self._row_of[node_id]
-            del self._id_of[rowid]
+            self._drop_node(node)
             return True
 
     def _require(self, node_id: str) -> Node:
@@ -769,6 +766,126 @@ class SQLiteStore(GraphStore):
         if node is None:
             raise NotFound(f"unknown node '{node_id}'")
         return node
+
+    # --- one thing, one node -----------------------------------------------------
+
+    def _kept_by_hand(self, node_id: str) -> Node:
+        """A node whose name and aliases a person may change here. Those of a scaffold node come
+        from scaffold.yaml, and the next load of the files would silently take the change back."""
+        node = self._require(node_id)
+        if node.scaffold:
+            raise StoreError(f"'{node.name}' is a scaffold node: its name and aliases are set in scaffold.yaml")
+        return node
+
+    def add_alias(self, node_id: str, alias: str, *, by: str = "") -> Node:
+        with self.transaction():
+            node = self._kept_by_hand(node_id)
+            key = match_key(alias)
+            if not key:
+                raise StoreError("an alias needs at least one letter or digit")
+            if key in {match_key(known) for known in (node.name, *node.aliases)}:
+                return node
+            added = self.update_node(node_id, aliases=[*node.aliases, alias])
+            self.log("alias_added", {"node": node_id, "alias": alias.strip(), "by": by})
+            return added
+
+    def remove_alias(self, node_id: str, alias: str, *, by: str = "") -> Node:
+        with self.transaction():
+            node = self._kept_by_hand(node_id)
+            key = match_key(alias)
+            gone = [known for known in node.aliases if match_key(known) == key]
+            if not gone:
+                raise NotFound(f"node '{node_id}' has no alias '{alias}'")
+            removed = self.update_node(node_id, aliases=[known for known in node.aliases if known not in gone])
+            self.log("alias_removed", {"node": node_id, "alias": gone[0], "by": by})
+            return removed
+
+    def rename_node(self, node_id: str, name: str, *, by: str = "") -> Node:
+        name = name.strip()
+        if not name:
+            raise StoreError("a node needs a name")
+        with self.transaction():
+            node = self._kept_by_hand(node_id)
+            if name == node.name:
+                return node
+            renamed = self.update_node(node_id, name=name, aliases=[*node.aliases, node.name])
+            self.log("node_renamed", {"node": node_id, "from": node.name, "to": name, "by": by})
+            return renamed
+
+    def merge_node(self, node_id: str, into: str, *, by: str = "", reference_aspects: Collection[str] = ()) -> Node:
+        with self.transaction():
+            going = self._require(node_id)
+            self._require(into)
+            if node_id == into:
+                raise StoreError(f"'{going.name}' cannot be merged into itself")
+            if going.scaffold:
+                raise StoreError(f"'{going.name}' is a scaffold node and is never merged away; take it out of scaffold.yaml first")
+            if any(ancestor.id == node_id for ancestor in self.ancestors(into)):
+                self.move_node(into, going.parent or ROOT_ID)  # it takes the place of what it is about to replace
+            children = list(self._children.get(node_id, ()))
+            for child in children:
+                self.move_node(child, into)
+            moved = self._move_contents(self._row(node_id), self._row(into))
+            moved["rekeyed"] = self._follow_in_reference_keys(node_id, into, reference_aspects)
+            self._db.execute("UPDATE capture_queue SET focus=? WHERE focus=?", (into, node_id))
+            merged = self._take_over_names(going, self._require(into))
+            self._drop_node(going)
+            self._reindex_node(self._row(into), merged)
+            self.log("node_merged", {"node": node_id, "name": going.name, "into": into, "by": by, "children": len(children), **moved})
+            return merged
+
+    def _move_contents(self, going: int, staying: int) -> dict[str, int]:
+        """Statements, documents and edges of one node row become those of another. Returns how many of each."""
+        self._mutations += 1
+        statements = self._db.execute("UPDATE statement SET node=? WHERE node=?", (staying, going)).rowcount
+        self._vectors.regroup(going, staying)
+        documents = self._db.execute("UPDATE document SET node=? WHERE node=?", (staying, going)).rowcount
+        self._section_vectors.regroup(going, staying)
+        # An edge between the two would point from the node to itself. An edge that then says
+        # what another edge of the same statement says already is left behind and removed.
+        self._db.execute(
+            "DELETE FROM edge WHERE (source=?1 AND target=?2) OR (source=?2 AND target=?1)", (going, staying)
+        )
+        edges = sum(
+            self._db.execute(f"UPDATE OR IGNORE edge SET {end}=? WHERE {end}=?", (staying, going)).rowcount
+            for end in ("source", "target")
+        )
+        self._db.execute("DELETE FROM edge WHERE source=?1 OR target=?1", (going,))
+        return {"statements": statements, "documents": documents, "edges": edges}
+
+    def _follow_in_reference_keys(self, going: str, staying: str, aspects: Collection[str]) -> int:
+        """Where the comparison key of a reference value names the node that goes, let it name the one
+        that stays - or two statements that now mean the same node would still compare as different."""
+        rekeyed = 0
+        for chunk in _chunks(sorted({norm(aspect) for aspect in aspects})):
+            rows = self._db.execute(
+                f"SELECT id, value_key FROM statement WHERE aspect_key IN ({_marks(len(chunk))}) AND instr(value_key, ?) > 0",
+                [*chunk, going],
+            ).fetchall()
+            for statement_id, key in rows:
+                named = key.split(REFERENCE_KEY_SEPARATOR)
+                if going in named:
+                    followed = reference_key(staying if node_id == going else node_id for node_id in named)
+                    self._db.execute("UPDATE statement SET value_key=? WHERE id=?", (followed, statement_id))
+                    rekeyed += 1
+        return rekeyed
+
+    def _take_over_names(self, going: Node, staying: Node) -> Node:
+        """What the node that goes was called, the one that stays is called too - unless its names are its file's."""
+        if staying.scaffold:
+            return staying
+        aliases = self._write_aliases(self._row(staying.id), [*staying.aliases, going.name, *going.aliases, going.id], staying.name)
+        return self._replace(staying, staying.with_changes(aliases=aliases))
+
+    def _drop_node(self, node: Node) -> None:
+        """Take a node out of the file and out of the tree. Whatever hung on it must be gone already."""
+        rowid = self._row(node.id)
+        self._db.execute("DELETE FROM alias WHERE node=?", (rowid,))
+        self._db.execute("DELETE FROM node WHERE rowid=?", (rowid,))
+        self._forget(node)
+        self._children.pop(node.id, None)
+        del self._row_of[node.id]
+        del self._id_of[rowid]
 
     def ancestors(self, node_id: str) -> list[Node]:
         with self._lock:

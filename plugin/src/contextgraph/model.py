@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass, field, replace
 from typing import Final
 
@@ -36,6 +37,9 @@ OUTCOMES: Final = (OUTCOME_WINNER, OUTCOME_ALL_HOLD, OUTCOME_MERGED, OUTCOME_SET
 #: verdicts are its vocabulary; this one is given when a conflict ends with ``all hold``.
 VERDICT_COMPATIBLE: Final = "compatible"
 
+#: Stands between the node ids in the comparison key of a reference value (``reference_key``).
+REFERENCE_KEY_SEPARATOR: Final = "|"
+
 
 @dataclass(frozen=True, slots=True)
 class Node:
@@ -58,6 +62,15 @@ class Node:
 def aspect_label(aspect: str, view: str = "") -> str:
     """``Status`` + ``Jira`` -> ``Status (Jira)``."""
     return f"{aspect} ({view})" if view else aspect
+
+
+def reference_key(node_ids: Iterable[str]) -> str:
+    """The comparison key of a value that names nodes: their ids, in whatever order they were named.
+
+    The write path builds the key of a reference value like this, and the store rewrites
+    it when one of the nodes is merged into another - two places that have to agree.
+    """
+    return REFERENCE_KEY_SEPARATOR.join(sorted(set(node_ids)))
 
 
 @dataclass(frozen=True, slots=True)

@@ -78,6 +78,11 @@ class VectorIndex:
             self._row[int(self._ids[row])] = row
         self._size = last
 
+    def regroup(self, old: int, new: int) -> None:
+        """Whatever was tagged with one group belongs to another from now on."""
+        groups = self._groups[: self._size]
+        groups[groups == old] = new
+
     def search(self, query: np.ndarray, limit: int, groups: Collection[int] | None = None) -> list[tuple[int, float]]:
         """The ``limit`` most similar keys, best first; ``groups`` restricts the candidates."""
         if self._size == 0 or limit <= 0:

@@ -1,5 +1,6 @@
-"""One open graph: what opening it leaves behind when it fails, and its vectors - what is embedded
-when, and what that costs while there is nothing to do."""
+"""One open graph: what opening it leaves behind when it fails; its vectors - what is embedded when,
+and what that costs while there is nothing to do; and where the write path and the store have to
+agree on the form of a value that names nodes."""
 
 from __future__ import annotations
 
@@ -12,6 +13,8 @@ from contextgraph.config import ConfigError
 from contextgraph.documents import write_document
 from contextgraph.embedding import EmbeddingUnavailable, HashEmbedder
 from contextgraph.graph import Graph
+from contextgraph.model import reference_key
+from contextgraph.slots import relate
 from contextgraph.store import SQLiteStore
 from contextgraph.writer import Proposal
 from helpers import write_graph
@@ -293,3 +296,36 @@ def test_a_model_of_another_dimension_can_take_over(cg_home):
     assert [hit.id for hit in graph.store.search_vector(wide.embed([old.text])[0])] == [old.id, new.id]
     assert len(graph.store.search_documents(vector=wide.embed(["deploy pipeline"])[0])) == 1
     graph.close()
+
+
+# --- values that name nodes ----------------------------------------------------------
+
+
+def write(graph: Graph, **proposal):
+    return graph.writer.write(Proposal(**proposal), source="human", focus=graph.default_focus()).statement
+
+
+def test_the_write_path_keys_a_reference_value_the_way_the_store_rewrites_it(graph):
+    """``merge_node`` rewrites these keys. Its idea of their form and the writer's must not drift apart."""
+    owned = write(graph, aspect="Owner", value="Anna Müller", text="Anna Müller owns the platform.")
+    assert owned.value_key == reference_key(["anna-muller"]) == "anna-muller"
+    write(graph, aspect="Status", value="open", text="S1.1 is open.", node=("S1.1 Login",), type="epic")
+    write(graph, aspect="Status", value="open", text="S1.2 is open.", node=("S1.2 Logout",), type="epic")
+    several = write(graph, aspect="Affects", value="S1.2 and S1.1", text="ADR-0001 affects S1.2 and S1.1.", node=("ADR-0001 Sessions",))
+    assert several.value_key == reference_key(["s1-2", "s1-1"]) == "s1-1|s1-2"
+
+
+def test_two_names_of_one_person_stop_contradicting_once_their_nodes_are_merged(graph):
+    """What the merge is for: 'Anna' and 'Anna Müller' as owners of one thing were two values."""
+    short = write(graph, aspect="Owner", value="Anna", text="Anna owns the platform.")
+    full = write(graph, aspect="Owner", value="Anna Müller", text="Anna Müller owns the platform.")
+    assert (short.value_key, full.value_key) == ("anna", "anna-muller")
+    assert relate(full, short, graph.ontology, "reference") == "contradicts"
+
+    references = [aspect.name for aspect in graph.ontology.aspects.values() if aspect.value_type == "reference"]
+    person = graph.store.merge_node("anna", "anna-muller", by="Dana", reference_aspects=references)
+    short, full = graph.store.get_statements([short.id, full.id])
+    assert person.aliases == ("Anna",) and (short.value_key, full.value_key) == ("anna-muller", "anna-muller")
+    assert relate(full, short, graph.ontology, "reference") == "duplicate"
+    owners = [(edge.source, edge.type, edge.target) for edge in graph.store.edges_of(["anna-muller"])]
+    assert owners == [("northstar", "OWNED_BY", "anna-muller")] * 2  # one edge per statement, both to the one person

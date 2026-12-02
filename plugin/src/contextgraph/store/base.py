@@ -134,6 +134,42 @@ class GraphStore(ABC):
     def remove_empty_node(self, node_id: str) -> bool:
         """Drop a node that carries nothing (no statements, children, edges, documents)."""
 
+    # What a person does to a node afterwards. Each is one transaction and leaves a journal
+    # entry with ``by``. A scaffold node has its name and aliases from scaffold.yaml: the
+    # three calls that change them refuse it, so that the next load of the files cannot
+    # silently take back what somebody did by hand.
+
+    @abstractmethod
+    def add_alias(self, node_id: str, alias: str, *, by: str = "") -> Node:
+        """Let a node be found under one more name. A name it is known under already changes nothing."""
+
+    @abstractmethod
+    def remove_alias(self, node_id: str, alias: str, *, by: str = "") -> Node: ...
+
+    @abstractmethod
+    def rename_node(self, node_id: str, name: str, *, by: str = "") -> Node:
+        """Give a node another name. Its id stays, and the old name stays as an alias."""
+
+    @abstractmethod
+    def merge_node(self, node_id: str, into: str, *, by: str = "", reference_aspects: Collection[str] = ()) -> Node:
+        """Make two nodes one: ``node_id`` goes, ``into`` gets what it carried. Returns ``into``.
+
+        Statements of every status, documents, edges and children move. The names of the
+        node that goes - name, aliases, id - become aliases of the other one, unless that is
+        a scaffold node (its names are set in scaffold.yaml). Captures that wait with the
+        old node as their focus follow. A scaffold node is never merged away.
+
+        ``reference_aspects`` are the aspects whose values name nodes - the caller knows the
+        ontology, the store does not. Their statements keep comparing right: where a
+        comparison key (``model.reference_key``) named the node that goes, it now names
+        the other one. An edge between the two nodes would point from the node to itself
+        and is dropped.
+
+        Two statements may now stand on one slot that never met in a slot check, and a
+        child may hang below a parent of another type than before: both are the caller's
+        to look at.
+        """
+
     @abstractmethod
     def ancestors(self, node_id: str) -> list[Node]:
         """The chain upward, nearest first, ending with the root. Excludes the node itself."""

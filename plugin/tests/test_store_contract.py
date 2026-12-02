@@ -33,6 +33,7 @@ from contextgraph.model import (
     Edge,
     Node,
     StatementDraft,
+    reference_key,
 )
 from contextgraph.store import HIERARCHY_EDGE, GraphStore, SQLiteStore, StoreError
 from contextgraph.text import norm_value
@@ -202,6 +203,179 @@ def test_node_load_counts_statements_of_any_status_and_documents(world):
     world.set_status(first.id, STATUS_SUPERSEDED)
     world.put_document(Document("doc/backend.md", "Backend", "# Backend\ntext", node="backend"), [("", "text")])
     assert world.node_load(["backend", "frontend"]) == {"backend": 3, "frontend": 0}
+
+
+# --- one thing, one node: what a person does to a node afterwards ---------------------
+
+
+def journaled(store, kind):
+    """The journal entries of a kind, oldest first, without their number and time."""
+    return [{k: v for k, v in entry.items() if k not in ("id", "at", "kind")} for entry in reversed(store.journal(kind=kind))]
+
+
+def test_aliases_can_be_given_and_taken_back_after_a_node_was_created(world):
+    statement = say(world, "frontend", "Framework", "React", "We build it with React.")
+    assert world.add_alias("frontend", "Web App", by="Dana").aliases == ("Web App",)
+    assert world.add_alias("frontend", " SPA ").aliases == ("SPA", "Web App")
+    assert [n.id for n in world.find_nodes(alias="web app")] == ["frontend"] and "frontend" in {n.id for n in world.lookup(["spa"])["spa"]}
+    assert [h.id for h in world.search_text("spa")] == [statement.id]  # what is searched knows the new name at once
+    # A name the node is known under already - an alias in another spelling, its own name - changes nothing.
+    assert world.add_alias("frontend", "web-app").aliases == ("SPA", "Web App")
+    assert world.add_alias("frontend", "FRONTEND").aliases == ("SPA", "Web App")
+    assert journaled(world, "alias_added") == [
+        {"node": "frontend", "alias": "Web App", "by": "Dana"},
+        {"node": "frontend", "alias": "SPA", "by": ""},
+    ]
+
+    assert world.remove_alias("frontend", "spa", by="Dana").aliases == ("Web App",)
+    assert world.search_text("spa") == [] and world.lookup(["spa"]) == {}
+    assert journaled(world, "alias_removed") == [{"node": "frontend", "alias": "SPA", "by": "Dana"}]
+    with pytest.raises(NotFound, match="node 'frontend' has no alias 'spa'"):
+        world.remove_alias("frontend", "spa")
+    with pytest.raises(NotFound, match="unknown node 'ghost'"):
+        world.add_alias("ghost", "Spook")
+    with pytest.raises(StoreError, match="needs at least one letter or digit"):
+        world.add_alias("frontend", "?!")
+    for by_hand in (lambda: world.add_alias("team", "Crew"), lambda: world.remove_alias("northstar", "NSP")):
+        with pytest.raises(StoreError, match=r"is a scaffold node: its name and aliases are set in scaffold\.yaml"):
+            by_hand()
+    assert world.get_node("northstar").aliases == ("NSP",)
+
+
+def test_a_node_can_be_renamed_and_is_still_found_under_its_old_name(world):
+    statement = say(world, "frontend", "Framework", "React", "We build it with React.")
+    world.add_alias("frontend", "UI")
+    renamed = world.rename_node("frontend", " Web Client ", by="Dana")
+    assert (renamed.id, renamed.name, renamed.aliases, renamed.parent) == ("frontend", "Web Client", ("Frontend", "UI"), "northstar")
+    assert [n.id for n in world.find_nodes(name="web client")] == ["frontend"] and world.find_nodes(name="frontend") == []
+    assert [n.id for n in world.find_nodes(alias="Frontend")] == ["frontend"]
+    assert [h.id for h in world.search_text("web client")] == [statement.id] and world.get_statement(statement.id).node == "frontend"
+    assert world.rename_node("frontend", "Web Client") == renamed  # it has that name: nothing happens, nothing is noted
+    back = world.rename_node("frontend", "UI")  # one of its aliases becomes the name
+    assert (back.name, back.aliases) == ("UI", ("Frontend", "Web Client"))
+    assert journaled(world, "node_renamed") == [
+        {"node": "frontend", "from": "Frontend", "to": "Web Client", "by": "Dana"},
+        {"node": "frontend", "from": "Web Client", "to": "UI", "by": ""},
+    ]
+    with pytest.raises(StoreError, match="needs a name"):
+        world.rename_node("frontend", "  ")
+    with pytest.raises(StoreError, match="'Team' is a scaffold node"):
+        world.rename_node("team", "People")
+    with pytest.raises(NotFound, match="unknown node 'ghost'"):
+        world.rename_node("ghost", "Spook")
+
+
+@pytest.fixture
+def twins(world):
+    """The importer exists twice: 'order-import' below the frontend is the same thing as 'importer'."""
+    world.create_node(Node("order-import", "Order Import", "component", "frontend", aliases=("OI",)))
+    world.create_node(Node("parser", "Parser", "component", "order-import"))
+    return world
+
+
+def test_merging_a_node_moves_what_it_carried_and_leaves_its_names_behind(twins):
+    world = twins
+    own = say(world, "importer", "Language", "Python", "The importer is written in Python.")
+    moved = say(world, "order-import", "Owner", "Anna", "Anna owns the order import.")
+    gone = say(world, "order-import", "Language", "Go", "The order import is written in Go.")
+    world.set_status(gone.id, STATUS_REJECTED)
+    world.add_edge(Edge("order-import", "OWNED_BY", "anna", moved.id))
+    put(world, "docs/import.md", "How the order import runs at night.", node="order-import")
+    section = world.sections_of("docs/import.md")[0]
+    waiting = world.enqueue_capture(Capture("The order import runs at night.", focus="order-import"))
+
+    merged = world.merge_node("order-import", "importer", by="Dana")
+    assert merged == world.get_node("importer") and world.get_node("order-import") is None
+    assert merged.aliases == ("OI", "Order Import", "Order Importer")  # its name and alias; its id reads like the name
+    assert {key: [n.id for n in nodes] for key, nodes in world.lookup(["oi", "order import", "order importer"]).items()} == {
+        "oi": ["importer"],
+        "order import": ["importer"],
+        "order importer": ["importer"],
+    }
+    assert [s.id for s in world.statements_for(["importer"], active_only=False)] == [own.id, moved.id, gone.id]
+    assert world.get_statement(gone.id).status == STATUS_REJECTED  # as it was: a merge changes no status
+    assert {h.id for h in world.search_text("order import")} == {own.id, moved.id}  # both are found under the old name now
+    by_meaning = world.search_vector(fake_embed([moved.text])[0], scope=["importer"])
+    assert by_meaning[0].id == moved.id and world.search_vector(fake_embed([moved.text])[0], scope=["frontend"]) == []
+    assert world.get_node("parser").parent == "importer" and [n.id for n in world.children("importer")] == ["parser"]
+    assert [n.id for n in world.ancestors("parser")] == ["importer", "backend", "northstar", ROOT_ID]
+    assert [(e.source, e.type, e.target, e.statement) for e in world.edges_of(["importer"])] == [("importer", "OWNED_BY", "anna", moved.id)]
+    assert world.get_document("docs/import.md").node == "importer"
+    assert [h.id for h in world.search_documents(vector=fake_embed(["order import at night"])[0], scope=["importer"])] == [section.id]
+    assert world.pending_captures() == [Capture(waiting.text, focus="importer", said_at=waiting.said_at, id=waiting.id)]
+    assert world.node_load(["importer", "frontend"]) == {"importer": 4, "frontend": 0}
+    assert journaled(world, "node_merged") == [
+        {"node": "order-import", "name": "Order Import", "into": "importer", "by": "Dana", "statements": 2, "documents": 1, "children": 1, "edges": 1, "rekeyed": 0}
+    ]
+
+
+def test_merging_keeps_values_that_name_the_node_comparable_and_drops_what_points_at_itself(twins):
+    world = twins
+
+    def refers(node, aspect, value, targets, edge):
+        text = f"{aspect} of {node}: {value}."
+        draft = StatementDraft(node=node, aspect=aspect, value=value, text=text, value_key=reference_key(targets))
+        statement = world.add_statement(draft, fake_embed([text])[0])
+        for target in targets:
+            world.add_edge(Edge(node, edge, target, statement.id))
+        return statement
+
+    one = refers("backend", "Uses", "Order Import", ["order-import"], "USES")
+    other = refers("backend", "Uses", "Bestell-Importer", ["importer"], "USES")
+    both = refers("frontend", "Uses", "Order Import and the importer", ["importer", "order-import"], "USES")
+    loop = refers("order-import", "Depends On", "Bestell-Importer", ["importer"], "DEPENDS_ON")
+    # A text that happens to read like the id of the node: it names no node, so its key is none of the merge's business.
+    by_chance = world.add_statement(StatementDraft(node="frontend", aspect="Note", value="order-import", text="x", value_key="order-import"))
+    assert one.value_key == "order-import" and both.value_key == "importer|order-import"
+
+    world.merge_node("order-import", "importer", reference_aspects=["uses", "Depends On"])
+    keys = {s.id: s.value_key for s in world.get_statements([one.id, other.id, both.id, loop.id, by_chance.id])}
+    assert keys == {one.id: "importer", other.id: "importer", both.id: "importer", loop.id: "importer", by_chance.id: "order-import"}
+    assert [(e.source, e.type, e.target, e.statement) for e in world.edges_of(["importer"])] == [
+        ("backend", "USES", "importer", one.id),
+        ("backend", "USES", "importer", other.id),
+        ("frontend", "USES", "importer", both.id),  # it named both: one edge is left, not two
+    ]  # and the importer does not depend on itself
+    noted = journaled(world, "node_merged")[0]
+    assert (noted["statements"], noted["children"], noted["edges"], noted["rekeyed"]) == (1, 1, 1, 2)
+
+
+def test_a_node_can_be_merged_into_one_that_hangs_below_it(twins):
+    world = twins
+    statement = say(world, "order-import", "Language", "Go")
+    world.create_node(Node("lexer", "Lexer", "component", "parser"))
+    merged = world.merge_node("order-import", "parser")
+    assert merged.parent == "frontend" and world.get_node("order-import") is None  # it takes the place of what it replaces
+    assert [n.id for n in world.ancestors("lexer")] == ["parser", "frontend", "northstar", ROOT_ID]
+    assert [s.id for s in world.statements_for(["parser"])] == [statement.id]
+    assert merged.aliases == ("OI", "Order Import")
+
+
+def test_what_cannot_be_merged_and_what_a_failed_merge_leaves_behind(twins):
+    world = twins
+    statement = say(world, "order-import", "Language", "Go", "The order import is written in Go.")
+    for refused, message in (
+        (lambda: world.merge_node("team", "frontend"), "'Team' is a scaffold node and is never merged away"),
+        (lambda: world.merge_node(ROOT_ID, "frontend"), "is a scaffold node and is never merged away"),
+        (lambda: world.merge_node("importer", "importer"), "cannot be merged into itself"),
+    ):
+        with pytest.raises(StoreError, match=message):
+            refused()
+    for unknown in (lambda: world.merge_node("ghost", "importer"), lambda: world.merge_node("importer", "ghost")):
+        with pytest.raises(NotFound, match="unknown node 'ghost'"):
+            unknown()
+
+    with pytest.raises(RuntimeError), world.transaction():
+        world.merge_node("order-import", "importer")
+        raise RuntimeError("boom")
+    assert world.get_node("order-import").aliases == ("OI",) and world.get_node("importer").aliases == ("Order Importer",)
+    assert world.get_node("parser").parent == "order-import" and world.get_statement(statement.id).node == "order-import"
+    assert [h.id for h in world.search_vector(fake_embed([statement.text])[0], scope=["order-import"])] == [statement.id]
+    assert world.journal(kind="node_merged") == []
+
+    into_scaffold = world.merge_node("order-import", "team")  # allowed - but a scaffold node has its names from its file
+    assert into_scaffold.aliases == () and world.get_statement(statement.id).node == "team"
+    assert world.lookup(["order import"]) == {}
 
 
 # --- statements ------------------------------------------------------------------
