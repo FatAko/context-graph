@@ -86,8 +86,12 @@ COMMON_TERM_DOCS = 2000
 _LOCK_SUFFIX = ".lock"
 #: What SQLite takes for "no LIMIT".
 _NO_LIMIT = -1
+#: So many values go into one ``IN (...)``.
 _CHUNK = 500
+#: The journal keeps the newest so many entries of each kind, and looks after every so many
+#: entries whether a kind has outgrown that.
 _JOURNAL_KEEP = 5000
+_JOURNAL_TRIM_EVERY = 500
 #: ``aspect_usage`` shows this many values per aspect.
 _EXAMPLE_VALUES = 3
 
@@ -1816,8 +1820,20 @@ class SQLiteStore(GraphStore):
                 "INSERT INTO journal(at, kind, data) VALUES(?,?,?)",
                 (time.time(), kind, json.dumps(data, ensure_ascii=False, default=str)),
             )
-            if cursor.lastrowid % 500 == 0:
-                self._db.execute("DELETE FROM journal WHERE id <= ?", (cursor.lastrowid - _JOURNAL_KEEP,))
+            if cursor.lastrowid % _JOURNAL_TRIM_EVERY == 0:
+                self._trim_journal()
+
+    def _trim_journal(self) -> None:
+        """Cut every kind back to its newest entries.
+
+        Kind by kind, not the journal as a whole: a thousand ``written`` entries must not
+        push out the one that says why a proposal was refused or who merged two nodes.
+        """
+        self._db.execute(
+            "DELETE FROM journal WHERE id IN (SELECT id FROM (SELECT id, ROW_NUMBER() OVER "
+            "(PARTITION BY kind ORDER BY id DESC) AS place FROM journal) WHERE place > ?)",
+            (_JOURNAL_KEEP,),
+        )
 
     def journal(self, *, kind: str | None = None, limit: int = 50) -> list[dict]:
         with self._lock:
@@ -1825,7 +1841,8 @@ class SQLiteStore(GraphStore):
             rows = self._db.execute(
                 f"SELECT id, at, kind, data FROM journal {where} ORDER BY id DESC LIMIT ?", [*arguments, limit]
             ).fetchall()
-            return [{"id": i, "at": at, "kind": k, **json.loads(data)} for i, at, k, data in rows]
+            # What makes the entry - its number, time and kind - is not for its data to overwrite.
+            return [{**json.loads(data), "id": entry, "at": at, "kind": kind_} for entry, at, kind_, data in rows]
 
     def get_meta(self, key: str) -> str | None:
         with self._lock:

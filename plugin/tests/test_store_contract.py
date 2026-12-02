@@ -1050,6 +1050,9 @@ def test_journal_and_meta(world):
     assert [e["kind"] for e in entries] == ["placed", "rejected"]
     assert entries[1]["reason"] == "protected aspect" and entries[1]["at"] > 0
     assert [e["kind"] for e in world.journal(kind="rejected")] == ["rejected"]
+    world.log("written", {"kind": "rule", "id": 4711, "at": "noon", "statement": 9})
+    newest = world.journal(limit=1)[0]  # what makes the entry is not for its data to overwrite
+    assert (newest["kind"], newest["statement"]) == ("written", 9) and newest["id"] > entries[0]["id"] and newest["at"] >= entries[0]["at"]
     assert world.get_meta("embedder") is None
     world.set_meta("embedder", "hash")
     world.set_meta("embedder", "minilm")

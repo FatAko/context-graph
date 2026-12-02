@@ -513,10 +513,17 @@ class GraphStore(ABC):
 
     @abstractmethod
     def log(self, kind: str, data: dict) -> None:
-        """Append to the journal: what the code decided and why (rejections, supersessions ...)."""
+        """Append to the journal: what the code decided and why (rejections, supersessions ...).
+
+        The journal is a working log and may be shortened - but only kind by kind, so that
+        the entries written by the thousand cannot push out the rare ones. What has to
+        last is not kept here: status changes have their history, compared pairs their record.
+        """
 
     @abstractmethod
-    def journal(self, *, kind: str | None = None, limit: int = 50) -> list[dict]: ...
+    def journal(self, *, kind: str | None = None, limit: int = 50) -> list[dict]:
+        """The newest entries, newest first: the logged data plus ``id``, ``at`` and ``kind`` of
+        the entry. Data under one of these three names is shadowed by the entry's own."""
 
     @abstractmethod
     def get_meta(self, key: str) -> str | None: ...

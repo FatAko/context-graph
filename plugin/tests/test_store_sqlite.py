@@ -377,3 +377,27 @@ def test_search_text_drops_very_common_terms(store, monkeypatch):
     rare = note(store, "Service quirk about zebras.")
     assert [h.id for h in store.search_text("service zebras")] == [rare.id]
     assert len(store.search_text("service")) == 5  # alone, a common term is still searched
+
+
+def test_the_journal_is_cut_back_kind_by_kind(store, monkeypatch):
+    """It is a working log and must not grow for ever - but the entries written by the thousand must
+    not push out the few that say why a proposal was refused or who merged two nodes."""
+    monkeypatch.setattr(sqlite_module, "_JOURNAL_KEEP", 10)
+    monkeypatch.setattr(sqlite_module, "_JOURNAL_TRIM_EVERY", 25)
+    statement = note(store, "We deploy on Tuesdays.")
+    store.set_status(statement.id, "rejected", by="Dana", reason="not true any more")
+    store.log("refused", {"reason": "unknown aspect"})
+    store.log("node_merged", {"node": "frontend", "into": "web-frontend"})
+    for number in range(60):
+        store.log("written", {"statement": number})
+        if number % 4 == 0:
+            store.log("checked", {"new": number})
+
+    def kept(kind: str) -> list[int]:
+        return [entry["statement" if kind == "written" else "new"] for entry in reversed(store.journal(kind=kind, limit=1000))]
+
+    # 77 entries were written. At the last look - the 75th - each kind was cut back to its newest ten.
+    assert kept("written") == list(range(48, 60)) and kept("checked") == list(range(20, 60, 4))
+    assert [entry["reason"] for entry in store.journal(kind="refused")] == ["unknown aspect"]
+    assert [entry["into"] for entry in store.journal(kind="node_merged")] == ["web-frontend"]
+    assert [(change.by, change.reason) for change in store.history()] == [("Dana", "not true any more")]  # no log: a record
