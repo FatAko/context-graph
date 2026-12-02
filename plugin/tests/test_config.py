@@ -6,8 +6,9 @@ import pytest
 
 from contextgraph import paths, templates
 from contextgraph.config import ConfigError, load_global_config, load_graph_files, read_repo_file
-from contextgraph.config.ontology import split_view
+from contextgraph.config.ontology import Ontology, split_view
 from contextgraph.errors import Invalid
+from contextgraph.model import StatementDraft
 from helpers import ONTOLOGY, SCAFFOLD, edit, write_graph
 
 
@@ -53,6 +54,50 @@ def test_snapshot_round_trip(cg_home):
     assert restored.ontology.aspects == files.ontology.aspects
     assert restored.ontology.edges == files.ontology.edges
     assert restored.settings == files.settings and restored.guide == "Guide"
+
+
+INDENTATION = "  Indentation:\n    description: Indentation style and width.\n    cardinality: single\n"
+
+
+def test_an_aspect_may_say_what_its_statements_are_and_which_work_they_matter_to(cg_home):
+    write_graph(ontology=ONTOLOGY.replace(INDENTATION, INDENTATION + "    kind: rule\n    activities: [code, test]\n"))
+    ontology = load_graph_files("northstar").ontology
+    indentation = ontology.aspect("indentation")
+    assert (indentation.kind, indentation.activities) == ("rule", ("code", "test"))
+    assert (ontology.aspect("Owner").kind, ontology.aspect("Owner").activities) == (None, ())
+    assert Ontology.from_snapshot(ontology.to_snapshot()).aspects == ontology.aspects
+    # A statement is what its aspect declares, whoever wrote it and whatever a model guessed ...
+    guessed = StatementDraft(node="northstar", aspect="INDENTATION", value="tabs", text="Tabs.", kind="fact", activity="general")
+    assert (ontology.kind_of(guessed), ontology.activities_of(guessed)) == ("rule", ("code", "test"))
+    # ... and what it says itself where the aspect declares nothing, or is not declared at all.
+    for aspect in ("Owner", "Cache Layer"):
+        said = StatementDraft(node="northstar", aspect=aspect, value="x", text="x", kind="decision", activity="operations")
+        assert (ontology.kind_of(said), ontology.activities_of(said)) == ("decision", ("operations",))
+
+
+def test_a_snapshot_from_before_kind_and_activities_still_loads(cg_home):
+    write_graph()
+    snapshot = load_graph_files("northstar").ontology.to_snapshot()
+    for aspect in snapshot["aspects"].values():
+        del aspect["kind"], aspect["activities"]
+    restored = Ontology.from_snapshot(snapshot).aspect("Indentation")
+    assert (restored.kind, restored.activities, restored.cardinality) == (None, (), "single")
+
+
+def test_kind_and_activities_come_from_the_fixed_vocabularies(cg_home):
+    for declared, problem in (
+        ("kind: law", "aspects.Indentation.kind: must be one of rule, decision, fact, preference (found 'law')"),
+        ("kind: [rule]", "aspects.Indentation.kind: must be one of rule, decision, fact, preference (found ['rule'])"),
+        (
+            "activities: [code, coding]",
+            "aspects.Indentation.activities[1]: must be one of code, test, versioning, operations, design, organization, general (found 'coding')",
+        ),
+        ("activities: code", "aspects.Indentation.activities: must be of type list, not text"),
+        ("activities: []", "aspects.Indentation.activities: must not be empty"),
+        ("activities: [code, test, code]", "aspects.Indentation.activities[2]: duplicate activity 'code'"),
+    ):
+        write_graph(ontology=ONTOLOGY.replace(INDENTATION, INDENTATION + f"    {declared}\n"))
+        assert one_problem() == f"ontology.yaml:67: {problem}"
 
 
 def test_fingerprint_changes_with_content(cg_home):

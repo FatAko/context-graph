@@ -68,7 +68,13 @@
         "applies_to": { "$ref": "#/$defs/typeIds" },
         "edge": { "type": "string", "minLength": 1 },
         "target": { "$ref": "#/$defs/typeIds" },
-        "protected": { "type": "boolean" }
+        "protected": { "type": "boolean" },
+        "kind": { "enum": ["rule", "decision", "fact", "preference"] },
+        "activities": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "enum": ["code", "test", "versioning", "operations", "design", "organization", "general"] }
+        }
       }
     },
     "edge": {

@@ -40,6 +40,10 @@ class AspectDef:
     edge: str | None = None
     target: tuple[str, ...] = ()
     protected: bool = False
+    #: What a statement on this aspect is, whoever wrote it. None: what each statement says.
+    kind: str | None = None
+    #: The work these statements matter to. Empty: the one activity each statement names.
+    activities: tuple[str, ...] = ()
 
     def applies(self, node_type: str) -> bool:
         return not self.applies_to or node_type in self.applies_to
@@ -97,6 +101,16 @@ class Ontology:
         """``single`` or ``multi`` for the statement's aspect."""
         definition = self.aspect(statement.aspect)
         return definition.cardinality if definition else statement.cardinality
+
+    def kind_of(self, statement: Statement | StatementDraft) -> str:
+        """rule, decision, fact or preference: what the aspect declares, else what the statement says."""
+        definition = self.aspect(statement.aspect)
+        return definition.kind if definition and definition.kind else statement.kind
+
+    def activities_of(self, statement: Statement | StatementDraft) -> tuple[str, ...]:
+        """The work a statement matters to: what the aspect declares, else the one activity the statement names."""
+        definition = self.aspect(statement.aspect)
+        return definition.activities if definition and definition.activities else (statement.activity,)
 
     # --- lifecycle -------------------------------------------------------
 
@@ -178,6 +192,8 @@ class Ontology:
                     "edge": a.edge,
                     "target": list(a.target),
                     "protected": a.protected,
+                    "kind": a.kind,
+                    "activities": list(a.activities),
                 }
                 for a in self.aspects.values()
             },
@@ -217,6 +233,8 @@ def _build(data: dict) -> Ontology:
             edge=raw.get("edge") or None,
             target=tuple(raw.get("target") or ()),
             protected=bool(raw.get("protected", False)),
+            kind=raw.get("kind") or None,
+            activities=tuple(raw.get("activities") or ()),
         )
         for name, raw in (data.get("aspects") or {}).items()
     }
@@ -290,6 +308,10 @@ def read_ontology(located: Located) -> tuple[Ontology | None, list[Problem]]:
         for index, view_key in enumerate(view_keys):
             if view_key in view_keys[:index]:
                 problems.append(located.problem((*base, "views", index), f"duplicate view '{views[index]}'"))
+        activities = raw.get("activities") or []
+        for index, activity in enumerate(activities):
+            if activity in activities[:index]:
+                problems.append(located.problem((*base, "activities", index), f"duplicate activity '{activity}'"))
 
     words: dict[str, str] = {norm_value(state): state for state in LIFECYCLE_STATES}
     for state, synonyms in (data.get("lifecycle") or {}).items():
