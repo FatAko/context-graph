@@ -144,6 +144,32 @@ class StatusChange:
 
 
 @dataclass(frozen=True, slots=True)
+class Capture:
+    """Something a person said, kept until it has been turned into statements.
+
+    It carries everything the extraction needs later, so that it can be replayed after
+    a restart: the text, who said it in which session, where that session worked,
+    when it was said, and how the session reaches its model.
+    """
+
+    text: str
+    author: str = ""
+    session: str = ""
+    #: The node the session worked on; None stands for the graph's default focus.
+    focus: str | None = None
+    #: When it was said; None on the way in means now.
+    said_at: float | None = None
+    #: Routing variables of the session's environment, for ``provider: auto``.
+    routing: dict[str, str] = field(default_factory=dict)
+    id: int = 0
+    #: Extractions that failed so far, and what the last one failed with.
+    attempts: int = 0
+    last_error: str = ""
+    #: Set aside after repeated failure: it waits for a person to retry or drop it.
+    parked: bool = False
+
+
+@dataclass(frozen=True, slots=True)
 class AspectUse:
     """How much active statements use one aspect and view."""
 

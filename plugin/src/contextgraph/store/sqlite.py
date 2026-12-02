@@ -44,6 +44,7 @@ from ..constants import (
 from ..errors import NotFound
 from ..model import (
     AspectUse,
+    Capture,
     Conflict,
     Document,
     Edge,
@@ -64,7 +65,7 @@ log = logging.getLogger("contextgraph.store")
 
 #: The layout this code reads and writes. A file of an older version is migrated when it
 #: is opened, a newer one is refused.
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 
 #: Terms that occur in more statements than this are dropped from full-text
 #: queries when rarer terms remain: they cost time and carry no signal.
@@ -217,6 +218,19 @@ CREATE TABLE IF NOT EXISTS conflict_statement(
 ) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS conflict_statement_statement ON conflict_statement(statement);
 
+CREATE TABLE IF NOT EXISTS capture_queue(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  text TEXT NOT NULL,
+  author TEXT NOT NULL DEFAULT '',
+  session TEXT NOT NULL DEFAULT '',
+  focus TEXT NOT NULL DEFAULT '',
+  said_at REAL NOT NULL,
+  routing TEXT NOT NULL DEFAULT '{}',
+  attempts INTEGER NOT NULL DEFAULT 0,
+  last_error TEXT NOT NULL DEFAULT '',
+  parked INTEGER NOT NULL DEFAULT 0
+);
+
 CREATE TABLE IF NOT EXISTS check_queue(statement INTEGER PRIMARY KEY, queued_at REAL NOT NULL);
 CREATE TABLE IF NOT EXISTS checked_pair(
   a INTEGER NOT NULL,
@@ -248,12 +262,23 @@ def _keep_a_history(db: sqlite3.Connection) -> None:
     db.execute("CREATE INDEX history_statement ON history(statement)")
 
 
+def _queue_what_was_said(db: sqlite3.Connection) -> None:
+    """To version 4: a captured prompt waits in the file, not in the memory of a process that may stop."""
+    db.execute(
+        "CREATE TABLE capture_queue(id INTEGER PRIMARY KEY AUTOINCREMENT, text TEXT NOT NULL, "
+        "author TEXT NOT NULL DEFAULT '', session TEXT NOT NULL DEFAULT '', focus TEXT NOT NULL DEFAULT '', "
+        "said_at REAL NOT NULL, routing TEXT NOT NULL DEFAULT '{}', attempts INTEGER NOT NULL DEFAULT 0, "
+        "last_error TEXT NOT NULL DEFAULT '', parked INTEGER NOT NULL DEFAULT 0)"
+    )
+
+
 #: version -> the step that turns a file of that version into the next one. A step gets
 #: the connection inside the transaction of the whole migration and must not end it. What
 #: a step creates is written out in it: ``_SCHEMA`` moves on, the step must not.
 _MIGRATIONS: dict[int, Callable[[sqlite3.Connection], None]] = {
     1: _index_what_has_no_vector,
     2: _keep_a_history,
+    3: _queue_what_was_said,
 }
 
 _STATEMENT_COLUMNS = (
@@ -1087,6 +1112,8 @@ class SQLiteStore(GraphStore):
                 "documents": one("SELECT COUNT(*) FROM document"),
                 "conflicts_open": one("SELECT COUNT(*) FROM conflict WHERE status='open'"),
                 "check_queue": one("SELECT COUNT(*) FROM check_queue"),
+                "capture_queue": one("SELECT COUNT(*) FROM capture_queue WHERE parked=0"),
+                "captures_parked": one("SELECT COUNT(*) FROM capture_queue WHERE parked=1"),
             }
             by_status = dict(self._db.execute("SELECT status, COUNT(*) FROM statement GROUP BY status"))
             for status in STATUSES:
@@ -1431,6 +1458,82 @@ class SQLiteStore(GraphStore):
             resolved = self.get_conflict(conflict_id)
             assert resolved is not None
             return resolved
+
+    # --- the capture queue ---------------------------------------------------------
+
+    _CAPTURE_COLUMNS = "text, author, session, focus, said_at, routing, id, attempts, last_error, parked"
+
+    @staticmethod
+    def _to_capture(row: tuple) -> Capture:
+        text, author, session, focus, said_at, routing, capture_id, attempts, last_error, parked = row
+        return Capture(text, author, session, focus or None, said_at, json.loads(routing), capture_id, attempts, last_error, bool(parked))
+
+    def _capture(self, capture_id: int) -> Capture:
+        row = self._db.execute(f"SELECT {self._CAPTURE_COLUMNS} FROM capture_queue WHERE id=?", (capture_id,)).fetchone()
+        if row is None:
+            raise NotFound(f"unknown capture {capture_id}")
+        return self._to_capture(row)
+
+    def _captures(self, parked: bool, limit: int) -> list[Capture]:
+        with self._lock:
+            rows = self._db.execute(
+                f"SELECT {self._CAPTURE_COLUMNS} FROM capture_queue WHERE parked=? ORDER BY id LIMIT ?", (int(parked), limit)
+            ).fetchall()
+            return [self._to_capture(row) for row in rows]
+
+    def enqueue_capture(self, capture: Capture) -> Capture:
+        said_at = capture.said_at if capture.said_at is not None else time.time()
+        with self.transaction():
+            cursor = self._db.execute(
+                "INSERT INTO capture_queue(text, author, session, focus, said_at, routing) VALUES(?,?,?,?,?,?)",
+                (capture.text, capture.author, capture.session, capture.focus or "", said_at, json.dumps(capture.routing)),
+            )
+            return self._capture(cursor.lastrowid)
+
+    def pending_captures(self, limit: int = 50) -> list[Capture]:
+        return self._captures(False, limit)
+
+    def finish_capture(self, capture_id: int) -> None:
+        with self.transaction():
+            self._db.execute("DELETE FROM capture_queue WHERE id=?", (capture_id,))
+
+    def fail_capture(self, capture_id: int, error: str, *, park_after: int | None = None) -> Capture:
+        with self.transaction():
+            attempts = self._capture(capture_id).attempts + 1
+            parked = park_after is not None and attempts >= park_after
+            self._db.execute(
+                "UPDATE capture_queue SET attempts=?, last_error=?, parked=? WHERE id=?",
+                (attempts, error, int(parked), capture_id),
+            )
+            if parked:
+                self.log("capture_parked", {"capture": capture_id, "attempts": attempts, "error": error})
+            return self._capture(capture_id)
+
+    def parked_captures(self) -> list[Capture]:
+        return self._captures(True, _NO_LIMIT)
+
+    def retry_capture(self, capture_id: int) -> Capture:
+        with self.transaction():
+            self._capture(capture_id)
+            self._db.execute("UPDATE capture_queue SET attempts=0, parked=0 WHERE id=?", (capture_id,))
+            return self._capture(capture_id)
+
+    def drop_capture(self, capture_id: int, *, by: str = "") -> Capture:
+        with self.transaction():
+            dropped = self._capture(capture_id)
+            self._db.execute("DELETE FROM capture_queue WHERE id=?", (capture_id,))
+            self.log(
+                "capture_dropped",
+                {
+                    "capture": capture_id,
+                    "by": by,
+                    "text": dropped.text,
+                    "author": dropped.author,
+                    "said_at": dropped.said_at,
+                    "error": dropped.last_error,
+                },
+            )
+            return dropped
 
     # --- checker bookkeeping -----------------------------------------------------
 

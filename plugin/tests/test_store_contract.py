@@ -18,7 +18,7 @@ import pytest
 from conftest import fake_embed
 from contextgraph.constants import ROOT_ID, STATUS_ACTIVE, STATUS_MERGED, STATUS_REJECTED, STATUS_SUPERSEDED
 from contextgraph.errors import NotFound
-from contextgraph.model import AspectUse, Document, Edge, Node, StatementDraft
+from contextgraph.model import AspectUse, Capture, Document, Edge, Node, StatementDraft
 from contextgraph.store import HIERARCHY_EDGE, GraphStore, SQLiteStore, StoreError
 from contextgraph.text import norm_value
 
@@ -636,6 +636,64 @@ def test_conflicts_can_be_joined_and_listed_by_statement(world):
         world.join_conflict(77, [d.id])
 
 
+# --- the capture queue ------------------------------------------------------------
+
+
+def test_what_was_said_waits_in_the_capture_queue_until_it_has_become_statements(world):
+    """With everything a later extraction needs: nothing of it lives in a running process only."""
+    said = Capture(
+        "From now on we deploy on Tuesdays.",
+        author="Dana",
+        session="s-17",
+        focus="backend",
+        said_at=1_800_000_000.0,
+        routing={"CLAUDE_CODE_USE_VERTEX": "1"},
+    )
+    before = time.time()
+    first = world.enqueue_capture(said)
+    second = world.enqueue_capture(Capture("Never on Fridays."))
+    assert first == Capture(said.text, "Dana", "s-17", "backend", 1_800_000_000.0, {"CLAUDE_CODE_USE_VERTEX": "1"}, id=first.id)
+    assert first.id < second.id and before <= second.said_at <= time.time()
+    assert (second.author, second.session, second.focus, second.routing) == ("", "", None, {})
+    assert world.pending_captures() == [first, second] and world.pending_captures(limit=1) == [first]
+    assert world.counts()["capture_queue"] == 2 and world.counts()["captures_parked"] == 0
+
+    world.finish_capture(first.id)
+    world.finish_capture(first.id)  # after a crash between writing and finishing it is finished twice
+    assert world.pending_captures() == [second]
+    third = world.enqueue_capture(Capture("And never before nine."))
+    assert third.id > second.id  # a number names one capture for good
+
+
+def test_a_capture_that_keeps_failing_is_parked_until_a_person_retries_or_drops_it(world):
+    stuck = world.enqueue_capture(Capture("We use pnpm, never npm.", author="Dana"))
+    behind = world.enqueue_capture(Capture("Tom owns the importer."))
+    once = world.fail_capture(stuck.id, "the model did not return JSON", park_after=3)
+    assert (once.attempts, once.last_error, once.parked) == (1, "the model did not return JSON", False)
+    assert world.pending_captures() == [once, behind]
+    world.fail_capture(stuck.id, "the model did not return JSON", park_after=3)
+    parked = world.fail_capture(stuck.id, "still no JSON", park_after=3)
+    assert (parked.attempts, parked.last_error, parked.parked) == (3, "still no JSON", True)
+    assert world.pending_captures() == [behind] and world.parked_captures() == [parked]  # it no longer stands in the way
+    assert world.counts()["capture_queue"] == 1 and world.counts()["captures_parked"] == 1
+    assert world.journal(kind="capture_parked")[0]["capture"] == stuck.id
+
+    again = world.retry_capture(stuck.id)
+    assert (again.attempts, again.parked, again.last_error) == (0, False, "still no JSON")
+    assert world.pending_captures() == [again, behind] and world.parked_captures() == []
+    for _ in range(5):  # nobody says when to park: an outage is not the capture's fault
+        waiting = world.fail_capture(stuck.id, "the model cannot be reached")
+    assert (waiting.attempts, waiting.parked) == (5, False)
+
+    dropped = world.drop_capture(stuck.id, by="Dana")
+    assert dropped.text == "We use pnpm, never npm." and world.pending_captures() == [behind]
+    entry = world.journal(kind="capture_dropped")[0]
+    assert (entry["capture"], entry["by"], entry["text"], entry["author"]) == (stuck.id, "Dana", "We use pnpm, never npm.", "Dana")
+    for gone in (lambda: world.fail_capture(stuck.id, "x"), lambda: world.retry_capture(stuck.id), lambda: world.drop_capture(stuck.id)):
+        with pytest.raises(NotFound, match=f"unknown capture {stuck.id}"):
+            gone()
+
+
 # --- checker bookkeeping, journal, meta ------------------------------------------
 
 
@@ -722,12 +780,16 @@ def test_everything_survives_a_reopen(tmp_path, open_store):
     first.create_node(Node("backend", "Backend", "component", "northstar", unassigned=True))
     active = say(first, "backend", "Database", "PostgreSQL", "PostgreSQL it is.")
     gone = say(first, "backend", "Database", "MySQL", "MySQL it was.")
-    first.set_status(gone.id, STATUS_SUPERSEDED, replaced_by=active.id)
+    first.set_status(gone.id, STATUS_SUPERSEDED, replaced_by=active.id, by="Dana", reason="we moved")
     put(first, "docs/a.md", "Some rollback text.", node="backend")
     first.set_meta("k", "v")
+    waiting = first.enqueue_capture(Capture("Said just before the stop.", author="Dana", focus="backend", routing={"A": "b"}))
+    parked = first.fail_capture(first.enqueue_capture(Capture("Never understood.")).id, "no JSON", park_after=1)
     first.close()
 
     second = open_store(path)
+    assert second.pending_captures() == [waiting] and second.parked_captures() == [parked]
+    assert [(c.statement, c.status, c.by, c.reason) for c in second.history()] == [(gone.id, STATUS_SUPERSEDED, "Dana", "we moved")]
     assert [n.id for n in second.ancestors("backend")] == ["northstar", ROOT_ID]
     assert second.get_node("backend").unassigned and second.get_node("northstar").aliases == ("NSP",)
     assert [h.id for h in second.search_text("postgresql")] == [active.id]

@@ -37,6 +37,7 @@ import numpy as np
 from ..errors import ContextGraphError
 from ..model import (
     AspectUse,
+    Capture,
     Conflict,
     Document,
     Edge,
@@ -251,7 +252,8 @@ class GraphStore(ABC):
 
     @abstractmethod
     def counts(self) -> dict[str, int]:
-        """Totals for status displays: nodes, statements per status, edges, documents, conflicts."""
+        """Totals for status displays: nodes, statements per status, edges, documents, conflicts,
+        and what waits or is parked in the queues."""
 
     # --- vectors -----------------------------------------------------------------
 
@@ -357,6 +359,45 @@ class GraphStore(ABC):
     @abstractmethod
     def resolve_conflict(self, conflict_id: int, winner: int | None, note: str = "") -> Conflict:
         """Close a conflict and record the winner. Statuses of the statements are the caller's job."""
+
+    # --- the capture queue ---------------------------------------------------------
+
+    @abstractmethod
+    def enqueue_capture(self, capture: Capture) -> Capture:
+        """Keep what was said until it has been extracted. Returns it with its number and time.
+
+        A number names one capture for good: it is never given to another one.
+        """
+
+    @abstractmethod
+    def pending_captures(self, limit: int = 50) -> list[Capture]:
+        """The captures that wait for their extraction, oldest first. Parked ones are not among them."""
+
+    @abstractmethod
+    def finish_capture(self, capture_id: int) -> None:
+        """The capture has been worked off: it leaves the queue. Finishing one that is gone is no error."""
+
+    @abstractmethod
+    def fail_capture(self, capture_id: int, error: str, *, park_after: int | None = None) -> Capture:
+        """Count a failed attempt and keep what it failed with.
+
+        The capture stays pending - unless ``park_after`` is given and this was at least
+        that many attempts: then it is parked, so that it cannot hold up the others, and
+        waits for a person. Without ``park_after`` it is retried for ever (a model that
+        cannot be reached is not the capture's fault).
+        """
+
+    @abstractmethod
+    def parked_captures(self) -> list[Capture]:
+        """The captures set aside after repeated failure, oldest first."""
+
+    @abstractmethod
+    def retry_capture(self, capture_id: int) -> Capture:
+        """Let a capture wait for its extraction again, with no attempts counted against it."""
+
+    @abstractmethod
+    def drop_capture(self, capture_id: int, *, by: str = "") -> Capture:
+        """Remove a capture for good because a person wants it gone. The journal keeps what it said and who dropped it."""
 
     # --- checker bookkeeping -----------------------------------------------------
 

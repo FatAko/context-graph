@@ -11,7 +11,7 @@ import numpy as np
 import pytest
 
 from contextgraph.constants import ROOT_ID
-from contextgraph.model import Node, StatementDraft
+from contextgraph.model import Capture, Node, StatementDraft
 from contextgraph.store import SQLiteStore, StoreError
 from contextgraph.store import sqlite as sqlite_module
 from helpers import version_1_file
@@ -201,6 +201,16 @@ def test_version_3_keeps_a_history_from_now_on_and_invents_none_for_before(old_f
     ]
     plan = plan_of(store, lambda: store.history(node="backend", aspect="Note"))
     assert "INDEX statement_slot (node=? AND aspect_key=?" in plan and "INDEX history_statement (statement=?" in plan
+    store.close()
+
+
+def test_version_4_gives_an_old_file_a_capture_queue(old_file):
+    store = SQLiteStore(old_file)
+    assert store.pending_captures() == [] and store.counts()["capture_queue"] == 0
+    said = store.enqueue_capture(Capture("Said right after the update.", author="Dana"))
+    store.close()
+    store = SQLiteStore(old_file)
+    assert store.pending_captures() == [said]
     store.close()
 
 
