@@ -30,7 +30,6 @@ class Session:
     author: str = ""
     #: Routing variables of the session's own environment, for ``provider: auto``.
     routing: dict[str, str] = field(default_factory=dict)
-    bound_at: float = 0.0
     last_seen: float = 0.0
     memory: SessionMemory = field(default_factory=SessionMemory)
     #: Graph names offered by a bare ``/context-graph``; the next prompt may pick one.
@@ -87,7 +86,6 @@ class Sessions:
             "repo_file": session.repo_file,
             "author": session.author,
             "routing": session.routing,
-            "bound_at": session.bound_at,
         }
         temporary = path.with_suffix(".tmp")
         temporary.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
@@ -121,7 +119,6 @@ class Sessions:
             session.repo_file = data.get("repo_file") or ""
             session.author = data.get("author") or ""
             session.routing = {str(k): str(v) for k, v in (data.get("routing") or {}).items()}
-            session.bound_at = float(data.get("bound_at") or 0.0)
         return session
 
     def prune(self, max_age_days: float = 30.0) -> int:

@@ -145,10 +145,6 @@ class WriteResult:
     reason: str = ""
     notes: list[str] = field(default_factory=list)
 
-    @property
-    def written(self) -> bool:
-        return self.statement is not None
-
     def summary(self) -> str:
         if self.statement is None:
             return f"not written: {self.reason}"

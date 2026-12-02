@@ -26,7 +26,7 @@ def say(graph, node, aspect, value, text, *, source="human", **more):
     path = tuple(node) if isinstance(node, (list, tuple)) else ((node,) if node else ())
     proposal = Proposal(aspect=aspect, value=value, text=text, node=path, **more)
     result = graph.writer.write(proposal, source=source, focus=graph.default_focus(), author="fatih")
-    assert result.written, result.reason
+    assert result.statement is not None, result.reason
     return result.statement
 
 
@@ -60,6 +60,11 @@ def store_directly(graph, node, aspect, value, text, **more):
     """A statement as an earlier ontology or another spelling left it in the store."""
     draft = StatementDraft(node=node, aspect=aspect, value=value, value_key=value, text=text, source="human", **more)
     return graph.store.add_statement(draft, graph.embedder.embed([text])[0])
+
+
+def strongest(intent):
+    """The activity a prompt is mostly about."""
+    return max(intent.weights, key=intent.weights.get)
 
 
 def shown(graph, reading):
@@ -96,7 +101,7 @@ def test_unrelated_prompt_injects_nothing(world):
 
 def test_work_order_gets_the_rules_of_its_activity_along_the_chain(world):
     reading = read(world, "Implement the CSV parser for uploaded files.", focus="s2-1a")
-    assert reading.intent.work_order and reading.intent.strongest == "code"
+    assert reading.intent.work_order and strongest(reading.intent) == "code"
     found = shown(world, reading)
     assert found[:2] == ["indent4", "lodash"]  # the nearest rule first
     assert "indent2" not in found  # overridden by the more specific rule on the epic
@@ -478,8 +483,8 @@ def test_activity_estimation():
     assert code.work_order and not code.question and code.weights == {"code": 1.0, "design": 0.7}
     assert code.weight("code") == 1.0 and code.weight("general") == 0.65 and code.weight("test") == 0.0
     # Work that names no activity is work on code.
-    assert estimate("Add support for refresh tokens so clients can renew access.").strongest == "code"
-    assert estimate("Please make the dashboard load faster.").strongest == "code"
+    assert strongest(estimate("Add support for refresh tokens so clients can renew access.")) == "code"
+    assert strongest(estimate("Please make the dashboard load faster.")) == "code"
     # The verb decides; nouns of other activities do not dilute it.
     deploy = estimate("Deploy the Billing API to production and check that the public endpoints are reachable.")
     assert deploy.work_order and deploy.weights == {"operations": 1.0}
@@ -515,7 +520,7 @@ def test_activity_estimation():
 )
 def test_work_is_recognized_however_it_is_phrased(prompt, activity):
     intent = ActivityEstimator().estimate(prompt)
-    assert intent.work_order and not intent.question and intent.strongest == activity
+    assert intent.work_order and not intent.question and strongest(intent) == activity
 
 
 @pytest.mark.parametrize(

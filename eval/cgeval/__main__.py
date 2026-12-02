@@ -49,12 +49,12 @@ def load_world(name: str) -> World:
     return World.load(path)
 
 
-def save_result(name: str, kind: str, result: dict, *, replace: bool = False) -> Path:
+def save_result(name: str, kind: str, result: dict) -> Path:
     """Store a result. A recorded pipeline measurement is never overwritten by a later run:
     that run is a control and is stored beside it."""
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     path = RESULTS_DIR / f"{name}-{kind}.json"
-    if kind == "pipeline" and path.is_file() and not replace:
+    if kind == "pipeline" and path.is_file():
         path = RESULTS_DIR / f"{name}-control.json"
         print(f"  {name}-pipeline.json is the recorded measurement and is kept; this run is stored as {path.name}")
     path.write_text(json.dumps(result, indent=1, ensure_ascii=False), encoding="utf-8")

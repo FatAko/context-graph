@@ -56,10 +56,6 @@ class GraphStore(ABC):
     @abstractmethod
     def close(self) -> None: ...
 
-    @abstractmethod
-    def revision(self) -> int:
-        """Grows with every change to nodes or aliases; callers key their caches on it."""
-
     # --- nodes -------------------------------------------------------------------
 
     @abstractmethod
@@ -231,7 +227,7 @@ class GraphStore(ABC):
     def get_document(self, key: str, *, version: int | None = None) -> Document | None: ...
 
     @abstractmethod
-    def list_documents(self, *, node_ids: Collection[str] | None = None) -> list[Document]:
+    def list_documents(self) -> list[Document]:
         """Documents without their text, newest first."""
 
     @abstractmethod

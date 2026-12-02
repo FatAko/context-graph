@@ -276,11 +276,6 @@ def fts_terms(text: str, extra: Iterable[str] = ()) -> list[str]:
     return list(out)
 
 
-def fts_query(text: str, extra: Iterable[str] = ()) -> str:
-    """The FTS5 MATCH expression for a prompt, or '' if nothing is searchable."""
-    return " OR ".join(fts_terms(text, extra))
-
-
 # --- misc -----------------------------------------------------------------------
 
 

@@ -275,7 +275,8 @@ def test_scaffold_child_with_fitting_parent_is_fine(cg_home):
             "{id: initiatives, name: Initiatives, type: area, children: [{id: i1, name: I1 Growth, type: initiative, children: [{id: s1, name: S1 Checkout, type: epic}]}]}",
         )
     )
-    assert load_graph_files("northstar").scaffold.depth("s1") == 3
+    nodes = load_graph_files("northstar").scaffold.nodes
+    assert (nodes["s1"].parent, nodes["i1"].parent, nodes["initiatives"].parent) == ("i1", "initiatives", "northstar")
 
 
 # --- rule 5: descriptions are mandatory ----------------------------------------

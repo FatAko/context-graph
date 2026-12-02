@@ -156,10 +156,6 @@ class FastEmbedder(_Cached):
             self.load()
         return _unit(np.array(list(self._model.embed(list(texts), batch_size=64))))
 
-    @property
-    def failure(self) -> str | None:
-        return self._failure
-
 
 def get_embedder(*, on_demand: bool = True) -> Embedder:
     """The embedder selected by ``CG_EMBEDDER`` (``hash`` or a fastembed model name)."""

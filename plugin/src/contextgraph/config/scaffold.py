@@ -29,13 +29,6 @@ class Scaffold:
     def roots(self) -> tuple[ScaffoldNode, ...]:
         return tuple(n for n in self.nodes.values() if n.parent == ROOT_ID)
 
-    def depth(self, node_id: str) -> int:
-        depth, current = 0, self.nodes.get(node_id)
-        while current is not None and current.parent != ROOT_ID:
-            depth += 1
-            current = self.nodes.get(current.parent)
-        return depth
-
     def to_snapshot(self) -> list[dict]:
         return [
             {

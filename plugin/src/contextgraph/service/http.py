@@ -15,7 +15,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from .. import paths
 from ..constants import SOURCE_AGENT, SOURCE_HUMAN, SOURCES
+from ..documents import read_document
 from ..errors import ContextGraphError, Invalid, NotFound
+from ..formatting import format_conflicts
 from ..llm import LlmError
 from ..loader import load_jsonl
 from . import commands
@@ -127,7 +129,7 @@ class Api:
 
     def tool_conflicts(self, payload: dict) -> dict:
         _, graph = self._bound(payload)
-        return {"text": self.service.conflicts(graph)}
+        return {"text": format_conflicts(graph)}
 
     def tool_resolve(self, payload: dict) -> dict:
         session, graph = self._bound(payload)
@@ -145,7 +147,7 @@ class Api:
     def tool_read_document(self, payload: dict) -> dict:
         _, graph = self._bound(payload)
         arguments = payload.get("arguments") or {}
-        return {"text": self.service.read_document(graph, str(arguments.get("key") or ""), str(arguments.get("section") or ""))}
+        return {"text": read_document(graph, str(arguments.get("key") or ""), str(arguments.get("section") or ""))}
 
     def tool_write_document(self, payload: dict) -> dict:
         session, graph = self._bound(payload)

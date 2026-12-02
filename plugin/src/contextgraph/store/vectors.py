@@ -38,12 +38,6 @@ class VectorIndex:
         self._row: dict[int, int] = {}
         self._size = 0
 
-    def __len__(self) -> int:
-        return self._size
-
-    def __contains__(self, key: int) -> bool:
-        return key in self._row
-
     def add(self, key: int, vector: np.ndarray, group: int = 0) -> None:
         vector = np.asarray(vector, dtype=np.float32).reshape(-1)
         if vector.shape[0] != self.dim:
@@ -70,10 +64,6 @@ class VectorIndex:
             self._groups[row] = self._groups[last]
             self._row[int(self._ids[row])] = row
         self._size = last
-
-    def clear(self) -> None:
-        self._row.clear()
-        self._size = 0
 
     def search(self, query: np.ndarray, limit: int, groups: Collection[int] | None = None) -> list[tuple[int, float]]:
         """The ``limit`` most similar keys, best first; ``groups`` restricts the candidates."""
@@ -111,10 +101,6 @@ class VectorIndex:
         query = np.asarray(query, dtype=np.float32).reshape(-1)
         values = self._matrix[[row for _, row in rows]] @ query
         return {key: float(value) for (key, _), value in zip(rows, values, strict=True)}
-
-    def vector(self, key: int) -> np.ndarray | None:
-        row = self._row.get(key)
-        return None if row is None else self._matrix[row].copy()
 
     def _grow(self) -> None:
         capacity = max(1024, self._matrix.shape[0] * 2)

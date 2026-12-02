@@ -118,7 +118,7 @@ def test_ambiguous_names_are_settled_by_the_focus(graph, epic):
 def test_scaffold_only_type_is_refused_and_nothing_is_written(graph):
     before = graph.store.counts()
     result = say(graph, "Southstar", "Indentation", "2 spaces", type="project")
-    assert result.outcome == "refused" and not result.written
+    assert result.outcome == "refused" and result.statement is None
     assert "type 'project' is scaffold-only" in result.reason
     assert graph.store.counts() == before and graph.store.find_nodes(name="Southstar") == []
     assert graph.store.journal(kind="refused")[0]["reason"] == result.reason
@@ -186,10 +186,10 @@ def test_several_anchors_the_one_nearest_to_the_focus_wins(cg_home):
 
 
 def test_resolve_plans_without_writing(graph):
-    revision = graph.store.revision()
+    before = graph.store.counts()
     resolution = graph.placer.resolve(NodeRef(("Ben",), "person"))
     assert resolution.created and resolution.node is None and resolution.new.id == "ben"
-    assert graph.store.get_node("ben") is None and graph.store.revision() == revision
+    assert graph.store.get_node("ben") is None and graph.store.counts() == before
     assert graph.placer.commit(resolution).parent == "team"
 
 

@@ -26,7 +26,7 @@ from .settings import (
     read_repo_file,
     read_settings,
 )
-from .yamlfile import Located, load, parse
+from .yamlfile import Located, load
 
 __all__ = [
     "AspectDef",
@@ -198,8 +198,3 @@ def _fingerprint(sources: dict[str, str], config: GlobalConfig) -> str:
                 digest.update(b"<unreadable>")
     digest.update(repr(sorted(config.defaults.items())).encode())
     return digest.hexdigest()[:24]
-
-
-def parse_text(text: str, file: str) -> Located:
-    """Parse YAML from memory (templates, tests)."""
-    return parse(text, file)

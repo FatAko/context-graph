@@ -104,11 +104,9 @@ def test_same_name_under_different_parents(world):
 
 def test_update_node_keeps_identity_and_reindexes(world):
     statement = say(world, "frontend", "Framework", "React", "We build it with React.")
-    before = world.revision()
     renamed = world.update_node("frontend", name="Web Client", aliases=["Frontend", "UI"], description="The SPA.")
     assert renamed.id == "frontend" and renamed.name == "Web Client"
     assert renamed.aliases == ("Frontend", "UI") and renamed.description == "The SPA."
-    assert world.revision() > before
     assert [n.id for n in world.find_nodes(name="web client")] == ["frontend"]
     assert world.find_nodes(name="frontend") == []
     assert [n.id for n in world.find_nodes(alias="ui")] == ["frontend"]
@@ -434,7 +432,7 @@ def test_list_documents(world):
     put(world, "docs/backend.md", "x", node="backend")
     put(world, "docs/general.md", "y")
     assert {d.key for d in world.list_documents()} == {"docs/backend.md", "docs/general.md"}
-    assert [d.key for d in world.list_documents(node_ids=["backend"])] == ["docs/backend.md"]
+    assert {d.key: d.node for d in world.list_documents()} == {"docs/backend.md": "backend", "docs/general.md": None}
     assert all(d.text == "" for d in world.list_documents())
 
 
@@ -521,7 +519,6 @@ def test_journal_and_meta(world):
 
 def test_failed_transaction_leaves_no_trace(world):
     keep = say(world, "backend", "Database", "PostgreSQL", "PostgreSQL it is.")
-    revision = world.revision()
     with pytest.raises(RuntimeError), world.transaction():
         world.create_node(Node("ghost", "Ghost", "component", "northstar"))
         world.move_node("importer", "frontend")
@@ -533,7 +530,6 @@ def test_failed_transaction_leaves_no_trace(world):
     assert world.search_text("haunted") == []
     assert [h.id for h in world.search_text("postgresql")] == [keep.id]
     assert [h.id for h in world.search_vector(fake_embed(["PostgreSQL it is."])[0])] == [keep.id]
-    assert world.revision() > revision  # caches keyed on the revision are refreshed
 
 
 def test_nested_transaction_failure_keeps_the_outer_work(world):

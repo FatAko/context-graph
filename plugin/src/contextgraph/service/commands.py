@@ -84,7 +84,7 @@ def run(service: Service, session: Session, arguments: str, cwd: str = "") -> st
     if head == "help":
         return HELP
     if head == "new":
-        return _new(service, session, rest, cwd)
+        return _new(service, session, rest)
     if head not in SUBCOMMANDS:
         return _bind(service, session, words[0], cwd)
     if head == "status" and not session.bound:
@@ -139,7 +139,7 @@ def choose(service: Service, session: Session, text: str, cwd: str = "") -> str 
     if answer in offered:
         return _bind(service, session, answer, cwd)
     if _NEW.match(answer):
-        return _new(service, session, _words(answer)[1:], cwd)
+        return _new(service, session, _words(answer)[1:])
     return None
 
 
@@ -253,7 +253,7 @@ def _problems_text(graph: Graph) -> str:
     return f"The files of this graph are invalid; the last valid state stays active until they are fixed:\n{listed}"
 
 
-def _new(service: Service, session: Session, words: list[str], cwd: str) -> str:
+def _new(service: Service, session: Session, words: list[str]) -> str:
     template = templates.DEFAULT_TEMPLATE
     names: list[str] = []
     index = 0

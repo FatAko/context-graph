@@ -12,9 +12,6 @@ dependencies = [
     "pyyaml>=6.0.2",
 ]
 
-[project.scripts]
-cg-service = "contextgraph.service.__main__:main"
-
 [dependency-groups]
 dev = [
     "pytest>=8.3",
@@ -31,9 +28,6 @@ packages = ["src/contextgraph"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q --strict-markers"
-markers = [
-    "real_embedding: uses the real local embedding model (needs the model cache, no network)",
-]
 
 [tool.ruff]
 line-length = 110

@@ -145,10 +145,6 @@ class Intent:
             return GENERAL_SHARE * max(self.weights.values(), default=0.0)
         return self.weights.get(activity, 0.0)
 
-    @property
-    def strongest(self) -> str | None:
-        return max(self.weights, key=self.weights.get) if self.weights else None
-
 
 class ActivityEstimator:
     def __init__(self) -> None:

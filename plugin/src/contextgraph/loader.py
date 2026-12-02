@@ -53,7 +53,7 @@ def load_jsonl(graph: Graph, path: str | Path) -> dict:
                 continue
             records.append((_ORDER[kind], file.name, number, record))
     records.sort(key=lambda r: r[0])
-    for _, file_name, number, record in _parents_first(graph, records):
+    for _, file_name, number, record in _parents_first(records):
         try:
             _load_record(graph, record, tally)
         except ContextGraphError as error:
@@ -62,7 +62,7 @@ def load_jsonl(graph: Graph, path: str | Path) -> dict:
     return tally
 
 
-def _parents_first(graph: Graph, records: list[tuple[int, str, int, dict]]) -> list[tuple[int, str, int, dict]]:
+def _parents_first(records: list[tuple[int, str, int, dict]]) -> list[tuple[int, str, int, dict]]:
     """Order node records so that a node comes after the parent it names, wherever both stand in the file."""
     nodes = [r for r in records if r[3]["type"] == "node"]
     others = [r for r in records if r[3]["type"] != "node"]

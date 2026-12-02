@@ -260,7 +260,6 @@ class SQLiteStore(GraphStore):
                 "INSERT INTO node(id, name, key, type, parent, scaffold, created_at) VALUES(?,?,?,?,NULL,1,?)",
                 (ROOT_ID, ROOT_NAME, match_key(ROOT_NAME), ROOT_TYPE, time.time()),
             )
-        self._revision = 0
         self._mutations = 0
         self._load_derived_state()
 
@@ -339,7 +338,6 @@ class SQLiteStore(GraphStore):
             "WHERE c.vector IS NOT NULL"
         ):
             self._section_vectors.add(section_id, from_blob(blob), node_row)
-        self._revision += 1
 
     def _remember(self, node: Node) -> None:
         self._mutations += 1
@@ -373,7 +371,6 @@ class SQLiteStore(GraphStore):
     def _replace(self, old: Node, new: Node) -> Node:
         self._forget(old)
         self._remember(new)
-        self._revision += 1
         return new
 
     def _row(self, node_id: str) -> int:
@@ -413,9 +410,6 @@ class SQLiteStore(GraphStore):
     def close(self) -> None:
         with self._lock:
             self._db.close()
-
-    def revision(self) -> int:
-        return self._revision
 
     # --- nodes -------------------------------------------------------------------
 
@@ -509,7 +503,6 @@ class SQLiteStore(GraphStore):
             aliases = self._write_aliases(rowid, node.aliases, node.name)
             stored = node.with_changes(name=node.name.strip(), parent=parent, aliases=aliases, created_at=now)
             self._remember(stored)
-            self._revision += 1
             return stored
 
     def _write_aliases(self, rowid: int, aliases: Iterable[str], name: str) -> tuple[str, ...]:
@@ -606,7 +599,6 @@ class SQLiteStore(GraphStore):
             self._children.pop(node_id, None)
             del self._row_of[node_id]
             del self._id_of[rowid]
-            self._revision += 1
             return True
 
     def _require(self, node_id: str) -> Node:
@@ -1109,17 +1101,15 @@ class SQLiteStore(GraphStore):
                 return None
             return Document(key, old[0], old[1], node, version, old[2], old[3], created_at, old[4])
 
-    def list_documents(self, *, node_ids: Collection[str] | None = None) -> list[Document]:
+    def list_documents(self) -> list[Document]:
         with self._lock:
             rows = self._db.execute(
                 "SELECT key, title, node, digest, version, author, created_at, updated_at FROM document "
                 "ORDER BY updated_at DESC, key"
             ).fetchall()
-            wanted = None if node_ids is None else set(self._rows(node_ids))
             return [
                 Document(key, title, "", self._id_of.get(node_row) if node_row is not None else None, version, digest, author, created_at, updated_at)
                 for key, title, node_row, digest, version, author, created_at, updated_at in rows
-                if wanted is None or node_row in wanted
             ]
 
     _SECTION_SQL = (

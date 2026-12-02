@@ -30,12 +30,12 @@ from ..constants import (
     SOURCE_AGENT,
     SOURCE_EXTRACTION,
 )
-from ..documents import read_document, write_document
+from ..documents import write_document
 from ..embedding import Embedder, EmbeddingUnavailable, get_embedder
 from ..errors import ContextGraphError, Invalid, NotFound
 from ..extraction import Context, extract
 from ..focus import focus_scope
-from ..formatting import SEARCH_EXCERPT_CHARS, format_conflicts, format_reading
+from ..formatting import SEARCH_EXCERPT_CHARS, format_reading
 from ..graph import Graph
 from ..llm import Llm, LlmError, Route, route
 from ..reader import Reader
@@ -217,7 +217,6 @@ class Service:
             if session.graph != name:
                 session.memory.clear()
             session.graph = name
-            session.bound_at = time.time()
             session.repo_file = str(repo.path) if repo else ""
             self.sessions.offer(session, [])
             self.set_focus(session, repo.focus if repo and repo.focus else None, save=False)
@@ -379,18 +378,12 @@ class Service:
 
     # --- documents and decisions -----------------------------------------------------
 
-    def read_document(self, graph: Graph, key: str, section: str = "") -> str:
-        return read_document(graph, key, section)
-
     def write_document(self, session: Session, graph: Graph, key: str, text: str, node: str = "") -> str:
         written = write_document(graph, key, text, node=node, author="agent" if not session.author else session.author)
         document = written.document
         state = f"version {document.version}" if written.new_version else f"unchanged (version {document.version})"
         where = f", assigned to {graph.path(document.node)}" if document.node else ""
         return f"Stored document '{document.key}' ({document.title}): {state}, {written.sections} section(s){where}."
-
-    def conflicts(self, graph: Graph) -> str:
-        return format_conflicts(graph)
 
     def resolve(self, session: Session, graph: Graph, conflict: int, winner: int) -> str:
         resolved = graph.writer.resolve_conflict(int(conflict), int(winner), by=session.author or "user")
